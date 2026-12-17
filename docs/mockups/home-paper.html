@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenEliteDangerous mockup: Tonight</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* Three looks share one layout. Pick with ?look=cockpit | chart | paper */
+  :root {
+    --font: "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "Cascadia Mono", "SF Mono", Consolas, ui-monospace, monospace;
+    --radius: 2px;
+  }
+  body[data-look="cockpit"] {
+    --bg: #0b0b0d; --panel: #121215; --panel2: #18181c; --line: #2a2a30; --line2: #3a3a42;
+    --text: #e6e2da; --muted: #9a968e; --faint: #66635d;
+    --accent: #ff8a1f; --accent-ink: #1a0e00; --ok: #7bc47f; --warn: #e3b341; --bad: #e5484d;
+    --nav-bg: #0e0e10; --nav-active: #1c1a16; --bar: #2a2a30; --bar-fill: #ff8a1f;
+  }
+  body[data-look="chart"] {
+    --bg: #0f1419; --panel: #151c23; --panel2: #1a232c; --line: #26323d; --line2: #33424f;
+    --text: #e3e9ee; --muted: #93a3b1; --faint: #5f6f7c;
+    --accent: #c9d7a3; --accent-ink: #141a0a; --ok: #86c38c; --warn: #d9b85a; --bad: #e0646a;
+    --nav-bg: #0c1014; --nav-active: #1b2630; --bar: #26323d; --bar-fill: #c9d7a3;
+  }
+  body[data-look="paper"] {
+    --bg: #f3f1ec; --panel: #ffffff; --panel2: #faf8f4; --line: #d9d4ca; --line2: #c4beb2;
+    --text: #1d1b17; --muted: #5d584f; --faint: #8f897d;
+    --accent: #b5471b; --accent-ink: #ffffff; --ok: #2f7a3a; --warn: #9a6a00; --bad: #b3261e;
+    --nav-bg: #ebe8e1; --nav-active: #ffffff; --bar: #e3dfd6; --bar-fill: #b5471b;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 14px/1.45 var(--font); background: var(--bg); color: var(--text); display: grid;
+         grid-template-rows: 44px 1fr; grid-template-columns: 220px 1fr; height: 100vh; overflow: hidden; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header { grid-column: 1 / -1; display: flex; align-items: center; gap: 24px; padding: 0 16px;
+           border-bottom: 1px solid var(--line); background: var(--panel); }
+  header .brand { font-weight: 600; letter-spacing: .02em; }
+  header .brand span { color: var(--muted); font-weight: 400; margin-left: 8px; font-size: 12px; }
+  header .crumbs { display: flex; gap: 18px; color: var(--muted); font-size: 13px; }
+  header .crumbs b { color: var(--text); font-weight: 500; }
+  header .crumbs .num { font-family: var(--mono); color: var(--text); }
+  header .status { margin-left: auto; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
+  .dot.warn { background: var(--warn); } .dot.bad { background: var(--bad); } .dot.off { background: var(--faint); }
+
+  nav { background: var(--nav-bg); border-right: 1px solid var(--line); padding: 12px 0; display: flex; flex-direction: column; }
+  nav a { display: flex; justify-content: space-between; align-items: center; padding: 8px 16px; color: var(--text);
+          border-left: 3px solid transparent; }
+  nav a:hover { background: var(--nav-active); text-decoration: none; }
+  nav a.active { background: var(--nav-active); border-left-color: var(--accent); font-weight: 600; }
+  nav a small { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  nav .group { padding: 14px 16px 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+  nav .foot { margin-top: auto; padding: 12px 16px; font-size: 11px; color: var(--faint); border-top: 1px solid var(--line); }
+
+  main { overflow: auto; padding: 20px 24px 40px; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  h2 { font-size: 13px; font-weight: 600; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .sub { color: var(--muted); margin: 0 0 18px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+
+  .moods { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 24px; }
+  .mood { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; cursor: pointer;
+          display: flex; flex-direction: column; gap: 6px; min-height: 104px; }
+  .mood:hover { border-color: var(--accent); }
+  .mood .t { font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; }
+  .mood .t small { font-weight: 400; color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  .mood .d { color: var(--muted); font-size: 13px; }
+  .mood .r { margin-top: auto; font-size: 12px; color: var(--accent); }
+
+  .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+  .list { padding: 0; margin: 0; list-style: none; }
+  .list li { display: grid; grid-template-columns: 14px 1fr auto; gap: 12px; align-items: start; padding: 10px 14px; border-top: 1px solid var(--line); }
+  .list li:first-child { border-top: 0; }
+  .list .dot { margin-top: 6px; }
+  .list .what { font-weight: 500; }
+  .list .why { color: var(--muted); font-size: 13px; }
+  .list .go { font-size: 13px; white-space: nowrap; }
+  .btn { display: inline-block; padding: 5px 10px; border: 1px solid var(--line2); border-radius: var(--radius); color: var(--text); background: var(--panel2); font-size: 13px; }
+  .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+  .btn:hover { text-decoration: none; border-color: var(--accent); }
+
+  .ph { padding: 12px 14px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+  .ph h2 { margin: 0; }
+  .ph a { font-size: 12px; }
+  .pb { padding: 12px 14px; }
+  .mats { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13px; }
+  .mats .bar { grid-column: 1 / -1; height: 4px; background: var(--bar); margin: -2px 0 6px; }
+  .mats .bar i { display: block; height: 100%; background: var(--bar-fill); }
+  .mats .n { font-family: var(--mono); color: var(--muted); }
+  .mats .short { color: var(--warn); }
+  svg.map { width: 100%; height: 220px; display: block; background: var(--panel2); }
+  .map-foot { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); padding: 8px 14px; border-top: 1px solid var(--line); }
+  .tip { margin-top: 16px; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--panel); font-size: 13px; }
+  .tip b { font-weight: 600; }
+  .look-switch { position: fixed; right: 12px; bottom: 10px; font-size: 11px; color: var(--faint); }
+  .look-switch a { margin-left: 8px; }
+</style>
+</head>
+<body data-look="paper">
+<header>
+  <div class="brand">OpenEliteDangerous <span>0.1.0</span></div>
+  <div class="crumbs">
+    <div>CMDR <b>Example</b></div>
+    <div>At <b>Shinrarta Dezhra</b>, Jameson Memorial</div>
+    <div>Ship <b>Krait Mk II</b> "Dusk"</div>
+    <div>Credits <span class="num">184,220,110</span></div>
+    <div>Rebuy <span class="num">4,811,300</span></div>
+  </div>
+  <div class="status"><span class="dot"></span> Game running, journal live 19:41</div>
+</header>
+
+<nav>
+  <a class="active" href="#">Tonight <small>8</small></a>
+  <a href="#">Commander</a>
+  <a href="#">Worth doing <small>6</small></a>
+  <div class="group">Build</div>
+  <a href="#">Engineering <small>61%</small></a>
+  <a href="#">Loadouts <small>5</small></a>
+  <a href="#">Materials</a>
+  <div class="group">Go</div>
+  <a href="#">Galaxy map</a>
+  <a href="#">Activities</a>
+  <a href="#">Missions <small>3</small></a>
+  <a href="#">Tips and how-to</a>
+  <div class="group">App</div>
+  <a href="#">Data and sync <small><span class="dot warn"></span></small></a>
+  <a href="#">Settings</a>
+  <div class="foot">Journal: Saved Games\Frontier Developments\Elite Dangerous<br>Last event 2 s ago</div>
+</nav>
+
+<main>
+  <h1>What do you want to do tonight?</h1>
+  <p class="sub">Picks use your ships, materials, ranks and location from the journal. Nothing here needs you to leave the app.</p>
+
+  <div class="moods">
+    <div class="mood"><div class="t">Relax: jump and scan <small>low effort</small></div>
+      <div class="d">Mandalay "Vesper" is ready, 68 ly range. 14 never-visited systems within 60 ly, 3 with earth-likes likely.</div>
+      <div class="r">Plot a quiet loop and open the tips</div></div>
+    <div class="mood"><div class="t">Mine <small>platinum</small></div>
+      <div class="d">Platinum sells for 254,000 Cr/t 2 jumps away. Nearest platinum hotspot 31 ly. Your Python has 2 of 4 collector limpets fitted.</div>
+      <div class="r">Comfort loadout ready, 1 module to buy</div></div>
+    <div class="mood"><div class="t">Exobiology <small>Odyssey</small></div>
+      <div class="d">Artemis suit owned. 4 bodies with bio signals on your last route were never scanned. Stratum Tectonicas likely on 2.</div>
+      <div class="r">Route and scan-distance guide</div></div>
+    <div class="mood"><div class="t">Fight <small>bounties</small></div>
+      <div class="d">High intensity RES in this system. 1,420,000 Cr in bounty vouchers still unclaimed. Krait build is G3 on weapons.</div>
+      <div class="r">Where to cash in, what to engineer next</div></div>
+    <div class="mood"><div class="t">Engineer <small>61% of wishlist</small></div>
+      <div class="d">Felicity Farseer FSD G5 is 3 of 5 materials. Nearest high grade emission source for Datamined Wake Exceptions is 14 ly.</div>
+      <div class="r">Step by step, with the map</div></div>
+    <div class="mood"><div class="t">Trade and haul <small>credits</small></div>
+      <div class="d">Best loop from here with your Type-9: 11,400 Cr/t each way, 2 jumps, both stations large pads.</div>
+      <div class="r">Loop, pads, risks</div></div>
+    <div class="mood"><div class="t">On foot <small>Odyssey</small></div>
+      <div class="d">2 settlement raids paying over 1,000,000 Cr at Anarchy settlements nearby. Bring the Maverick suit and 2 e-breaches.</div>
+      <div class="r">Mission, settlement layout, what to steal</div></div>
+    <div class="mood"><div class="t">Missions <small>3 active</small></div>
+      <div class="d">3 missions expire in 4 h, all deliver to LHS 3447. 2 unclaimed mission rewards.</div>
+      <div class="r">Finish them in one trip</div></div>
+  </div>
+
+  <div class="cols">
+    <section class="panel">
+      <div class="ph"><h2>Worth doing (account check)</h2><a href="#">All 6</a></div>
+      <ul class="list">
+        <li><span class="dot bad"></span><div><div class="what">Guardian FSD booster not unlocked</div><div class="why">Adds 10.5 ly to the Krait. 3 steps: Guardian ruins, 1 blueprint, 21 materials, a tech broker 42 ly away.</div></div><a class="btn primary go" href="#">Show the steps</a></li>
+        <li><span class="dot warn"></span><div><div class="what">1,420,000 Cr in bounty vouchers unclaimed</div><div class="why">Redeem at any station of the issuing factions, or an Interstellar Factors for 25% less. Nearest: Jameson Memorial, here.</div></div><a class="btn go" href="#">Where</a></li>
+        <li><span class="dot warn"></span><div><div class="what">No SCO frame shift drive on any ship</div><div class="why">Supercruise overcharge cuts in-system travel a lot. A size 5 class A costs 5.1M Cr; 3 stations within 20 ly sell it.</div></div><a class="btn go" href="#">Buy</a></li>
+        <li><span class="dot warn"></span><div><div class="what">Elvira Martuuk at grade 3</div><div class="why">2 more FSD rolls unlock grade 5. You have the materials for both.</div></div><a class="btn go" href="#">Plan</a></li>
+        <li><span class="dot off"></span><div><div class="what">Marsha Hicks is still locked</div><div class="why">Referral from The Dweller (done). Needs Trade rank Entrepreneur (you are Dealer) and 10 t of Tea.</div></div><a class="btn go" href="#">Unlock</a></li>
+        <li><span class="dot off"></span><div><div class="what">Codex: 0 of 7 Guardian sites in this region visited</div><div class="why">Two are on the way to the Guardian booster blueprint.</div></div><a class="btn go" href="#">Map</a></li>
+      </ul>
+    </section>
+
+    <div>
+      <section class="panel">
+        <div class="ph"><h2>Engineering wishlist</h2><a href="#">Felicity Farseer: FSD increased range G5</a></div>
+        <div class="pb mats">
+          <div>Atypical Disrupted Wake Echoes</div><div class="n">42 / 5</div><div class="bar"><i style="width:100%"></i></div>
+          <div>Chemical Processors</div><div class="n">18 / 5</div><div class="bar"><i style="width:100%"></i></div>
+          <div>Strange Wake Solutions</div><div class="n">7 / 5</div><div class="bar"><i style="width:100%"></i></div>
+          <div class="short">Datamined Wake Exceptions</div><div class="n short">1 / 5</div><div class="bar"><i style="width:20%"></i></div>
+          <div class="short">Tellurium</div><div class="n short">0 / 3</div><div class="bar"><i style="width:0%"></i></div>
+        </div>
+        <div class="map-foot"><span>2 materials short</span><a href="#">Nearest sources on the map</a></div>
+      </section>
+
+      <section class="panel" style="margin-top:16px">
+        <div class="ph"><h2>Galaxy map</h2><a href="#">Open</a></div>
+        <svg class="map" viewBox="0 0 400 220" aria-label="Map preview">
+          <g fill="var(--faint)">
+            <circle cx="40" cy="60" r="1.5"/><circle cx="72" cy="120" r="1.5"/><circle cx="95" cy="40" r="1.5"/><circle cx="130" cy="90" r="1.5"/>
+            <circle cx="160" cy="150" r="1.5"/><circle cx="190" cy="60" r="1.5"/><circle cx="220" cy="110" r="1.5"/><circle cx="250" cy="170" r="1.5"/>
+            <circle cx="280" cy="80" r="1.5"/><circle cx="310" cy="140" r="1.5"/><circle cx="340" cy="50" r="1.5"/><circle cx="365" cy="110" r="1.5"/>
+            <circle cx="60" cy="180" r="1.5"/><circle cx="120" cy="195" r="1.5"/><circle cx="300" cy="200" r="1.5"/><circle cx="200" cy="20" r="1.5"/>
+          </g>
+          <polyline points="130,90 190,60 220,110 280,80 340,50" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="130" cy="90" r="4" fill="var(--accent)"/>
+          <text x="138" y="86" fill="var(--text)" font-size="10" font-family="var(--font)">Shinrarta Dezhra</text>
+          <circle cx="340" cy="50" r="3.5" fill="none" stroke="var(--warn)" stroke-width="1.5"/>
+          <text x="300" y="42" fill="var(--muted)" font-size="10" font-family="var(--font)">HGE source, 14 ly</text>
+        </svg>
+        <div class="map-foot"><span>Route: 4 jumps, 2 scoopable stars</span><span>Neutron stars on route: 0</span></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="tip"><b>Before you undock:</b> rebuy is 4,811,300 Cr and you hold 184,220,110 Cr, fine. Fuel 31 of 32 t. 1 limpet controller has no limpets loaded. Cargo holds 4 t of Tea, legal here.</div>
+
+  <div class="look-switch">Look: <a href="?look=cockpit">cockpit</a><a href="?look=chart">chart</a><a href="?look=paper">paper</a></div>
+</main>
+<script>
+  const look = new URLSearchParams(location.search).get('look');
+  if (look) document.body.dataset.look = look;
+</script>
+</body>
+</html>

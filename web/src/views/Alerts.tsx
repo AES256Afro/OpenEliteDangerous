@@ -1,0 +1,78 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { ago } from '../format'
+import type { Alert, CommanderState, SettingsResponse } from '../types'
+import { Badge, Empty, ErrorLine, Panel, useFetch } from '../ui'
+
+const TONE: Record<string, 'ok' | 'warn' | 'bad'> = { info: 'ok', warn: 'warn', danger: 'bad' }
+
+const RULES: { severity: 'info' | 'warn' | 'danger'; when: string }[] = [
+  { severity: 'danger', when: 'Interdiction starts, you are under attack, shields drop in combat, overheating or heat damage, hull under 30%, a Thargoid shutdown, suit oxygen or health low, you become wanted or local security turns hostile.' },
+  { severity: 'warn', when: 'Fuel under 25%, a neutron star, white dwarf or black hole is the next jump, a crime is recorded against you, a pirate talks to you, docking is denied, a mission has under an hour left, you are wanted on arrival.' },
+  { severity: 'info', when: 'A wanted ship is in your sights (with its bounty), docking is granted (pad number), a material store is full, an engineer invites you, a promotion, a new codex entry, an Earth-like, water or ammonia world or terraformable body is scanned, high grade emissions appear, biological signals are found.' },
+]
+
+export function Alerts({ state, settings }: { state: CommanderState; settings: SettingsResponse | null }) {
+  const recent = useFetch<Alert[]>('/api/alerts', state.version)
+  const [tested, setTested] = useState('')
+  const cfg = settings?.settings.alerts
+  const test = async () => {
+    await api.post('/api/alerts/test', {})
+    setTested('A test alert was sent' + (cfg?.voice ? ' and spoken.' : '. Voice is off; turn it on in Settings to hear it.'))
+    window.setTimeout(() => setTested(''), 5000)
+  }
+  return (
+    <div className="stack">
+      <div>
+        <h1>Alerts</h1>
+        <p className="sub">Warnings raised from the journal and Status.json as they happen, shown bottom-right and, if you turn it on, spoken aloud so you can keep your eyes on the game.</p>
+      </div>
+      <div className="btn-row">
+        <button className="btn primary" onClick={test}>
+          Send a test alert
+        </button>
+        <a className="btn" href="#/settings">
+          Alert settings
+        </a>
+        {cfg && (
+          <span className="muted small">
+            Toasts from {cfg.min_severity} · voice {cfg.voice ? `on from ${cfg.voice_min_severity}` : 'off'}
+          </span>
+        )}
+        {tested && <span className="ok small">{tested}</span>}
+      </div>
+      <div className="cols">
+        <Panel title="Recent" tight>
+          <ErrorLine error={recent.error} />
+          {recent.data && recent.data.length === 0 && <Empty>Nothing yet this session. Alerts only fire for events that happen while the app is running.</Empty>}
+          <ul className="list">
+            {(recent.data || []).map((a, i) => (
+              <li key={`${a.key}-${a.at}-${i}`}>
+                <span className={`dot ${a.severity === 'danger' ? 'bad' : a.severity === 'warn' ? 'warn' : 'info'}`} />
+                <div>
+                  <div className="what">{a.title}</div>
+                  {a.detail && <div className="why">{a.detail}</div>}
+                </div>
+                <div className="go muted small">{ago(new Date(a.at * 1000).toISOString())}</div>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="What raises an alert" tight>
+          <table className="grid">
+            <tbody>
+              {RULES.map((r) => (
+                <tr key={r.severity}>
+                  <td className="nowrap">
+                    <Badge tone={TONE[r.severity]}>{r.severity}</Badge>
+                  </td>
+                  <td className="small">{r.when}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Panel>
+      </div>
+    </div>
+  )
+}

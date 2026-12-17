@@ -1,0 +1,189 @@
+# Where materials come from. Each source lists the materials it gives (journal symbols), the
+# place, and how to work it. `coords` are Live (4.x) planetary latitude and longitude.
+# Sources: docs/research/engineering-and-materials.md (Fandom pages verified 2026-12-17).
+
+sources:
+  - key: hip36601-shards
+    name: Crystalline shards, HIP 36601
+    kind: ground
+    system: HIP 36601
+    bodies:
+      - {body: C 1 a, materials: [polonium], coords: [2.328, 12.939]}
+      - {body: C 1 d, materials: [ruthenium], coords: [-1.467, 94.522]}
+      - {body: C 3 b, materials: [tellurium], coords: [-18.585, -74.903]}
+      - {body: C 5 a, materials: [technetium], coords: [-14.363, 131.972]}
+    materials: [polonium, ruthenium, tellurium, technetium]
+    how: Land at the shard field, shoot the crystalline clusters at the base of the shards with the SRV, scoop the fragments. Relog to respawn. One landing fills the cap.
+    bring: [SRV, long supercruise patience (bodies are far from the star)]
+    notes: About 1,500 ly from Sol. Pair with Outotz LS-K d8-3 for the other two shard materials. Shards never give Selenium.
+
+  - key: outotz-shards
+    name: Crystalline shards, Outotz LS-K d8-3
+    kind: ground
+    system: Outotz LS-K d8-3
+    bodies:
+      - {body: B 5 a, materials: [yttrium], coords: [28.729, -108.560]}
+      - {body: B 5 c, materials: [antimony], coords: [17.451, -147.965]}
+      - {body: B 7 b, materials: [ruthenium]}
+    materials: [yttrium, antimony, ruthenium]
+    how: Same as HIP 36601. Shoot clusters, scoop, relog.
+    bring: [SRV]
+    notes: About 150 ly from HIP 36601.
+
+  - key: brain-trees
+    name: Brain trees (Pro Eurl, Synuefe, Skaudai)
+    kind: ground
+    system: Pro Eurl MS-U d2-132
+    bodies:
+      - {body: 3 A, coords: [-11.4705, -158.6886]}
+      - {system: Pro Eurl MS-U d2-125, body: 1 C, coords: [45.7145, 137.9279]}
+      - {system: Synuefe XO-P c22-17, body: D 3, coords: [15.9644, -58.3246]}
+      - {system: Skaudai JP-A c29-5, body: 3 A, coords: [51.6873, 78.0507]}
+    materials: [selenium, polonium, yttrium, tellurium, ruthenium, technetium, antimony, molybdenum, cadmium, tin, tungsten, mercury, niobium]
+    how: Shoot the brain-shaped bulbs with the SRV, scoop. Respawn on relog. Which raw materials drop depends on the body.
+    bring: [SRV]
+    notes: The usual Selenium source. Fields sit near Guardian ruins.
+
+  - key: geological-sites
+    name: Geological sites (any body with volcanism)
+    kind: ground
+    materials: [carbon, phosphorus, sulphur, iron, nickel, rhenium, lead, vanadium, chromium, manganese, zinc, germanium, arsenic, zirconium, niobium, molybdenum, cadmium, tin, tungsten, mercury, boron, yttrium, technetium, ruthenium, selenium, tellurium, polonium, antimony]
+    how: Probe the body with the Detailed Surface Scanner, pick a Geological signal, land, shoot fumaroles or geysers and scoop. The body's composition in the system map lists exactly which materials it can give.
+    bring: [Detailed Surface Scanner, SRV]
+    notes: Grades follow the body's composition percentages; nothing outside that list ever spawns.
+
+  - key: davs-hope
+    name: Dav's Hope
+    kind: ground
+    system: Hyades Sector DR-V c2-23
+    bodies:
+      - {body: A 5, coords: [50.5426, 137.4150]}
+    materials: [chemicalmanipulators, conductivepolymers, heatvanes, polymercapacitors, configurablecomponents, refinedfocuscrystals, chemicaldistillery, conductiveceramics, heatexchangers, electrochemicalarrays, mechanicalcomponents, focuscrystals, phasealloys, highdensitycomposites, shieldingsensors, precipitatedalloys, chemicalprocessors, conductivecomponents, heatdispersionplate, hybridcapacitors, mechanicalequipment, uncutfocuscrystals, galvanisingalloys, filamentcomposites, shieldemitters, heatresistantceramics]
+    how: Land at the abandoned settlement, drive the loop of collection points in the SRV, relog at the end, repeat.
+    bring: [SRV]
+    notes: Manufactured grades 1 to 4 across every category. No grade 5 here.
+
+  - key: hge
+    name: High Grade Emissions (grade 5 manufactured)
+    kind: signal
+    materials: [fedcorecomposites, fedproprietarycomposites, imperialshielding, improvisedcomponents, militarygradealloys, militarysupercapacitors, protoheatradiators, protolightalloys, protoradiolicalloys, pharmaceuticalisolators]
+    how: Find a populated system whose controlling faction has the right allegiance or state, drop into the High Grade Emissions signal, scoop the canisters (collector limpets help), relog inside the instance to respawn the contents until the signal expires.
+    bring: [collector limpet controller, limpets, cargo scoop]
+    by_faction:
+      - {condition: Federation faction (any state), materials: [fedcorecomposites, fedproprietarycomposites]}
+      - {condition: Empire faction (any state), materials: [imperialshielding]}
+      - {condition: Civil Unrest, materials: [improvisedcomponents]}
+      - {condition: War or Civil War, materials: [militarygradealloys, militarysupercapacitors]}
+      - {condition: Boom or Expansion, materials: [protoheatradiators, protolightalloys, protoradiolicalloys]}
+      - {condition: Outbreak, population over 1,000,000, materials: [pharmaceuticalisolators]}
+    notes: Allegiance wins over state. Independent and Alliance factions follow the state rows. Signals spawn mostly in systems with population over 1,000,000; scanning the nav beacon can make one appear.
+
+  - key: crashed-anacondas
+    name: Crashed Anaconda sites
+    kind: ground
+    bodies:
+      - {system: Orrere, body: 2 b, coords: [43.812, -173.972], notes: rough terrain}
+      - {system: Koli Discii, body: C 6 a, coords: [28.577, 7.219], notes: flat, far from the star}
+      - {system: Renet, body: B 1, coords: [135, 14]}
+      - {system: HIP 16613, body: 1 A, coords: [-11.0, -95.7], notes: the "Bug Killer" wreck, community favorite, coordinates not re-verified}
+    materials: [chemicalmanipulators, conductivepolymers, heatvanes, polymercapacitors, configurablecomponents, refinedfocuscrystals, protolightalloys, fedproprietarycomposites, militarysupercapacitors, pharmaceuticalisolators, protoheatradiators, protoradiolicalloys, exquisitefocuscrystals, biotechconductors, imperialshielding, fedcorecomposites, militarygradealloys, improvisedcomponents]
+    how: Shoot the three cargo racks at the wreck, scoop, relog, repeat.
+    bring: [SRV]
+    notes: Grade 5 is a low-probability drop; missions and HGEs are better for grade 5.
+
+  - key: jameson-crash
+    name: Jameson crash site (grade 5 encoded)
+    kind: ground
+    system: HIP 12099
+    bodies:
+      - {body: 1 B, coords: [-54.3, -50.3]}
+    materials: [adaptiveencryptors, embeddedfirmware, encryptionarchives, industrialfirmware]
+    how: Land next to the Cobra Mk III wreck, scan the comms beacons with the SRV data link scanner, relog, repeat until capped.
+    bring: [SRV]
+    notes: Adaptive Encryptors Capture and Modified Embedded Firmware trade 6 to 1 at an Encoded trader into Datamined Wake Exceptions, Abnormal Compact Emissions Data, Peculiar Shield Frequency Data and Classified Scan Fragment, so this one site covers every encoded grade 5.
+
+  - key: ship-scans
+    name: Ship scans (shield and emission data)
+    kind: activity
+    materials: [shieldcyclerecordings, shieldsoakanalysis, shielddensityreports, shieldpatternanalysis, shieldfrequencydata, scrambledemissiondata, archivedemissiondata, emissiondata, decodedemissiondata, compactemissionsdata]
+    how: Target ships and hold them in view until the passive scan completes. Nav beacons and resource extraction sites have the most traffic. Larger and engineered ships give higher grades.
+    bring: []
+
+  - key: wake-scans
+    name: Wake scans
+    kind: activity
+    materials: [disruptedwakeechoes, fsdtelemetry, wakesolutions, hyperspacetrajectories, dataminedwake]
+    how: Fit a Frame Shift Wake Scanner, sit outside a busy station and scan the high wakes of departing ships.
+    bring: [Frame Shift Wake Scanner]
+    notes: Datamined Wake Exceptions also come from Encoded Emissions; the Jameson site plus a trader is faster.
+
+  - key: emissions-signals
+    name: Degraded and Encoded Emissions
+    kind: signal
+    materials: [legacyfirmware, consumerfirmware, industrialfirmware, securityfirmware, embeddedfirmware, encryptedfiles, encryptioncodes, symmetrickeys, encryptionarchives, dataminedwake, scandatabanks]
+    how: Drop into the signal and scan the wreck or satellite; scoop any canisters.
+    bring: []
+
+  - key: settlement-data-points
+    name: Settlement and installation data points
+    kind: ground
+    materials: [bulkscandata, scanarchives, scandatabanks, encodedscandata, classifiedscandata, securityfirmware, encryptedfiles, encryptioncodes, symmetrickeys]
+    how: Scan data points and comms arrays with the SRV data link scanner. Surface scan missions pay rare grade 5 data such as Classified Scan Fragment.
+    bring: [SRV]
+
+  - key: mission-rewards
+    name: Mission rewards
+    kind: activity
+    materials: [any]
+    how: Filter the mission board on material rewards. Since the 2024 rebalance a single mission pays up to 24 units, often grade 5 manufactured (Proto Radiolic Alloys, Pharmaceutical Isolators) on wing and massacre missions. Relog to refresh the board.
+    bring: []
+
+  - key: guardian-structures
+    name: Guardian structures
+    kind: ground
+    materials: [guardian_powercell, guardian_powerconduit, guardian_techcomponent, guardian_sentinel_weaponparts, guardian_sentinel_wreckagecomponents, guardian_moduleblueprint, guardian_weaponblueprint]
+    bodies:
+      - {system: Synuefe PX-J c25-8, body: 7 a, notes: module blueprint terminal, 662 ly from Sol}
+      - {system: Synuefe LQ-T b50-1, body: B 2, notes: module blueprint terminal, 745 ly}
+      - {system: Synuefe GT-H b43-1, body: C 4, notes: module blueprint terminal, 777 ly}
+      - {system: NGC 2451A Sector DL-Y d61, body: A 2, notes: module blueprint terminal, 798 ly}
+      - {system: Synuefe EU-Q c21-10, body: A 3, notes: weapon blueprint terminal (community, unverified)}
+    how: Destroy the pylon panels and the Sentinels for the materials. For a blueprint fragment, charge all six pylons, place an Ancient Relic on the terminal plinth and scan the terminal. Relog to repeat; each activation needs another relic.
+    bring: [SRV, Ancient Relics (from the ruin towers and Sentinel wreckage), a corrosion-resistant cargo rack if hauling relics]
+    notes: 6 module fragments unlock every Guardian module; 18 weapon fragments every Guardian weapon; 3 vessel fragments (large beacon-linked structures only) the three fighters.
+
+  - key: guardian-ruins
+    name: Guardian ruins (obelisk data)
+    kind: ground
+    materials: [ancientbiologicaldata, ancientculturaldata, ancienthistoricaldata, ancientlanguagedata, ancienttechnologicaldata]
+    bodies:
+      - {system: Synuefe XR-H d11-102, body: main ruin, notes: usual farm (unverified)}
+    how: Scan the active obelisks with the SRV. Each obelisk's pattern is fixed. Carrying the matching artifact pair in cargo also produces Ram Tah's log entries.
+    bring: [SRV]
+
+  - key: thargoid-wreck-hip17403
+    name: Crashed Thargoid Interceptor, HIP 17403
+    kind: ground
+    system: HIP 17403
+    bodies:
+      - {body: A 4 a, coords: [-34.989, -141.4022]}
+    materials: [unknownenergysource]
+    how: Land at the wreck and scoop the Sensor Fragments lying around it; relog to respawn.
+    bring: [SRV]
+    notes: 25 Sensor Fragments unlock Professor Palin or Chloe Sedesi.
+
+  - key: titan-graveyards
+    name: Titan graveyards
+    kind: signal
+    materials: [unknownorganiccircuitry, tg_wreckagecomponents, unknowncarapace]
+    how: Fly through the debris field of a destroyed Titan and scoop. Also the only source of Titan Drive Components (a commodity) that every pre-engineered V1 SCO drive purchase needs.
+    bring: [cargo scoop, collector limpets]
+    notes: All eight Titans are dead; the caustic clouds have dissipated.
+
+  - key: material-trader
+    name: Material trader
+    kind: service
+    materials: [any tradeable]
+    how: Trade within a category at 6 to 1 up a grade and 1 to 3 down a grade; across categories at the same grade 6 to 1. Raw traders at Extraction or Refinery economies, Manufactured at Industrial, Encoded at High Tech or Military. Traders only exist in medium or high security systems with population between 1,000,000 and 22,000,000, never under a Criminal faction.
+    bring: []
+    notes: Farm one grade 5 to 100 and trade down. The Docked event lists MaterialTrader in StationServices; the station economy says which type.

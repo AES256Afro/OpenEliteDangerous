@@ -1,0 +1,141 @@
+# Background simulation vocabulary: what each government and state is, in plain words, what it
+# does to the system, and what it offers a player. Used by the "This system" story.
+# Sources: Frontier's Powerplay and BGS forum posts, the Fandom "Background Simulation" and
+# "Minor Faction States" pages, and the HGE table in docs/research/engineering-and-materials.md.
+
+governments:
+  Anarchy: {noun: criminal gang, plural: criminal gangs, adjective: criminal, law: none}
+  Criminal: {noun: criminal gang, plural: criminal gangs, adjective: criminal, law: none}
+  Communism: {noun: communist collective, plural: communist collectives, adjective: communist}
+  Confederacy: {noun: confederation, plural: confederations, adjective: confederate}
+  Cooperative: {noun: workers' cooperative, plural: workers' cooperatives, adjective: cooperative}
+  Corporate: {noun: corporation, plural: corporations, adjective: corporate}
+  Democracy: {noun: elected government, plural: elected governments, adjective: democratic}
+  Dictatorship: {noun: dictatorship, plural: dictatorships, adjective: dictatorial}
+  Feudal: {noun: feudal house, plural: feudal houses, adjective: feudal}
+  Imperial: {noun: Imperial house, plural: Imperial houses, adjective: Imperial}
+  Patronage: {noun: patronage network, plural: patronage networks, adjective: patronage}
+  Prison Colony: {noun: prison colony, plural: prison colonies, adjective: penal}
+  PrisonColony: {noun: prison colony, plural: prison colonies, adjective: penal}
+  Theocracy: {noun: religious order, plural: religious orders, adjective: theocratic}
+  Engineer: {noun: engineer's workshop, plural: engineer workshops, adjective: engineering}
+  Carrier: {noun: fleet carrier, plural: fleet carriers, adjective: carrier}
+  None: {noun: faction, plural: factions, adjective: ""}
+
+# Election happens between two factions of similar government families; war between unlike ones.
+election_families:
+  - [Democracy, Confederacy, Cooperative]
+  - [Corporate, Patronage, Feudal, Imperial]
+  - [Dictatorship, Communism, Theocracy, Prison Colony, PrisonColony]
+  - [Anarchy, Criminal]
+
+states:
+  Boom:
+    kind: economic
+    meaning: The economy is growing; trade profits, mission payouts and influence gains from trade are higher for this faction.
+    for_you: Sell to their station and run their trade and courier missions; both pay more than usual while it lasts.
+    hge: [protoheatradiators, protolightalloys, protoradiolicalloys]
+  Bust:
+    kind: economic
+    meaning: The economy has slumped; trade pays less and influence is harder to gain for this faction.
+    for_you: Selling commodities at their station is what ends a bust. Missions still pay.
+  Investment:
+    kind: economic
+    meaning: Follows a boom; the faction is reinvesting and will expand sooner.
+    for_you: Trade keeps paying well.
+  Civil Liberty:
+    kind: security
+    meaning: Crime is low and security high; the faction is stable.
+    for_you: Fewer bounty targets; a safe place to dock and trade.
+  Civil Unrest:
+    kind: security
+    meaning: Crime is up, security is down; the faction is losing control of its streets.
+    for_you: Bounty hunting and bounty missions for this faction help end it. High Grade Emissions can hold Improvised Components.
+    hge: [improvisedcomponents]
+  Lockdown:
+    kind: security
+    meaning: Security forces have shut the station down; some services are closed and security is elevated.
+    for_you: Bounty vouchers handed to this faction shorten the lockdown. Expect missing services at their stations.
+  Pirate Attack:
+    kind: security
+    meaning: Pirates are raiding the system; traders are being interdicted and killed.
+    for_you: Pirate kills pay bounties and end the attack. Carry nothing valuable if you are not here to fight.
+  Terrorist Attack:
+    kind: security
+    meaning: A terror campaign is hitting the faction; security is down.
+    for_you: Bounty hunting for this faction helps.
+  Famine:
+    kind: humanitarian
+    meaning: Food has run out; the station is importing it at a premium.
+    for_you: Deliver food (grain, fruit, fish, animal meat) to their station. Pays well and ends the famine.
+  Outbreak:
+    kind: humanitarian
+    meaning: Disease is spreading; medicines are in demand.
+    for_you: Deliver basic medicines and performance enhancers. In systems over 1,000,000 people the High Grade Emissions hold Pharmaceutical Isolators.
+    hge: [pharmaceuticalisolators]
+  Infrastructure Failure:
+    kind: humanitarian
+    meaning: Power and services have failed; food and medicine are short.
+    for_you: Deliver food and basic medicines to their station.
+  Blight:
+    kind: humanitarian
+    meaning: Crops are failing.
+    for_you: Deliver agronomic treatment.
+  Drought:
+    kind: humanitarian
+    meaning: Water is short.
+    for_you: Deliver water and water purifiers.
+  Natural Disaster:
+    kind: humanitarian
+    meaning: A disaster has hit the faction's population.
+    for_you: Deliver basic supplies; aid missions pay above the usual rate.
+  Public Holiday:
+    kind: social
+    meaning: A holiday; happiness is up for a few days.
+    for_you: Nothing to do, nothing to fear.
+  Expansion:
+    kind: political
+    meaning: The faction has grown past 75% influence and is moving into a nearby system.
+    for_you: Their missions and trade keep paying. High Grade Emissions may carry the Proto materials.
+    hge: [protoheatradiators, protolightalloys, protoradiolicalloys]
+  Retreat:
+    kind: political
+    meaning: The faction has fallen below 5% influence here and is about to leave the system.
+    for_you: Run their missions and trade at their station if you want to keep them; do nothing if you want them gone.
+  War:
+    kind: conflict
+    meaning: Two factions are fighting over assets with conflict zones in the system. Their influence is frozen until it ends.
+    for_you: Fight in the conflict zones for the side you want to win; combat bonds pay at any of that faction's stations here. High Grade Emissions hold Military Grade Alloys and Military Supercapacitors.
+    hge: [militarygradealloys, militarysupercapacitors]
+  Civil War:
+    kind: conflict
+    meaning: Two factions of the same system are fighting over assets with conflict zones. Their influence is frozen until it ends.
+    for_you: Same as a war; pick a side and fight in the conflict zones. High Grade Emissions hold Military Grade Alloys and Military Supercapacitors.
+    hge: [militarygradealloys, militarysupercapacitors]
+  Election:
+    kind: conflict
+    meaning: Two factions of similar government are contesting control peacefully; the loser hands over an asset.
+    for_you: Combat does nothing here. Missions, trade at their station and exploration data sold to them decide it.
+  None:
+    kind: none
+    meaning: Nothing unusual.
+    for_you: ""
+
+# Which grade 5 manufactured materials a High Grade Emission signal from a faction holds.
+hge_by_allegiance:
+  Federation: [fedcorecomposites, fedproprietarycomposites]
+  Empire: [imperialshielding]
+
+# Minor factions whose standing an engineer needs. Used to flag reputation chances.
+engineer_factions:
+  Sirius Corporation: {engineer: Marco Qwent, need: Allied}
+  Eurybia Blue Mafia: {engineer: Liz Ryder, need: Cordial}
+  Party of Yoru: {engineer: Zacariah Nemo, need: Friendly}
+  Colonia Council: {engineer: Mel Brandon and Baltanos, need: Friendly}
+
+security:
+  High: {words: high security, police: "System security responds fast; crimes get a bounty within seconds."}
+  Medium: {words: medium security, police: "Security ships patrol; response to crime is slower."}
+  Low: {words: low security, police: "Little security; interdictions are common and help is slow."}
+  Anarchy: {words: lawless, police: "No law and no police. Attacks here carry no local bounty, and nobody comes to help."}
+  Lawless: {words: lawless, police: "No law and no police. Attacks here carry no local bounty, and nobody comes to help."}

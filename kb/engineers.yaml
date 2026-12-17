@@ -1,0 +1,583 @@
+# Engineers: where they are, how they are found, invited and unlocked, what they modify.
+# Game 4.5 (December 2026). Kill Warrant Scanner entries removed (module deleted in 4.5.0.0).
+# `id` is the journal EngineerID (EngineerProgress, EngineerCraft). `invite_check` is a rule the
+# app can evaluate from the journal: rank (Rank event), stat (Statistics event path), reputation
+# (Reputation event, superpower), distance (Statistics Exploration.Greatest_Distance_From_Start),
+# or none (needs the player's own check). Grades are the ceiling per module at that workshop.
+# Sources: docs/research/engineering-and-materials.md (Fandom Engineers page, Inara, FDevIDs).
+
+access_rolls:
+  # 18.08 rebalance: progress per roll by module grade (row) and access grade (column 1..5).
+  1: {1: 20, 2: 25, 3: 34, 4: 50, 5: 100}
+  2: {2: 20, 3: 25, 4: 34, 5: 50}
+  3: {3: 20, 4: 25, 5: 34}
+  4: {4: 20, 5: 25}
+  5: {5: 20}
+
+access_by_selling:
+  # Net credits sold at the workshop (exploration data, commodities, vouchers) that open each grade.
+  2: 500000
+  3: 2000000
+  4: 8000000
+  5: 16000000
+
+ship_engineers:
+  - id: 300100
+    name: Felicity Farseer
+    workshop: Farseer Inc
+    system: Deciat
+    body: 6 a
+    region: bubble
+    discovered: public
+    invite: Exploration rank Scout or higher
+    invite_check: {type: rank, rank: Explore, min: 2}
+    unlock: Give 1 Meta-Alloys
+    unlock_items: [{kind: commodity, symbol: metaalloys, name: Meta-Alloys, count: 1}]
+    access_boost: Sell exploration data at the workshop
+    modules: {Frame Shift Drive: 5, Detailed Surface Scanner: 3, Sensors: 3, Thrusters: 3, FSD Interdictor: 1, Power Plant: 1, Shield Booster: 1}
+    reveals: [Juri Ishmaak]
+    inara: 1
+    notes: The usual first engineer. Meta-Alloys are sold at Darnielle's Progress (Maia) and a few other stations; the barnacle sites in the Pleiades also give them.
+
+  - id: 300160
+    name: Elvira Martuuk
+    workshop: Long Sight Base
+    system: Khun
+    body: "5"
+    region: bubble
+    discovered: public
+    invite: Travel at least 300 ly from the starting system
+    invite_check: {type: distance, min_ly: 300}
+    unlock: Give 3 Soontill Relics
+    unlock_items: [{kind: commodity, symbol: soontillrelics, name: Soontill Relics, count: 3}]
+    access_boost: Sell exploration data at the workshop
+    modules: {Frame Shift Drive: 5, Shield Generator: 3, Thrusters: 2, Shield Cell Bank: 1}
+    reveals: [Marco Qwent, Zacariah Nemo, Mel Brandon]
+    notes: Soontill Relics are a rare good sold at Cheranovsky City in Ngurii.
+
+  - id: 300260
+    name: Tod "The Blaster" McQuinn
+    workshop: Trophy Camp
+    system: Wolf 397
+    body: Trus Madi
+    region: bubble
+    discovered: public
+    invite: Earn 15 bounty vouchers
+    invite_check: {type: stat, path: Combat.Bounties_Claimed, min: 15}
+    unlock: Hand in 100,000 Cr of bounty vouchers
+    unlock_items: [{kind: vouchers, symbol: bounty, name: Bounty vouchers, count: 100000}]
+    access_boost: Hand in bounty vouchers at the workshop
+    modules: {Multi-cannon: 5, Rail Gun: 5, Fragment Cannon: 3, Cannon: 2}
+    reveals: [Selene Jean, Petra Olmanova]
+
+  - id: 300080
+    name: Liz Ryder
+    workshop: Demolition Unlimited
+    system: Eurybia
+    body: Makalu
+    region: bubble
+    discovered: public
+    invite: Cordial or higher with Eurybia Blue Mafia
+    invite_check: {type: minor_faction_reputation, faction: Eurybia Blue Mafia, min: cordial}
+    unlock: Give 200 Landmines
+    unlock_items: [{kind: commodity, symbol: landmines, name: Landmines, count: 200}]
+    access_boost: Sell commodities at the workshop
+    modules: {Missile Rack: 5, Seeker Missile Rack: 5, Torpedo Pylon: 5, Mine Launcher: 3, Hull Reinforcement Package: 1, Armour: 1}
+    reveals: [Hera Tani, Etienne Dorn]
+    notes: Run missions for Eurybia Blue Mafia in Eurybia to reach Cordial.
+
+  - id: 300180
+    name: The Dweller
+    workshop: Black Hide
+    system: Wyrd
+    body: A 2
+    region: bubble
+    discovered: public
+    invite: Deal with 5 black markets
+    invite_check: {type: stat, path: Smuggling.Black_Markets_Traded_With, min: 5}
+    unlock: Pay 500,000 Cr
+    unlock_items: [{kind: credits, symbol: credits, name: Credits, count: 500000}]
+    access_boost: Sell commodities at the workshop
+    modules: {Power Distributor: 5, Pulse Laser: 4, Burst Laser: 3, Beam Laser: 3}
+    reveals: [Lei Cheung, Marsha Hicks]
+    inara: 4
+    notes: Selling one unit of anything at five different black markets counts.
+
+  - id: 300120
+    name: Lei Cheung
+    workshop: Trader's Rest
+    system: Laksak
+    body: A 1
+    region: bubble
+    discovered: {referral: The Dweller}
+    invite: Trade with at least 50 markets
+    invite_check: {type: stat, path: Trading.Markets_Traded_With, min: 50}
+    unlock: Give 200 Gold
+    unlock_items: [{kind: commodity, symbol: gold, name: Gold, count: 200}]
+    access_boost: none
+    modules: {Shield Generator: 5, Detailed Surface Scanner: 5, Sensors: 5, Shield Booster: 3}
+    reveals: [Ram Tah]
+
+  - id: 300210
+    name: Selene Jean
+    workshop: Prospector's Rest
+    system: Kuk
+    body: B 3
+    region: bubble
+    discovered: {referral: Tod "The Blaster" McQuinn}
+    invite: Mine at least 500 t of ore
+    invite_check: {type: stat, path: Mining.Quantity_Mined, min: 500}
+    unlock: Give 10 Painite
+    unlock_items: [{kind: commodity, symbol: painite, name: Painite, count: 10}]
+    access_boost: Sell commodities or exploration data at the workshop
+    modules: {Armour: 5, Hull Reinforcement Package: 5}
+    reveals: [Bill Turner, Didi Vatermann]
+
+  - id: 300090
+    name: Hera Tani
+    workshop: The Jet's Hole
+    system: Kuwemaki
+    body: A 3 a
+    region: bubble
+    discovered: {referral: Liz Ryder}
+    invite: Imperial Navy rank Outsider or higher
+    invite_check: {type: rank, rank: Empire, min: 1}
+    unlock: Give 50 Kamitra Cigars
+    unlock_items: [{kind: commodity, symbol: kamitracigars, name: Kamitra Cigars, count: 50}]
+    access_boost: Sell commodities at the workshop
+    modules: {Power Plant: 5, Detailed Surface Scanner: 5, Power Distributor: 3, Sensors: 3}
+    reveals: [Broo Tarquin, Tiana Fortune]
+    notes: Kamitra Cigars are a rare good from Hammel Terminal in Kamitra.
+
+  - id: 300030
+    name: Broo Tarquin
+    workshop: Broo's Legacy
+    system: Muang
+    body: 5 a
+    region: bubble
+    discovered: {referral: Hera Tani}
+    invite: Combat rank Competent or higher
+    invite_check: {type: rank, rank: Combat, min: 3}
+    unlock: Give 50 Fujin Tea
+    unlock_items: [{kind: commodity, symbol: fujintea, name: Fujin Tea, count: 50}]
+    access_boost: Hand in bounty vouchers at the workshop
+    modules: {Beam Laser: 5, Burst Laser: 5, Pulse Laser: 5}
+    notes: Fujin Tea is a rare good from Futen Spaceport in Fujin.
+
+  - id: 300200
+    name: Marco Qwent
+    workshop: Qwent Research Base
+    system: Sirius
+    body: Lucifer
+    region: bubble
+    permit: Sirius (earn it through Sirius Corporation reputation)
+    discovered: {referral: Elvira Martuuk}
+    invite: Allied with Sirius Corporation
+    invite_check: {type: minor_faction_reputation, faction: Sirius Corporation, min: allied}
+    unlock: Give 25 Modular Terminals
+    unlock_items: [{kind: commodity, symbol: modularterminals, name: Modular Terminals, count: 25}]
+    access_boost: Sell commodities at the workshop
+    modules: {Power Plant: 4, Power Distributor: 3}
+    reveals: [Professor Palin, Chloe Sedesi, Lori Jameson]
+    inara: 7
+    notes: Modular Terminals are mission rewards from Sirius Corporation and its allies; they are not sold on markets.
+
+  - id: 300050
+    name: Zacariah Nemo
+    workshop: Nemo Cyber Party Base
+    system: Yoru
+    body: "4"
+    region: bubble
+    discovered: {referral: Elvira Martuuk}
+    invite: Friendly or higher with Party of Yoru
+    invite_check: {type: minor_faction_reputation, faction: Party of Yoru, min: friendly}
+    unlock: Give 25 Xihe Biomorphic Companions
+    unlock_items: [{kind: commodity, symbol: xihecompanions, name: Xihe Biomorphic Companions, count: 25}]
+    access_boost: Sell commodities at the workshop
+    modules: {Fragment Cannon: 5, Multi-cannon: 3, Plasma Accelerator: 2}
+    notes: Xihe Biomorphic Companions are a rare good from Zhen Dock in Xihe.
+
+  - id: 300000
+    name: Didi Vatermann
+    workshop: Vatermann LLC
+    system: Leesti
+    body: 1 a
+    region: bubble
+    discovered: {referral: Selene Jean}
+    invite: Trade rank Merchant or higher
+    invite_check: {type: rank, rank: Trade, min: 4}
+    unlock: Give 50 Lavian Brandy
+    unlock_items: [{kind: commodity, symbol: lavianbrandy, name: Lavian Brandy, count: 50}]
+    access_boost: none
+    modules: {Shield Booster: 5, Shield Generator: 3}
+    notes: Lavian Brandy is a rare good from Lave Station in Lave, one jump away.
+
+  - id: 300140
+    name: Colonel Bris Dekker
+    workshop: Dekker's Yard
+    system: Sol
+    body: Iapetus
+    region: bubble
+    permit: Sol (Federal Navy rank Petty Officer)
+    discovered: {referral: Juri Ishmaak}
+    invite: Friendly or higher with the Federation
+    invite_check: {type: reputation, superpower: Federation, min: friendly}
+    unlock: Hand in 1,000,000 Cr of combat bonds
+    unlock_items: [{kind: vouchers, symbol: combatbond, name: Combat bonds, count: 1000000}]
+    access_boost: none
+    modules: {FSD Interdictor: 4, Frame Shift Drive: 3}
+
+  - id: 300250
+    name: Juri Ishmaak
+    workshop: Pater's Memorial
+    system: Giryak
+    body: 2 a
+    region: bubble
+    discovered: {referral: Felicity Farseer}
+    invite: Earn at least 50 combat bonds
+    invite_check: {type: stat, path: Combat.Combat_Bonds, min: 50}
+    unlock: Hand in 100,000 Cr of combat bonds
+    unlock_items: [{kind: vouchers, symbol: combatbond, name: Combat bonds, count: 100000}]
+    access_boost: Hand in combat bonds at the workshop
+    modules: {Detailed Surface Scanner: 5, Mine Launcher: 5, Sensors: 5, Frame Shift Wake Scanner: 3, Manifest Scanner: 3, Missile Rack: 3, Seeker Missile Rack: 3, Torpedo Pylon: 3}
+    reveals: [Colonel Bris Dekker, The Sarge]
+
+  - id: 300220
+    name: Professor Palin
+    workshop: Abel Laboratory
+    system: Arque
+    body: 4 e
+    region: bubble
+    discovered: {referral: Marco Qwent}
+    invite: Travel at least 5,000 ly from the starting system
+    invite_check: {type: distance, min_ly: 5000}
+    unlock: Give 25 Sensor Fragments
+    unlock_items: [{kind: material, symbol: unknownenergysource, name: Sensor Fragment, count: 25}]
+    access_boost: Sell exploration data at the workshop
+    modules: {Thrusters: 5, Frame Shift Drive: 3}
+    notes: Sensor Fragments come from the crashed Thargoid Interceptor at HIP 17403 A 4 a (-34.99, -141.40) and from Thargoid wrecks. Chloe Sedesi offers the same with the same unlock.
+
+  - id: 300300
+    name: Chloe Sedesi
+    workshop: Cinder Dock
+    system: Shenve
+    body: A 6
+    region: witch head
+    discovered: {referral: Marco Qwent}
+    invite: Travel at least 5,000 ly from the starting system
+    invite_check: {type: distance, min_ly: 5000}
+    unlock: Give 25 Sensor Fragments
+    unlock_items: [{kind: material, symbol: unknownenergysource, name: Sensor Fragment, count: 25}]
+    access_boost: Sell exploration data at the workshop
+    modules: {Thrusters: 5, Frame Shift Drive: 3}
+    inara: 25
+    notes: Mirror of Professor Palin in the Witch Head Nebula (about 900 ly). Do one or the other.
+
+  - id: 300010
+    name: Bill Turner
+    workshop: Turner Metallics Inc
+    system: Alioth
+    body: 4 a
+    region: bubble
+    permit: Alioth (Alliance reputation)
+    discovered: {referral: Selene Jean}
+    invite: Friendly or higher with the Alliance
+    invite_check: {type: reputation, superpower: Alliance, min: friendly}
+    unlock: Give 50 Bromellite
+    unlock_items: [{kind: commodity, symbol: bromellite, name: Bromellite, count: 50}]
+    access_boost: none
+    modules: {Sensors: 5, Plasma Accelerator: 5, Detailed Surface Scanner: 5, Auto Field-Maintenance Unit: 3, Frame Shift Wake Scanner: 3, Fuel Scoop: 3, Life Support: 3, Manifest Scanner: 3, Refinery: 3}
+
+  - id: 300230
+    name: Lori Jameson
+    workshop: Jameson Base
+    system: Shinrarta Dezhra
+    body: A 1
+    region: bubble
+    permit: Founders World (any Elite rank)
+    discovered: {referral: Marco Qwent}
+    invite: Combat rank Dangerous or higher
+    invite_check: {type: rank, rank: Combat, min: 6}
+    unlock: Give 25 Kongga Ale
+    unlock_items: [{kind: commodity, symbol: konggaale, name: Kongga Ale, count: 25}]
+    access_boost: Sell exploration data at the workshop
+    modules: {Detailed Surface Scanner: 5, Sensors: 5, Auto Field-Maintenance Unit: 4, Fuel Scoop: 4, Life Support: 4, Refinery: 4, Frame Shift Wake Scanner: 3, Manifest Scanner: 3, Shield Cell Bank: 3}
+    notes: Kongga Ale is a rare good from Laplace Ring in Kongga.
+
+  - id: 300110
+    name: Ram Tah
+    workshop: Phoenix Base
+    system: Meene
+    body: AB 5 d
+    region: bubble
+    discovered: {referral: Lei Cheung}
+    invite: Exploration rank Surveyor or higher
+    invite_check: {type: rank, rank: Explore, min: 3}
+    unlock: Give 50 Classified Scan Databanks
+    unlock_items: [{kind: material, symbol: scandatabanks, name: Classified Scan Databanks, count: 50}]
+    access_boost: Sell exploration data at the workshop
+    modules: {Chaff Launcher: 5, Electronic Countermeasure: 5, Heat Sink Launcher: 5, Point Defence: 5, Collector Limpet Controller: 4, Fuel Transfer Limpet Controller: 4, Prospector Limpet Controller: 4, Hatch Breaker Limpet Controller: 3}
+    notes: Classified Scan Databanks come from scanning settlement data points and from Encoded Emissions; or trade down at an Encoded trader.
+
+  - id: 300270
+    name: Tiana Fortune
+    workshop: Fortune's Loss
+    system: Achenar
+    body: 4 a
+    region: bubble
+    permit: Achenar (Imperial Navy rank Squire)
+    discovered: {referral: Hera Tani}
+    invite: Friendly or higher with the Empire
+    invite_check: {type: reputation, superpower: Empire, min: friendly}
+    unlock: Give 50 Decoded Emission Data
+    unlock_items: [{kind: material, symbol: decodedemissiondata, name: Decoded Emission Data, count: 50}]
+    access_boost: Sell commodities at the workshop
+    modules: {Sensors: 5, Manifest Scanner: 5, Frame Shift Wake Scanner: 5, Collector Limpet Controller: 5, Fuel Transfer Limpet Controller: 5, Hatch Breaker Limpet Controller: 5, Prospector Limpet Controller: 5, Detailed Surface Scanner: 3, FSD Interdictor: 3}
+
+  - id: 300040
+    name: The Sarge
+    workshop: The Beach
+    system: Beta-3 Tucani
+    body: 2 b a
+    region: bubble
+    discovered: {referral: Juri Ishmaak}
+    invite: Federal Navy rank Midshipman or higher
+    invite_check: {type: rank, rank: Federation, min: 3}
+    unlock: Give 50 Aberrant Shield Pattern Analysis
+    unlock_items: [{kind: material, symbol: shieldpatternanalysis, name: Aberrant Shield Pattern Analysis, count: 50}]
+    access_boost: Sell exploration data at the workshop
+    modules: {Cannon: 5, Collector Limpet Controller: 5, Fuel Transfer Limpet Controller: 5, Hatch Breaker Limpet Controller: 5, Prospector Limpet Controller: 5, Rail Gun: 3}
+
+  - id: 300290
+    name: Etienne Dorn
+    workshop: Kraken's Retreat
+    system: Los
+    body: A 2 b
+    region: colonia
+    discovered: {referral: Liz Ryder}
+    invite: Trade rank Dealer or higher
+    invite_check: {type: rank, rank: Trade, min: 3}
+    unlock: Give 25 Occupied Escape Pods
+    unlock_items: [{kind: commodity, symbol: occupiedcryopod, name: Occupied Escape Pods, count: 25}]
+    access_boost: none
+    modules: {Detailed Surface Scanner: 5, Frame Shift Wake Scanner: 5, Life Support: 5, Manifest Scanner: 5, Plasma Accelerator: 5, Power Distributor: 5, Power Plant: 5, Sensors: 5, Rail Gun: 5}
+    notes: Colonia, about 22,000 ly from the bubble. Occupied Escape Pods are salvage from wrecks and signal sources.
+
+  - id: 300150
+    name: Marsha Hicks
+    workshop: The Watchtower
+    system: Tir
+    body: A 2
+    region: colonia
+    discovered: {referral: The Dweller}
+    invite: Exploration rank Surveyor or higher
+    invite_check: {type: rank, rank: Explore, min: 3}
+    unlock: Give 10 Osmium
+    unlock_items: [{kind: commodity, symbol: osmium, name: Osmium, count: 10}]
+    access_boost: none
+    modules: {Cannon: 5, Collector Limpet Controller: 5, Fragment Cannon: 5, Fuel Scoop: 5, Fuel Transfer Limpet Controller: 5, Hatch Breaker Limpet Controller: 5, Multi-cannon: 5, Prospector Limpet Controller: 5, Refinery: 5}
+    notes: Colonia. The only grade 5 Fuel Scoop and Refinery engineer.
+
+  - id: 300280
+    name: Mel Brandon
+    workshop: The Brig
+    system: Luchtaine
+    body: A 1 c
+    region: colonia
+    discovered: {referral: Elvira Martuuk}
+    invite: Friendly or higher with Colonia Council
+    invite_check: {type: minor_faction_reputation, faction: Colonia Council, min: friendly}
+    unlock: Hand in 100,000 Cr of bounty vouchers
+    unlock_items: [{kind: vouchers, symbol: bounty, name: Bounty vouchers, count: 100000}]
+    access_boost: none
+    modules: {Beam Laser: 5, Burst Laser: 5, Pulse Laser: 5, Shield Generator: 5, Thrusters: 5, Shield Booster: 5, Frame Shift Drive: 5, FSD Interdictor: 5, Shield Cell Bank: 4}
+    notes: Colonia. Covers FSD, thrusters, shields and lasers in one workshop.
+
+  - id: 300130
+    name: Petra Olmanova
+    workshop: Sanctuary
+    system: Asura
+    body: 1 a
+    region: colonia
+    discovered: {referral: Tod "The Blaster" McQuinn}
+    invite: Combat rank Expert or higher
+    invite_check: {type: rank, rank: Combat, min: 4}
+    unlock: Give 200 Progenitor Cells
+    unlock_items: [{kind: commodity, symbol: progenitorcells, name: Progenitor Cells, count: 200}]
+    access_boost: none
+    modules: {Armour: 5, Auto Field-Maintenance Unit: 5, Chaff Launcher: 5, Electronic Countermeasure: 5, Heat Sink Launcher: 5, Hull Reinforcement Package: 5, Mine Launcher: 5, Missile Rack: 5, Point Defence: 5, Seeker Missile Rack: 5, Torpedo Pylon: 5}
+    notes: Colonia.
+
+odyssey_engineers:
+  - id: 400002
+    name: Domino Green
+    workshop: The Jackrabbit
+    system: Orishis
+    body: "4"
+    region: bubble
+    discovered: public
+    invite: Travel 100 ly in Apex Interstellar Transport shuttles
+    invite_check: {type: none}
+    referral_item: {symbol: push, name: Push, count: 5, reveals: Kit Fowler}
+    suit_mods: [Enhanced Tracking, Extra Backpack Capacity, Reduced Tool Battery Consumption]
+    weapon_mods: [Greater Range, Stability]
+    inara: 27
+    notes: Book Apex shuttles between stations in different systems; distance counts per trip.
+
+  - id: 400003
+    name: Hero Ferrari
+    workshop: Nevermore Terrace
+    system: Siris
+    body: 5 c
+    region: bubble
+    discovered: public
+    invite: Complete 10 on-foot conflict zones
+    invite_check: {type: stat, path: Combat.ConflictZone_Total, min: 10}
+    referral_item: {symbol: settlementdefenceplans, name: Settlement Defence Plans, count: 5, reveals: Wellington Beck}
+    suit_mods: [Improved Jump Assist, Increased Air Reserves, Increased Sprint Duration]
+    weapon_mods: [Faster Handling, Noise Suppressor]
+    inara: 28
+
+  - id: 400001
+    name: Jude Navarro
+    workshop: Marshall's Drift
+    system: Aurai
+    body: 1 a
+    region: bubble
+    discovered: public
+    invite: Complete 10 Restore or Reactivation missions
+    invite_check: {type: none}
+    referral_item: {symbol: geneticrepairmeds, name: Genetic Repair Meds, count: 5, reveals: Terra Velasquez}
+    suit_mods: [Added Melee Damage, Damage Resistance, Extra Ammo Capacity]
+    weapon_mods: [Magazine Size, Reload Speed]
+
+  - id: 400004
+    name: Kit Fowler
+    workshop: The Last Call
+    system: Capoya
+    body: "2"
+    region: bubble
+    discovered: {referral: Domino Green}
+    invite: Sell 5 Opinion Polls to bartenders
+    invite_check: {type: none}
+    referral_item: {symbol: surveillanceequipment, name: Surveillance Equipment, count: 5, reveals: Yarden Bond}
+    suit_mods: [Added Melee Damage, Extra Ammo Capacity, Faster Shield Regen]
+    weapon_mods: [Magazine Size, Stowed Reloading]
+
+  - id: 400005
+    name: Wellington Beck
+    workshop: Beck Facility
+    system: Jolapa
+    body: 6 a
+    region: bubble
+    discovered: {referral: Hero Ferrari}
+    invite: Sell 15 in total of Classic Entertainment, Multimedia Entertainment or Cat Media to bartenders
+    invite_check: {type: none}
+    referral_item: {symbol: insightentertainmentsuite, name: InSight Entertainment Suites, count: 5, reveals: Uma Laszlo}
+    suit_mods: [Extra Backpack Capacity, Improved Battery Capacity, Reduced Tool Battery Consumption]
+    weapon_mods: [Greater Range, Scope]
+    inara: 30
+
+  - id: 400006
+    name: Terra Velasquez
+    workshop: Rascal's Choice
+    system: Shou Xing
+    body: "1"
+    region: bubble
+    discovered: {referral: Jude Navarro}
+    invite: Complete 6 Covert Heist or Covert Theft missions
+    invite_check: {type: none}
+    referral_item: {symbol: financialprojections, name: Financial Projections, count: 15, reveals: Oden Geiger}
+    suit_mods: [Combat Movement Speed, Increased Air Reserves, Increased Sprint Duration]
+    weapon_mods: [Improved Hip Fire Accuracy, Noise Suppressor]
+
+  - id: 400009
+    name: Yarden Bond
+    workshop: Salamander Bank
+    system: Bayan
+    body: 7 b
+    region: bubble
+    discovered: {referral: Kit Fowler}
+    invite: Sell 5 Smear Campaign Plans to bartenders
+    invite_check: {type: none}
+    suit_mods: [Combat Movement Speed, Improved Jump Assist, Quieter Footsteps]
+    weapon_mods: [Audio Masking, Faster Handling, Improved Hip Fire Accuracy]
+    inara: 33
+
+  - id: 400007
+    name: Uma Laszlo
+    workshop: Laszlo's Resolve
+    system: Xuane
+    body: A 3
+    region: bubble
+    discovered: {referral: Wellington Beck}
+    invite: Reputation with Sirius Corporation at Unfriendly or lower
+    invite_check: {type: minor_faction_reputation, faction: Sirius Corporation, max: unfriendly}
+    suit_mods: [Damage Resistance, Faster Shield Regen]
+    weapon_mods: [Headshot Damage, Reload Speed, Stowed Reloading]
+    inara: 32
+    notes: The only negative-reputation unlock. Conflicts with Marco Qwent's Sirius permit; do Qwent first, then lose Sirius Corporation reputation.
+
+  - id: 400008
+    name: Oden Geiger
+    workshop: Ankh's Promise
+    system: Candiaei
+    body: 9 c
+    region: bubble
+    discovered: {referral: Terra Velasquez}
+    invite: Sell 20 in total of Biological Sample, Employee Genetic Data or Genetic Research to bartenders
+    invite_check: {type: none}
+    suit_mods: [Enhanced Tracking, Improved Battery Capacity, Night Vision]
+    weapon_mods: [Scope, Stability]
+
+  - id: 400010
+    name: Baltanos
+    workshop: The Divine Apparatus
+    system: Deriso
+    body: 3 a
+    region: colonia
+    discovered: public
+    invite: Friendly reputation with Colonia Council
+    invite_check: {type: minor_faction_reputation, faction: Colonia Council, min: friendly}
+    referral_item: {symbol: factionassociates, name: Faction Associates, count: 10, reveals: Yi Shen}
+    suit_mods: [Combat Movement Speed, Improved Jump Assist, Increased Air Reserves, Increased Sprint Duration]
+    weapon_mods: [Faster Handling, Improved Hip Fire Accuracy, Noise Suppressor]
+    inara: 35
+
+  - id: 400011
+    name: Eleanor Bresa
+    workshop: Bresa Modifications
+    system: Desy
+    body: 7 a
+    region: colonia
+    discovered: public
+    invite: Visit 5 settlements in the Colonia region
+    invite_check: {type: none}
+    referral_item: {symbol: digitaldesigns, name: Digital Designs, count: 10, reveals: Yi Shen}
+    suit_mods: [Added Melee Damage, Damage Resistance, Extra Ammo Capacity, Faster Shield Regen]
+    weapon_mods: [Magazine Size, Reload Speed, Stowed Reloading]
+
+  - id: 400012
+    name: Rosa Dayette
+    workshop: Rosa's Shop
+    system: Kojeara
+    body: 4 b
+    region: colonia
+    discovered: public
+    invite: Sell 10 in total of Culinary Recipes or Cocktail Recipes to bartenders in Colonia
+    invite_check: {type: none}
+    referral_item: {symbol: manufacturinginstructions, name: Manufacturing Instructions, count: 10, reveals: Yi Shen}
+    suit_mods: [Enhanced Tracking, Extra Backpack Capacity, Improved Battery Capacity, Reduced Tool Battery Consumption]
+    weapon_mods: [Greater Range, Scope, Stability]
+
+  - id: 400013
+    name: Yi Shen
+    workshop: Eidolon Hold
+    system: Einheriar
+    body: 1 a
+    region: colonia
+    discovered: {referral: [Baltanos, Eleanor Bresa, Rosa Dayette]}
+    invite: Complete the referral hand-ins at Baltanos, Eleanor Bresa and Rosa Dayette
+    invite_check: {type: none}
+    suit_mods: [Night Vision, Quieter Footsteps]
+    weapon_mods: [Audio Masking, Headshot Damage]

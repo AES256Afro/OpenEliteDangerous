@@ -1,0 +1,261 @@
+import { useEffect, useState } from 'react'
+import { ago } from '../format'
+import type { CommanderState } from '../types'
+import { Badge, Bar, Empty, ErrorLine, Ext, Panel, useFetch } from '../ui'
+
+interface Faction {
+  name: string
+  allegiance: string
+  government: string
+  government_word: string
+  influence: number
+  state: string
+  active_states: string[]
+  pending_states: string[]
+  recovering_states: string[]
+  happiness: string
+  my_reputation: number
+  standing: string
+  is_squadron: boolean
+}
+
+interface Option {
+  kind: 'fight' | 'bounty' | 'trade' | 'missions' | 'reputation' | string
+  title: string
+  why: string
+  payoff: string
+  for: string
+  note?: string
+}
+
+interface Story {
+  system: string
+  source: 'journal' | 'edsm'
+  here: boolean
+  updated?: number
+  headline: string
+  sub: string
+  paragraphs: string[]
+  factions: Faction[]
+  conflicts: { kind_word: string; text: string; status: string; sides: { name: string; stake: string; won_days: number | null }[] }[]
+  states: { faction: string; state: string; meaning: string; for_you: string; pending: boolean }[]
+  options: Option[]
+  warnings: string[]
+  hge: { faction: string; materials: string }[]
+  station: { name: string; type: string; services: string[]; economy: string; faction: string } | null
+  services: string[]
+  powerplay: string
+}
+
+interface Galnet {
+  items: { title: string; link: string; date: string; paragraphs: string[]; mentions: boolean }[]
+  fetched_at: number
+}
+
+const KIND_TONE: Record<string, string> = { fight: 'bad', bounty: 'warn', trade: 'ok', missions: 'info', reputation: 'info' }
+const KIND_LABEL: Record<string, string> = { fight: 'Fight', bounty: 'Bounties', trade: 'Trade', missions: 'Missions', reputation: 'Standing' }
+
+export function SystemView({ state, route, nav }: { state: CommanderState; route: string[]; nav: (to: string) => void }) {
+  const pinned = route[1] ? decodeURIComponent(route[1]) : ''
+  const url = pinned ? `/api/system/${encodeURIComponent(pinned)}/story` : '/api/system/story'
+  const s = useFetch<Story>(url, pinned ? 0 : state.version)
+  const galnet = useFetch<Galnet>(`/api/galnet?mention=${encodeURIComponent(s.data?.system || state.location.system || '')}`, 0)
+  const [q, setQ] = useState('')
+  const [showAll, setShowAll] = useState(false)
+
+  useEffect(() => {
+    setShowAll(false)
+  }, [s.data?.system])
+
+  const look = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (q.trim()) nav(`system/${encodeURIComponent(q.trim())}`)
+  }
+
+  return (
+    <div className="stack">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
+        <div>
+          <h1>{s.data?.headline || pinned || state.location.system || 'This system'}</h1>
+          <p className="sub" style={{ marginBottom: 6 }}>
+            {s.data?.sub}
+            {s.data && (
+              <span className="faint">
+                {' '}
+                · {s.data.source === 'journal' ? 'from your journal, as of your arrival' : `from EDSM${s.data.updated ? `, updated ${ago(new Date(s.data.updated * 1000).toISOString())}` : ''}`}
+              </span>
+            )}
+          </p>
+          {pinned ? (
+            <a href="#/system" className="small">
+              Back to where you are ({state.location.system})
+            </a>
+          ) : (
+            <span className="muted small">Following your location.</span>
+          )}
+        </div>
+        <form className="search" onSubmit={look} style={{ margin: 0 }}>
+          <input type="text" placeholder="Look up another system" value={q} onChange={(e) => setQ(e.target.value)} />
+          <button className="btn" type="submit">
+            Look up
+          </button>
+        </form>
+      </div>
+      <ErrorLine error={s.error} />
+
+      {s.data && (
+        <div className="cols">
+          <div className="stack">
+            <Panel title="The story">
+              {s.data.paragraphs.map((p, i) => (
+                <p key={i}>{p}</p>
+              ))}
+              {s.data.warnings.map((w, i) => (
+                <p key={`w${i}`} className="tip warn" style={{ marginTop: 8 }}>
+                  {w}
+                </p>
+              ))}
+            </Panel>
+
+            <Panel title="What you can do here" tight>
+              {s.data.options.length === 0 && <Empty>Nothing to do here. Nobody lives in this system.</Empty>}
+              <ul className="list">
+                {s.data.options.map((o, i) => (
+                  <li key={i}>
+                    <span className={`dot ${KIND_TONE[o.kind] || 'off'}`} title={KIND_LABEL[o.kind] || o.kind} />
+                    <div>
+                      <div className="what">{o.title}</div>
+                      <div className="why">{o.why}</div>
+                      <div className="why">
+                        <b>Pays:</b> {o.payoff}
+                      </div>
+                      {o.note && <div className="why info">{o.note}</div>}
+                    </div>
+                    <div className="go muted small">{KIND_LABEL[o.kind] || o.kind}</div>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+
+            {s.data.states.length > 0 && (
+              <Panel title="States, explained" tight>
+                <table className="grid">
+                  <tbody>
+                    {s.data.states.map((st, i) => (
+                      <tr key={i}>
+                        <td className="nowrap">
+                          <Badge tone={st.pending ? undefined : 'accent'}>{st.pending ? `${st.state} soon` : st.state}</Badge>
+                        </td>
+                        <td>
+                          <b>{st.faction}</b>
+                          <div className="muted small">{st.meaning}</div>
+                          {st.for_you && <div className="small">{st.for_you}</div>}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </Panel>
+            )}
+          </div>
+
+          <div className="stack">
+            <Panel title="Factions" tight>
+              <table className="grid">
+                <tbody>
+                  {(showAll ? s.data.factions : s.data.factions.slice(0, 8)).map((f) => (
+                    <tr key={f.name}>
+                      <td>
+                        <b>{f.name}</b>
+                        <div className="muted small">
+                          {f.government_word}
+                          {f.allegiance && f.allegiance !== 'Independent' ? `, ${f.allegiance}` : ''}
+                          {f.active_states.length > 0 && <span> · {f.active_states.join(', ')}</span>}
+                        </div>
+                        <Bar value={f.influence} max={1} />
+                      </td>
+                      <td className="num">{Math.round(f.influence * 100)}%</td>
+                      <td className="small muted nowrap">{f.standing && f.standing !== 'Neutral' ? f.standing : ''}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {s.data.factions.length > 8 && !showAll && (
+                <div className="pb">
+                  <button className="btn small" onClick={() => setShowAll(true)}>
+                    Show all {s.data.factions.length}
+                  </button>
+                </div>
+              )}
+              {s.data.factions.length === 0 && <Empty>No factions here.</Empty>}
+            </Panel>
+
+            {s.data.hge.length > 0 && (
+              <Panel title="High Grade Emissions here would hold">
+                {s.data.hge.map((h) => (
+                  <div key={h.faction} className="small">
+                    <b>{h.faction}</b>: {h.materials}
+                  </div>
+                ))}
+              </Panel>
+            )}
+
+            {s.data.station && (
+              <Panel title={`Here: ${s.data.station.name}`}>
+                <p className="small muted">
+                  {s.data.station.type}
+                  {s.data.station.faction ? `, run by ${s.data.station.faction}` : ''}
+                  {s.data.station.economy ? `, ${s.data.station.economy.replace(/^\$economy_|;$/g, '')} economy` : ''}
+                </p>
+                {s.data.services.length > 0 ? (
+                  <ul style={{ margin: 0, paddingLeft: 18 }} className="small">
+                    {s.data.services.map((sv) => (
+                      <li key={sv}>{sv}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="small muted">Service list arrives when you dock.</p>
+                )}
+              </Panel>
+            )}
+
+            <Panel
+              title="Galnet"
+              tight
+              actions={
+                <>
+                  {galnet.data && galnet.data.items.some((i) => i.mentions) && <Badge tone="accent">mentions this system</Badge>}
+                  <Ext href="https://www.elitedangerous.com/news/galnet">all news</Ext>
+                </>
+              }
+            >
+              <ErrorLine error={galnet.error} />
+              {galnet.data &&
+                [...galnet.data.items]
+                  .sort((a, b) => Number(b.mentions) - Number(a.mentions))
+                  .slice(0, 8)
+                  .map((it) => (
+                    <details key={it.link} className="fold" open={it.mentions}>
+                      <summary>
+                        <span>
+                          {it.mentions && <span className="dot info" style={{ marginRight: 8 }} />}
+                          {it.title}
+                        </span>
+                        <span className="faint small nowrap">{it.date}</span>
+                      </summary>
+                      <div className="pb small">
+                        {it.paragraphs.map((p, i) => (
+                          <p key={i}>{p}</p>
+                        ))}
+                        <Ext href={it.link}>Read on elitedangerous.com</Ext>
+                      </div>
+                    </details>
+                  ))}
+            </Panel>
+          </div>
+        </div>
+      )}
+      {!s.data && !s.error && <p className="muted">Reading {pinned || 'the system'}{pinned ? ' from EDSM' : ''}.</p>}
+    </div>
+  )
+}

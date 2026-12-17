@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+
+# Web
+web/node_modules/
+web/dist/
+
+# Local data: never commit journals, commander data or keys
+data/
+*.log
+Journal.*.log
+Status.json
+.env
+
+# OS
+.DS_Store
+Thumbs.db

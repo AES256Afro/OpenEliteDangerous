@@ -1,0 +1,114 @@
+# OpenEliteDangerous: plan
+
+A desktop companion for Elite Dangerous (4.5, Odyssey) that reads the player's own journal, knows the game, and answers one question well: what should I do tonight, and how? Windows first, Mac later. Everything works without an account and without AI; sharing and the assistant are opt-in.
+
+Status words used below: **done** (works against the live journal), **partial** (exists, missing pieces named), **next** (planned, ordered).
+
+## 1. Who it is for
+
+An experienced but inattentive commander: hundreds of hours, 15 ships, engineers half-unlocked, materials nobody remembers collecting, and no appetite for reading three wikis before a session. The app does the remembering and the reading, then hands over a short list with the first step on it.
+
+## 2. Rules that shape everything
+
+1. Read only what Frontier allows: the Player Journal and companion files on disk, and the Companion API through the official OAuth flow. Never memory, never hooks, never input automation, never game files. See [LEGAL.md](LEGAL.md).
+2. Anything the player must fetch from elsewhere (API key, developer client, file) is asked for next to a direct link and an example. The harder it is to get, the more breadcrumbs.
+3. The player's data stays on the PC unless a sharing switch is on, and each switch says in plain words what leaves and why.
+4. Plain interface: flat panels, hairline borders, one accent, three switchable looks (cockpit, chart, paper). No decorative gradients or rounded pills.
+5. Plain language in the app: US English, short sentences, a payoff on every suggestion.
+6. Knowledge lives in YAML under `kb/` with the source and date per table, not in code, so the community can correct it with a pull request.
+
+## 3. Feature map
+
+### 3.1 Live state (done)
+
+- Journal folder detection (Windows Saved Games, macOS, Linux and Proton), full replay then 1 s tail, companion files (Status, Cargo, NavRoute, ShipLocker, Backpack, Market, Outfitting, Shipyard, ModulesInfo).
+- Commander state: credits, ranks and progress, reputation, location and station, current ship and loadout with engineering, fleet with stored positions, 271 stored modules, materials with caps, cargo, missions, engineers with access grades, visited systems, scanned bodies, exobiology, Odyssey suits and locker, Powerplay, statistics.
+- Local API on 127.0.0.1 with a Host and Origin guard; live updates over server-sent events; a pywebview window, or the system browser as fallback.
+
+### 3.2 Tonight (done, grows with the knowledge base)
+
+Eight cards (relax, mine, exobiology, fight, engineer, trade and haul, on foot, missions), each written from the player's own ships, ranks and materials, each leading to a guide. A "worth doing" list of account-wide chores with a reason and a next step: unclaimed vouchers, unsold data, promotions waiting, invitations, engineers below grade 5, rebuy risk, missing SCO drive, comfort modules, fuel, hot ships, stolen cargo, loans, expiring missions, ships in transit, engineered modules in storage.
+
+### 3.3 Engineering (partial)
+
+Done: every ship and on-foot engineer with location, discovery path, invite requirement evaluated from the journal where it can be, unlock hand-in against what is on board, access grade, the one next action; a coverage table of the best grade per module now versus anywhere; blueprint and experimental costs from the vendored coriolis-data, normalised to journal symbols; material sources with coordinates and the HGE faction table.
+
+Next, in order:
+1. Wishlist: pick a module and a target grade; the app sums the materials for the rolls left, subtracts the inventory, and points each shortfall at the nearest source (trader rates included).
+2. "Finish this ship": for the current loadout, list every module that is not at grade 5 with the engineer who can take it there and whether that engineer is unlocked.
+3. Technology broker unlocks (Guardian and human) with the same have-against-need view; pre-engineered V1 SCO drives as the recommended FSD path.
+4. Powerplay 2.0 module matrix: what rank unlocks what for the pledged power.
+5. Pinned blueprints and remote workshop: say when a trip is unnecessary.
+
+### 3.4 This system (done for the current system, EDSM for any other)
+
+The story of a system in prose: who rules, who is close behind, who is at war with whom and over what, what each state means and what it offers, Powerplay standing, security and crime notes, station services. Options with payoffs: which side to fight for, where bounties pay, what trade or relief goods move influence, which faction's standing an engineer needs. Galnet items that mention the system float to the top. Next: fed from the map selection; conflict day counts for other systems once Spansh station data is in; Community Goals as cards when any are active.
+
+### 3.5 Alerts (done, rules grow)
+
+Journal and Status.json watched for interdictions, attacks, shields, heat, hull, fuel, legal state, crimes, pirates, docking, dangerous stars on the next jump, expiring missions, full material stores, invitations, promotions, codex entries, valuable bodies, high grade emissions and biological signals. Three severities, toasts in the app, optional spoken alerts through the Windows voice with a threshold and speed. Next: per-rule switches; a "wanted here" check on arrival from the faction list; cargo-scan warnings tied to the destination's law.
+
+### 3.6 Galaxy map (next)
+
+Three.js scene of the systems around the player (EDSM sphere, Spansh for stations), visited systems from the journal and EDSM, the plotted route, markers for engineers, traders, brokers and knowledge-base sites, search by name, distance and jumps from here. Clicking a system opens its story. Later: a compact populated-bubble dataset built in CI from Spansh dumps so the map does not depend on a connection.
+
+### 3.7 Activities (next, from the research reports)
+
+One guide per activity: core and laser mining, exobiology, exploration, bounty hunting, conflict zones, AX, trading, smuggling, passengers, on-foot missions, Powerplay, colonisation, Operations. Each guide says what you need, which of your ships fits, the loadout at four tiers (budget, mid, meta, comfort), the first three steps from where you are, what it pays, and the dangers. Guides are YAML with journal conditions so the Tonight cards can quote them.
+
+### 3.8 Loadouts (next)
+
+Builder on the module database (coriolis-data plus FDevIDs), with the player's stored modules and engineering available as parts. Import from Coriolis, EDSY and Inara through SLEF, export back, save and compare. Suggested fits per activity at the four tiers, priced against the player's credits and stocked modules. Comfort tier always includes supercruise assist and an advanced docking computer.
+
+### 3.9 Tips and dangers (next)
+
+Short cards that surface when they apply, driven by journal conditions: neutron and white dwarf cones, black holes, high-gravity landings, heat while scooping, Thargoid systems, notoriety and fines, how to scan special bodies for the mapping and first-footfall bonuses, exobiology sample distances.
+
+### 3.10 Data and sync (partial)
+
+Done: journal status, service explanations, settings with direct links for Inara (`inara.cz/settings-api`), EDSM (`edsm.net/settings/api`) and Frontier (`user.frontierstore.net/developer`). Next, in order:
+1. EDDN uploader (default on, first-run notice): commodity, outfitting, shipyard, journal, FSS and navroute schemas with the personal fields stripped.
+2. Inara sync every 35 s, batched, keyed by the player's API key; app name registered on the Inara API thread.
+3. EDSM flight log upload with the discard list, and EDSM travel history import to fill visited systems.
+4. Frontier cAPI: PKCE login through a GitHub Pages relay page, token rotation, profile, market, shipyard, fleet carrier, journals for the last 25 days.
+
+### 3.11 Assistant (later, opt-in)
+
+Claude, ChatGPT, Gemini or a local OpenAI-compatible server. The app sends only its own summaries (never game files or screenshots, in line with Frontier's EULA clause on AI tools) and shows the reply next to the data it came from.
+
+### 3.12 Packaging and release (next)
+
+PyInstaller onedir plus Inno Setup installer for Windows, GitHub Actions building the web bundle before `uv sync`, a release workflow on tags, a data folder under `%LOCALAPPDATA%\OpenEliteDangerous` with an `OPENELITE_HOME` override. macOS app bundle after the Windows release is stable.
+
+## 4. Milestones
+
+| Milestone | Contents | Status |
+|---|---|---|
+| M0 Foundation | Journal, state, API, shell, eight views, materials, engineers, worth doing | done |
+| M1 Story and alerts | This system, Galnet, alert engine, voice | done |
+| M2 Knowledge | Activities, tips, loadout tiers, Powerplay and broker tables from the research reports | next |
+| M3 Map | Three.js map, EDSM and Spansh lookups, markers, system selection into the story | next |
+| M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, remote-workshop advice | next |
+| M5 Sync | EDDN, Inara, EDSM, cAPI | next |
+| M6 Loadouts | Builder, SLEF import and export, suggested fits | next |
+| M7 Release | Installer, CI, first tagged release | next |
+| M8 Assistant and Mac | Opt-in assistant, macOS bundle | later |
+
+## 5. Gap sweeps
+
+Three passes against the field, each a short report in `docs/sweeps/` with "they have, we lack, do we want it, where it goes":
+1. Companion apps: EDMC and its plugins, EDDiscovery, EDEngineer, Elite Observatory, EDCoPilot, ED Odyssey Materials Helper, EDO Materials Helper, Elite Log Agent.
+2. Websites: Inara, EDSM, Spansh, Coriolis, EDSY, EDDB successors, Canonn, EDAstro, Elite Dangerous Star Map, bgs tools (Elite BGS, Sector Watch).
+3. Voice and overlays: EDCoPilot, HCS VoicePacks, VoiceAttack profiles, Elite Dangerous overlay tools; what alerts and spoken help they give that we do not.
+
+## 6. Not planned
+
+- Anything that touches the game process, screen, keyboard or files other than the journal folder.
+- Private group or wing coordination features; Solo play is the baseline and loses nothing (journals, cAPI, EDDN, Inara and EDSM behave the same in Solo).
+- A hosted service: the app is local; sharing goes to the existing community services.
+
+## 7. Open points for the owner
+
+1. Older journals from a previous PC: copying them into the journal folder fills visited systems and history; EDSM import is the alternative once connected.
+2. The cAPI redirect endpoint to register, once the relay page exists: `https://aes256afro.github.io/OpenEliteDangerous/auth/`.
+3. Inara app name registration on their API forum thread (needed before Inara sync goes live for other users).

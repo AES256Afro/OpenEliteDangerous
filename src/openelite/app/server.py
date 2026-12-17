@@ -1,0 +1,298 @@
+"""The local HTTP API the page talks to. Binds to 127.0.0.1 only.
+
+Requests must come from the app's own page: the Host header has to be a loopback address and
+any Origin header has to match it (or the Vite dev server when OPENELITE_DEV is set).
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import queue
+import sys
+from pathlib import Path
+from typing import Any
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from sse_starlette.sse import EventSourceResponse
+
+from openelite import __version__
+from openelite.advisor.engineering import engineers as engineers_view
+from openelite.advisor.system_story import from_journal, story
+from openelite.advisor.tonight import tonight
+from openelite.advisor.worth_doing import worth_doing
+from openelite.app.runtime import Runtime
+from openelite.config import Secrets, Settings
+from openelite.kb import blueprints as bp
+from openelite.kb.loader import load as kb_load
+from openelite.kb.loader import materials_by_symbol, outfitting_names
+from openelite.kb.names import rank_name, ship_name, suit_name
+from openelite.sources import edsm
+from openelite.sources.galnet import community_goals, galnet
+from openelite.sources.http import Cache
+
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
+DEV_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+
+
+def static_dir() -> Path | None:
+    """The built page: web/dist when running from a checkout, app/static when packaged."""
+    if getattr(sys, "frozen", False):
+        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).parent))
+        p = base / "openelite" / "app" / "static"
+        return p if p.is_dir() else None
+    here = Path(__file__).resolve()
+    for candidate in (here.parent / "static", here.parents[3] / "web" / "dist"):
+        if (candidate / "index.html").exists():
+            return candidate
+    return None
+
+
+def create_app(runtime: Runtime) -> FastAPI:
+    app = FastAPI(title="OpenEliteDangerous", version=__version__, docs_url=None, redoc_url=None)
+    dev = os.environ.get("OPENELITE_DEV") == "1"
+    cache = Cache(runtime.store.cache_dir / "http")
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        host = (request.headers.get("host") or "").split(":")[0]
+        if host not in LOOPBACK_HOSTS:
+            return JSONResponse({"error": "bad host"}, status_code=403)
+        origin = request.headers.get("origin")
+        if origin:
+            ok = origin.split("//", 1)[-1].split(":")[0] in LOOPBACK_HOSTS
+            if not ok and not (dev and origin in DEV_ORIGINS):
+                return JSONResponse({"error": "bad origin"}, status_code=403)
+        resp: Response = await call_next(request)
+        if dev and origin in DEV_ORIGINS:
+            resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.headers["Access-Control-Allow-Headers"] = "content-type"
+            resp.headers["Access-Control-Allow-Methods"] = "GET,POST,PUT,DELETE,OPTIONS"
+        resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Referrer-Policy"] = "no-referrer"
+        return resp
+
+    if dev:
+
+        @app.options("/{path:path}")
+        async def preflight(path: str):
+            return Response(status_code=204)
+
+    # ------------------------------------------------------------------ meta
+    @app.get("/api/health")
+    async def health():
+        return {"ok": True, "version": __version__}
+
+    @app.get("/api/journal")
+    async def journal():
+        return runtime.journal_status()
+
+    @app.post("/api/journal/rescan")
+    async def rescan():
+        runtime.rescan()
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ state
+    @app.get("/api/state")
+    async def state():
+        snap = runtime.snapshot()
+        data = snap.model_dump(mode="json", exclude={"recent_events", "statistics"})
+        data["version"] = runtime.version
+        data["display"] = {
+            "ranks": {k: rank_name(k, v) for k, v in snap.ranks.items()},
+            "ships": {str(sid): ship_name(sh.ship_type, sh.ship_type_localised) for sid, sh in snap.ships.items()},
+            "suits": {str(k): suit_name(v) for k, v in snap.odyssey.suits_owned.items()},
+        }
+        names = outfitting_names()
+        for sid, sh in data["ships"].items():
+            sh["display_name"] = data["display"]["ships"][sid]
+            for m in sh.get("modules", []):
+                m["item_name"] = names.get(str(m.get("item", "")).lower(), "")
+        return data
+
+    @app.get("/api/state/statistics")
+    async def statistics():
+        return runtime.snapshot().statistics
+
+    @app.get("/api/state/recent")
+    async def recent():
+        return runtime.snapshot().recent_events
+
+    @app.get("/api/events")
+    async def events(request: Request):
+        q = runtime.subscribe()
+
+        async def gen():
+            try:
+                yield {"event": "hello", "data": json.dumps({"version": runtime.version})}
+                while True:
+                    if await request.is_disconnected():
+                        break
+                    try:
+                        msg = q.get_nowait()
+                    except queue.Empty:
+                        await asyncio.sleep(0.25)
+                        continue
+                    yield {"event": msg.get("type", "message"), "data": json.dumps(msg)}
+            finally:
+                runtime.unsubscribe(q)
+
+        return EventSourceResponse(gen(), ping=15)
+
+    # ------------------------------------------------------------------ advisor
+    @app.get("/api/advisor/tonight")
+    async def advisor_tonight():
+        return tonight(runtime.snapshot())
+
+    @app.get("/api/advisor/worth-doing")
+    async def advisor_worth_doing():
+        return worth_doing(runtime.snapshot(), comfort_mode=runtime.store.settings.comfort_mode)
+
+    @app.get("/api/system/story")
+    async def system_story_here():
+        snap = runtime.snapshot()
+        return story(from_journal(snap), snap)
+
+    @app.get("/api/system/{name}/story")
+    async def system_story_named(name: str):
+        snap = runtime.snapshot()
+        if name.lower() == (snap.location.system or "").lower():
+            return story(from_journal(snap), snap)
+        try:
+            rec = await asyncio.to_thread(edsm.system_record, cache, name)
+        except Exception as e:  # network
+            raise HTTPException(502, f"EDSM did not answer: {e}") from e
+        if not rec:
+            raise HTTPException(404, f"EDSM does not know a system called {name}")
+        return story(rec, snap)
+
+    @app.get("/api/galnet")
+    async def galnet_api(mention: str = ""):
+        try:
+            return await asyncio.to_thread(galnet, cache, mention)
+        except Exception as e:
+            raise HTTPException(502, f"Galnet feed did not answer: {e}") from e
+
+    @app.get("/api/community-goals")
+    async def cg_api():
+        try:
+            return await asyncio.to_thread(community_goals, cache)
+        except Exception as e:
+            raise HTTPException(502, f"Frontier CG list did not answer: {e}") from e
+
+    @app.get("/api/alerts")
+    async def alerts_recent():
+        return [a.as_dict() for a in reversed(runtime.alerts.recent)]
+
+    @app.post("/api/alerts/test")
+    async def alerts_test():
+        return runtime.test_alert()
+
+    @app.get("/api/engineers")
+    async def engineers_api():
+        return engineers_view(runtime.snapshot())
+
+    @app.get("/api/kb/material-sources")
+    async def kb_material_sources():
+        return kb_load("material_sources").get("sources", [])
+
+    @app.get("/api/kb/blueprints")
+    async def kb_blueprints():
+        return {"blueprints": bp.blueprints(), "specials": bp.specials(), "groups": bp.module_groups()}
+
+    @app.get("/api/kb/blueprints/{name}/cost")
+    async def kb_blueprint_cost(name: str, grade: int = 5):
+        snap = runtime.snapshot()
+        have = {**snap.materials.raw, **snap.materials.manufactured, **snap.materials.encoded}
+        return bp.cost_for(name, grade, have)
+
+    @app.get("/api/materials")
+    async def materials_view():
+        snap = runtime.snapshot()
+        out: list[dict[str, Any]] = []
+        for kind in ("raw", "manufactured", "encoded"):
+            have: dict[str, int] = getattr(snap.materials, kind)
+            seen: set[str] = set()
+            for info in materials_by_symbol().values():
+                if info.type != kind:
+                    continue
+                seen.add(info.symbol)
+                out.append({
+                    "symbol": info.symbol, "name": info.name, "type": kind, "category": info.category,
+                    "grade": info.grade, "cap": info.cap, "tradeable": info.tradeable,
+                    "count": have.get(info.symbol, 0),
+                })
+            for sym, count in have.items():
+                if sym not in seen:
+                    out.append({
+                        "symbol": sym, "name": snap.materials.names.get(sym, sym), "type": kind,
+                        "category": "Other", "grade": 0, "cap": 0, "tradeable": False, "count": count,
+                    })
+        return out
+
+    # ------------------------------------------------------------------ settings
+    @app.get("/api/settings")
+    async def get_settings():
+        s = runtime.store.secrets
+        return {
+            "settings": runtime.store.settings.model_dump(),
+            "secrets_present": {
+                "inara_api_key": bool(s.inara_api_key),
+                "edsm_api_key": bool(s.edsm_api_key),
+                "capi_refresh_token": bool(s.capi_refresh_token),
+                "ai_api_key": bool(s.ai_api_key),
+            },
+            "data_home": str(runtime.store.home),
+            "journal_dir_detected": runtime.journal_status()["dir"],
+        }
+
+    @app.put("/api/settings")
+    async def put_settings(body: dict[str, Any]):
+        try:
+            new = Settings.model_validate({**runtime.store.settings.model_dump(), **body})
+        except Exception as e:
+            raise HTTPException(400, str(e)) from e
+        folder_changed = new.journal_dir != runtime.store.settings.journal_dir
+        runtime.store.settings = new
+        runtime.store.save()
+        if folder_changed:
+            runtime.rescan()
+        return {"ok": True, "settings": new.model_dump()}
+
+    @app.put("/api/secrets")
+    async def put_secrets(body: dict[str, Any]):
+        allowed = set(Secrets.model_fields)
+        bad = set(body) - allowed
+        if bad:
+            raise HTTPException(400, f"unknown secret: {', '.join(sorted(bad))}")
+        current = runtime.store.secrets.model_dump()
+        current.update({k: str(v) for k, v in body.items()})
+        runtime.store.secrets = Secrets.model_validate(current)
+        runtime.store.save()
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ static page
+    sd = static_dir()
+    if sd is not None:
+        assets = sd / "assets"
+        if assets.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+
+        @app.get("/{path:path}")
+        async def spa(path: str):
+            target = (sd / path) if path else sd / "index.html"
+            if path and target.is_file() and sd in target.resolve().parents:
+                return FileResponse(str(target))
+            # The page itself must never be cached: its asset names change on every build.
+            return FileResponse(str(sd / "index.html"), headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
+
+    return app
+
+
+def run_server(runtime: Runtime, host: str = "127.0.0.1", port: int = 51834, log_level: str = "warning") -> None:
+    import uvicorn
+
+    uvicorn.run(create_app(runtime), host=host, port=port, log_level=log_level)

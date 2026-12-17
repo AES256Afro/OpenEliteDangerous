@@ -1,0 +1,217 @@
+"""The live core: replays the journal, tails it, and tells subscribers when state changed."""
+
+from __future__ import annotations
+
+import logging
+import queue
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+from openelite.advisor.alerts import SEVERITY, AlertEngine
+from openelite.app.voice import Speaker
+from openelite.config import Store
+from openelite.journal.paths import find_journal_dir
+from openelite.journal.reader import (
+    COMPANION_FILES,
+    Tail,
+    iter_events,
+    list_journal_files,
+    read_companion,
+)
+from openelite.journal.state import CommanderState
+
+log = logging.getLogger(__name__)
+
+# Events the page wants to hear about as they happen (toasts, live tips), not only as state.
+LIVE_EVENTS = {
+    "FSDJump", "Docked", "Undocked", "Location", "SupercruiseExit", "SupercruiseEntry", "Touchdown",
+    "Liftoff", "Scan", "SAAScanComplete", "SAASignalsFound", "FSSAllBodiesFound", "ScanOrganic",
+    "MaterialCollected", "EngineerCraft", "EngineerProgress", "Bounty", "Interdicted", "HeatWarning",
+    "HullDamage", "ShieldState", "FuelScoop", "MissionAccepted", "MissionCompleted", "MissionFailed",
+    "Died", "MarketSell", "MarketBuy", "MiningRefined", "ProspectedAsteroid", "LoadGame", "Shutdown",
+    "StartJump", "ApproachBody", "Disembark", "Embark", "Promotion", "RedeemVoucher",
+    "SellOrganicData", "MultiSellExplorationData", "ShipyardSwap", "Loadout",
+}
+
+
+class Runtime:
+    def __init__(self, store: Store | None = None):
+        self.store = store or Store()
+        self.state = CommanderState()
+        self.journal_dir: Path | None = None
+        self.tail: Tail | None = None
+        self.version = 0
+        self.replayed_files = 0
+        self.replay_done = False
+        self.replay_error = ""
+        self.last_poll = 0.0
+        self._lock = threading.RLock()
+        self._subscribers: list[queue.Queue] = []
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+        self.alerts = AlertEngine()
+        self.speaker = Speaker(self.store.settings.alerts.voice_rate)
+
+    # ------------------------------------------------------------------ lifecycle
+    def start(self) -> None:
+        self.journal_dir = find_journal_dir(self.store.settings.journal_dir or None)
+        self._thread = threading.Thread(target=self._run, name="journal", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def rescan(self) -> None:
+        """Forget everything and replay from the first journal file (after a folder change)."""
+        with self._lock:
+            self.journal_dir = find_journal_dir(self.store.settings.journal_dir or None)
+            self.state = CommanderState()
+            self.tail = None
+            self.replay_done = False
+            self.replayed_files = 0
+            self.replay_error = ""
+        self._bump("rescan")
+
+    def _run(self) -> None:
+        while not self._stop.is_set():
+            try:
+                if not self.replay_done:
+                    self._replay()
+                self._poll()
+            except Exception:
+                log.exception("journal loop")
+            self._stop.wait(1.0)
+
+    def _replay(self) -> None:
+        if self.journal_dir is None:
+            self.journal_dir = find_journal_dir(self.store.settings.journal_dir or None)
+            if self.journal_dir is None:
+                self.replay_done = True
+                self.replay_error = "journal folder not found"
+                self._bump("replay")
+                return
+        files = list_journal_files(self.journal_dir)
+        state = CommanderState()
+        t0 = time.monotonic()
+        for i, f in enumerate(files):
+            try:
+                for ev in iter_events(f):
+                    state.apply(ev)
+            except OSError as e:
+                log.warning("skip %s: %s", f.name, e)
+            self.replayed_files = i + 1
+            if i % 25 == 0:
+                with self._lock:
+                    self.state = state
+                self._bump("replay")
+        for name in COMPANION_FILES:
+            obj = read_companion(self.journal_dir, name)
+            if obj is not None:
+                state.apply_companion(name, obj)
+        tail = Tail(self.journal_dir)
+        tail.start_at_end()
+        for name in COMPANION_FILES:
+            p = self.journal_dir / name
+            if p.exists():
+                tail.companion_mtimes[name] = p.stat().st_mtime
+        with self._lock:
+            self.state = state
+            self.tail = tail
+            self.replay_done = True
+        log.info("replayed %d files in %.1fs", len(files), time.monotonic() - t0)
+        self._bump("replay")
+
+    def _poll(self) -> None:
+        if self.tail is None:
+            return
+        events = self.tail.poll()
+        companions = self.tail.changed_companions()
+        self.last_poll = time.time()
+        if not events and not companions:
+            return
+        raised = []
+        with self._lock:
+            for ev in events:
+                self.state.apply(ev)
+                raised.extend(self.alerts.on_event(ev, self.state))
+            for name, obj in companions.items():
+                self.state.apply_companion(name, obj)
+                if name == "Status.json":
+                    raised.extend(self.alerts.on_status(obj, self.state))
+        for ev in events:
+            if ev.get("event") in LIVE_EVENTS:
+                self._publish({"type": "journal", "event": ev})
+        for a in raised:
+            self._alert(a)
+        self._bump("journal")
+
+    def _alert(self, a) -> None:
+        cfg = self.store.settings.alerts
+        if not cfg.enabled:
+            return
+        if SEVERITY.get(a.severity, 0) >= SEVERITY.get(cfg.min_severity, 0):
+            self._publish({"type": "alert", "alert": a.as_dict()})
+        if cfg.voice and SEVERITY.get(a.severity, 0) >= SEVERITY.get(cfg.voice_min_severity, 1):
+            self.speaker.set_rate(cfg.voice_rate)
+            self.speaker.say(a.speak or a.title)
+
+    def test_alert(self) -> dict[str, Any]:
+        from openelite.advisor.alerts import Alert
+
+        a = Alert(key="test", severity="warn", title="Alerts are working", detail="This is what a warning looks like.",
+                  speak="Alerts are working. This is what a warning sounds like.")
+        self._publish({"type": "alert", "alert": a.as_dict()})
+        if self.store.settings.alerts.voice:
+            self.speaker.set_rate(self.store.settings.alerts.voice_rate)
+            self.speaker.say(a.speak)
+        return a.as_dict()
+
+    # ------------------------------------------------------------------ pubsub
+    def _bump(self, reason: str) -> None:
+        self.version += 1
+        self._publish({"type": "state", "version": self.version, "reason": reason})
+
+    def _publish(self, msg: dict[str, Any]) -> None:
+        for q in list(self._subscribers):
+            try:
+                q.put_nowait(msg)
+            except queue.Full:
+                pass
+
+    def subscribe(self) -> queue.Queue:
+        q: queue.Queue = queue.Queue(maxsize=500)
+        self._subscribers.append(q)
+        return q
+
+    def unsubscribe(self, q: queue.Queue) -> None:
+        try:
+            self._subscribers.remove(q)
+        except ValueError:
+            pass
+
+    # ------------------------------------------------------------------ views
+    def snapshot(self) -> CommanderState:
+        with self._lock:
+            return self.state.model_copy(deep=False)
+
+    def journal_status(self) -> dict[str, Any]:
+        d = self.journal_dir
+        files = list_journal_files(d) if d else []
+        newest = files[-1] if files else None
+        return {
+            "dir": str(d) if d else "",
+            "found": d is not None,
+            "files": len(files),
+            "newest": newest.name if newest else "",
+            "newest_mtime": newest.stat().st_mtime if newest else 0,
+            "replay_done": self.replay_done,
+            "replayed_files": self.replayed_files,
+            "replay_error": self.replay_error,
+            "version": self.version,
+            "last_poll": self.last_poll,
+            "game_running": self.state.session.running,
+            "last_event_time": self.state.session.last_event_time,
+            "last_event_name": self.state.session.last_event_name,
+        }

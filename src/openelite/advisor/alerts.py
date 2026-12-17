@@ -1,0 +1,264 @@
+"""Live alerts: short warnings raised from journal events and Status.json as they happen.
+
+Three severities: info (worth knowing), warn (act soon), danger (act now). Each rule has a
+cooldown key so the same situation does not repeat every second. The engine never fires during
+the replay of old journal files; only on events that arrive while the game is running.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass, field
+from datetime import UTC
+from typing import Any
+
+from openelite.journal.state import CommanderState
+from openelite.kb.loader import materials_by_symbol
+
+SEVERITY = {"info": 0, "warn": 1, "danger": 2}
+
+# Status.json Flags bits (Journal Manual, Status File).
+F_SHIELDS_UP = 1 << 3
+F_SUPERCRUISE = 1 << 4
+F_DOCKED = 1 << 0
+F_LANDED = 1 << 1
+F_LOW_FUEL = 1 << 19
+F_OVERHEATING = 1 << 20
+F_IN_DANGER = 1 << 22
+F_BEING_INTERDICTED = 1 << 23
+F_IN_MAIN_SHIP = 1 << 24
+F_IN_SRV = 1 << 26
+# Flags2
+F2_ON_FOOT = 1 << 0
+F2_LOW_OXYGEN = 1 << 5
+F2_LOW_HEALTH = 1 << 6
+F2_COLD = 1 << 7
+F2_HOT = 1 << 8
+F2_VERY_COLD = 1 << 9
+F2_VERY_HOT = 1 << 10
+
+NEUTRON = {"N"}
+WHITE_DWARF = {"D", "DA", "DAB", "DAO", "DAZ", "DAV", "DB", "DBZ", "DBV", "DO", "DOV", "DQ", "DC", "DCV", "DX"}
+BLACK_HOLE = {"H", "SupermassiveBlackHole"}
+SCOOPABLE = set("KGBFOAM")
+VALUABLE_PLANETS = {"Earthlike body", "Water world", "Ammonia world"}
+LEGAL_WORDS = {
+    "Wanted": "You are wanted here",
+    "WantedEnemy": "Wanted, and the local power is hostile",
+    "IllegalCargo": "You carry illegal cargo for this jurisdiction",
+    "Speeding": "Speeding inside the no-fire zone",
+    "Hostile": "Local security is hostile to you",
+    "PassengerWanted": "A passenger on board is wanted here",
+    "Warrant": "There is a warrant for you here",
+}
+
+
+@dataclass
+class Alert:
+    key: str
+    severity: str
+    title: str
+    detail: str = ""
+    speak: str = ""
+    at: float = field(default_factory=time.time)
+    event: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {"key": self.key, "severity": self.severity, "title": self.title, "detail": self.detail,
+                "speak": self.speak or self.title, "at": self.at, "event": self.event}
+
+
+class AlertEngine:
+    def __init__(self, keep: int = 200):
+        self.recent: list[Alert] = []
+        self.keep = keep
+        self._last: dict[str, float] = {}
+        self._flags = 0
+        self._flags2 = 0
+        self._legal = ""
+        self._fuel_warned = False
+        self._seen_flags = False
+
+    # ------------------------------------------------------------------ helpers
+    def _emit(self, out: list[Alert], key: str, severity: str, title: str, detail: str = "", speak: str = "",
+              cooldown: float = 30.0, event: str = "") -> None:
+        now = time.time()
+        if now - self._last.get(key, 0) < cooldown:
+            return
+        self._last[key] = now
+        a = Alert(key=key, severity=severity, title=title, detail=detail, speak=speak, event=event)
+        out.append(a)
+        self.recent.append(a)
+        if len(self.recent) > self.keep:
+            del self.recent[0]
+
+    # ------------------------------------------------------------------ journal events
+    def on_event(self, ev: dict[str, Any], state: CommanderState) -> list[Alert]:
+        out: list[Alert] = []
+        name = ev.get("event", "")
+        loc = lambda k: ev.get(f"{k}_Localised") or ev.get(k) or ""  # noqa: E731
+
+        if name == "Interdicted":
+            who = loc("Interdictor") or ("a Thargoid" if ev.get("IsThargoid") else "an unknown ship")
+            if ev.get("Submitted"):
+                self._emit(out, "interdicted", "warn", f"Pulled out of supercruise by {who}", "You submitted; the FSD cools down fast. Fight or jump.", event=name)
+            else:
+                self._emit(out, "interdicted", "info", f"Escaped interdiction by {who}", event=name)
+        elif name == "UnderAttack":
+            self._emit(out, "underattack", "danger", "Under attack", speak="Under attack", cooldown=20, event=name)
+        elif name == "ShipTargeted" and ev.get("TargetLocked") and int(ev.get("ScanStage") or 0) >= 3:
+            if ev.get("LegalStatus") == "Wanted" and int(ev.get("Bounty") or 0) > 0:
+                pilot = loc("PilotName") or "unknown pilot"
+                ship = loc("Ship") or "ship"
+                bounty = int(ev.get("Bounty") or 0)
+                self._emit(out, f"wanted:{pilot}", "info", f"Wanted target: {pilot} in a {ship}", f"Bounty {bounty:,} Cr, {loc('PilotRank') or 'rank unknown'}.",
+                           speak=f"Wanted {ship}, {bounty // 1000} thousand credits", cooldown=120, event=name)
+        elif name == "Scanned":
+            kind = str(ev.get("ScanType") or "")
+            stolen = sum(state.cargo_stolen.values()) if state.cargo_stolen else 0
+            if kind == "Cargo" and stolen:
+                self._emit(out, "scanned", "danger", "Cargo scan with stolen goods on board", "Break the scan: boost away or drop into supercruise.", speak="Cargo scan, you carry stolen goods", cooldown=20, event=name)
+            else:
+                self._emit(out, "scanned", "info", f"You are being scanned ({kind.lower() or 'unknown'})", cooldown=20, event=name)
+        elif name == "CommitCrime":
+            crime = str(ev.get("CrimeType") or "crime").replace("_", " ")
+            fine = int(ev.get("Fine") or 0)
+            bounty = int(ev.get("Bounty") or 0)
+            cost = f"bounty {bounty:,} Cr" if bounty else f"fine {fine:,} Cr" if fine else ""
+            self._emit(out, f"crime:{crime}", "warn", f"Crime recorded: {crime}", f"{cost} from {ev.get('Faction') or 'local authority'}.".strip(), speak=f"Crime recorded, {crime}", cooldown=10, event=name)
+        elif name in ("FSDJump", "Location") and ev.get("Wanted"):
+            self._emit(out, "wanted-system", "warn", f"You are wanted in {ev.get('StarSystem') or 'this system'}", "Security will scan and attack. Pay it off or stay clear of the station.", speak="You are wanted in this system", cooldown=60, event=name)
+        elif name == "HullDamage":
+            health = float(ev.get("Health") or 1.0)
+            if health < 0.5 and ev.get("PlayerPilot", True) and not ev.get("Fighter"):
+                sev = "danger" if health < 0.3 else "warn"
+                self._emit(out, "hull", sev, f"Hull at {round(health * 100)}%", speak=f"Hull {round(health * 100)} percent", cooldown=15, event=name)
+        elif name == "HeatWarning":
+            self._emit(out, "heat", "warn", "Heat warning", "Throttle down, deploy a heat sink or stop scooping.", speak="Heat warning", cooldown=20, event=name)
+        elif name == "HeatDamage":
+            self._emit(out, "heatdamage", "danger", "Taking heat damage", speak="Taking heat damage", cooldown=10, event=name)
+        elif name == "ShieldState" and ev.get("ShieldsUp") is False:
+            self._emit(out, "shields", "danger", "Shields down", speak="Shields down", cooldown=20, event=name)
+        elif name == "StartJump" and ev.get("JumpType") == "Hyperspace":
+            cls = str(ev.get("StarClass") or "")
+            target = ev.get("StarSystem") or "the next system"
+            if cls in NEUTRON:
+                self._emit(out, f"star:{target}", "warn", f"Next star is a neutron star ({target})", "Arrive throttled down. Scoop the jet cone only if you mean to; it damages the FSD a little each time.", speak="Neutron star ahead", cooldown=5, event=name)
+            elif cls in WHITE_DWARF:
+                self._emit(out, f"star:{target}", "warn", f"Next star is a white dwarf ({target})", "Small, hot, and its cone is tighter than a neutron's. Do not fly into it by accident.", speak="White dwarf ahead", cooldown=5, event=name)
+            elif cls in BLACK_HOLE:
+                self._emit(out, f"star:{target}", "warn", f"Next star is a black hole ({target})", "No light, nothing to scoop, lensing hides it. Throttle down on arrival.", speak="Black hole ahead", cooldown=5, event=name)
+            elif cls and cls[0] not in SCOOPABLE and state.fuel_capacity and state.fuel_level / state.fuel_capacity < 0.5:
+                self._emit(out, f"star:{target}", "info", f"Next star ({cls}) cannot be scooped", f"Fuel at {round(100 * state.fuel_level / state.fuel_capacity)}%.", cooldown=5, event=name)
+        elif name == "EngineerProgress" and ev.get("Progress") == "Invited" and ev.get("Engineer"):
+            self._emit(out, f"invite:{ev['Engineer']}", "info", f"Invitation from {ev['Engineer']}", "Open the Engineers page for the unlock hand-in.", speak=f"Invitation from {ev['Engineer']}", cooldown=3600, event=name)
+        elif name == "Promotion":
+            for k, v in ev.items():
+                if k not in ("event", "timestamp"):
+                    self._emit(out, f"promo:{k}", "info", f"Promoted: {k} rank {v}", speak=f"{k} rank up", cooldown=60, event=name)
+        elif name == "MaterialCollected":
+            sym = str(ev.get("Name") or "").lower()
+            info = materials_by_symbol().get(sym)
+            if info and info.cap:
+                have = 0
+                for store in (state.materials.raw, state.materials.manufactured, state.materials.encoded):
+                    have = max(have, int(store.get(sym, 0)))
+                if have >= info.cap:
+                    self._emit(out, f"cap:{sym}", "info", f"{info.name} is full ({info.cap})", "Anything more is lost. Trade some down at a material trader.", speak=f"{info.name} full", cooldown=600, event=name)
+        elif name == "SystemsShutdown":
+            self._emit(out, "shutdown", "danger", "Systems shut down", "Thargoid pulse. Nothing works for a few seconds; do not panic-boost when it returns.", speak="Systems shut down", cooldown=30, event=name)
+        elif name == "Died":
+            self._emit(out, "died", "info", "Ship destroyed", "Rebuy at the station screen. Vouchers on board are gone.", cooldown=5, event=name)
+        elif name == "ReceiveText" and ev.get("Channel") == "npc":
+            msg = str(ev.get("Message") or "")
+            if msg.startswith("$Pirate_"):
+                text = loc("Message")
+                sev = "danger" if "Attack" in msg or "Threat" in msg else "warn"
+                self._emit(out, "pirate", sev, "Pirate nearby", text, speak="Pirate nearby", cooldown=45, event=name)
+        elif name == "DockingDenied":
+            reason = str(ev.get("Reason") or "")
+            words = {"NoSpace": "no free pad", "TooLarge": "your ship is too large", "Hostile": "the station is hostile to you", "Offences": "outstanding offences", "Distance": "too far away", "ActiveFighter": "recall your fighter first", "NoReason": "no reason given", "RestrictedAccess": "restricted access"}
+            self._emit(out, "docking", "warn", f"Docking denied: {words.get(reason, reason)}", speak="Docking denied", cooldown=10, event=name)
+        elif name == "DockingGranted":
+            pad = ev.get("LandingPad")
+            self._emit(out, "docking", "info", f"Docking granted, pad {pad}", speak=f"Pad {pad}", cooldown=5, event=name)
+        elif name == "CodexEntry" and ev.get("IsNewEntry"):
+            self._emit(out, f"codex:{ev.get('Name')}", "info", f"New codex entry: {loc('Name')}", str(loc("SubCategory") or ""), speak="New codex entry", cooldown=60, event=name)
+        elif name == "Scan":
+            cls = str(ev.get("PlanetClass") or "")
+            tf = str(ev.get("TerraformState") or "")
+            if cls in VALUABLE_PLANETS or tf == "Terraformable":
+                fresh = not ev.get("WasDiscovered")
+                what = cls if cls in VALUABLE_PLANETS else f"terraformable {cls.lower()}"
+                self._emit(out, f"body:{ev.get('BodyName')}", "info", f"{'Undiscovered ' if fresh else ''}{what}: {ev.get('BodyName')}", "Map it with the surface scanner; this is where exploration money is.", speak=f"{'Undiscovered ' if fresh else ''}{what}", cooldown=5, event=name)
+        elif name == "FSSSignalDiscovered":
+            if "VeryValuableSalvage" in str(ev.get("USSType") or ""):
+                self._emit(out, "hge", "info", "High grade emissions in this system", f"Threat {ev.get('ThreatLevel', '?')}. Grade 5 materials; the faction's allegiance and state decide which.", speak="High grade emissions", cooldown=120, event=name)
+        elif name == "SAASignalsFound":
+            genuses = ev.get("Genuses") or []
+            if genuses:
+                self._emit(out, f"bio:{ev.get('BodyName')}", "info", f"{len(genuses)} biological {'signal' if len(genuses) == 1 else 'signals'} on {ev.get('BodyName')}", ", ".join(g.get("Genus_Localised") or g.get("Genus", "") for g in genuses), cooldown=5, event=name)
+        return out
+
+    # ------------------------------------------------------------------ status file
+    def on_status(self, status: dict[str, Any], state: CommanderState) -> list[Alert]:
+        out: list[Alert] = []
+        flags = int(status.get("Flags") or 0)
+        flags2 = int(status.get("Flags2") or 0)
+        prev, prev2 = self._flags, self._flags2
+        self._flags, self._flags2 = flags, flags2
+        first = not self._seen_flags
+        self._seen_flags = True
+        if first or not flags:
+            return out
+
+        rising = flags & ~prev
+        falling = prev & ~flags
+        in_ship = bool(flags & F_IN_MAIN_SHIP) and not (flags & (F_DOCKED | F_LANDED))
+
+        if rising & F_BEING_INTERDICTED:
+            self._emit(out, "interdiction", "danger", "Interdiction in progress", "Submit (throttle to zero) for a quick escape, or fight the escape vector.", speak="Interdiction", cooldown=15)
+        if rising & F_OVERHEATING:
+            self._emit(out, "overheat", "danger", "Overheating", "Throttle down or deploy a heat sink.", speak="Overheating", cooldown=20)
+        if rising & F_LOW_FUEL:
+            self._emit(out, "lowfuel", "warn", "Fuel low", "Under 25%. Plot to a scoopable star (K, G, B, F, O, A or M).", speak="Fuel low", cooldown=300)
+        if (falling & F_SHIELDS_UP) and in_ship and (flags & F_IN_DANGER):
+            self._emit(out, "shields", "danger", "Shields down", speak="Shields down", cooldown=20)
+        if rising & F_IN_DANGER and in_ship:
+            self._emit(out, "danger", "warn", "Hostile contact", "Something is attacking or about to. Check the radar.", speak="Hostile contact", cooldown=45)
+        rising2 = flags2 & ~prev2
+        if flags2 & F2_ON_FOOT:
+            if rising2 & F2_LOW_OXYGEN:
+                self._emit(out, "oxygen", "danger", "Suit oxygen low", "Get to your ship, a settlement with air, or an SRV.", speak="Oxygen low", cooldown=60)
+            if rising2 & F2_LOW_HEALTH:
+                self._emit(out, "health", "danger", "Suit health low", speak="Health low", cooldown=30)
+            if rising2 & (F2_VERY_HOT | F2_VERY_COLD):
+                self._emit(out, "temp", "warn", "Suit temperature critical", speak="Temperature critical", cooldown=120)
+
+        legal = str(status.get("LegalState") or "")
+        if legal != self._legal:
+            self._legal = legal
+            if legal in LEGAL_WORDS:
+                sev = "danger" if legal in ("Wanted", "WantedEnemy", "Hostile") else "warn"
+                self._emit(out, f"legal:{legal}", sev, LEGAL_WORDS[legal], speak=LEGAL_WORDS[legal], cooldown=60)
+
+        # Missions about to expire (checked here because Status.json ticks often).
+        now = time.time()
+        for m in state.missions.values():
+            if not m.expiry:
+                continue
+            try:
+                exp = _parse_iso(m.expiry)
+            except ValueError:
+                continue
+            left = exp - now
+            if 0 < left < 3600:
+                mins = int(left // 60)
+                self._emit(out, f"mission:{m.mission_id}", "warn", f"Mission expires in {mins} min", m.name_localised or m.name, speak=f"Mission expires in {mins} minutes", cooldown=1800)
+        return out
+
+
+def _parse_iso(s: str) -> float:
+    from datetime import datetime
+
+    return datetime.strptime(s, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC).timestamp()
