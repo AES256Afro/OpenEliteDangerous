@@ -9,6 +9,7 @@ query each time.
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from openelite.sources.http import Cache
@@ -16,16 +17,19 @@ from openelite.sources.http import Cache
 BASE = "https://spansh.co.uk"
 SEARCH = f"{BASE}/api/stations/search"
 TTL = 6 * 60 * 60
+TTL_MARKET = 30 * 60
+CARRIER = "Drake-Class Carrier"
 
 # Station types that are ordinary ports, so a fleet carrier parked for a week does not show as
 # "the nearest shipyard" and then leave.
 PORT_TYPES = [
     "Coriolis Starport", "Orbis Starport", "Ocellus Starport", "Dodec Starport", "Asteroid base",
-    "Outpost", "Planetary Outpost", "Planetary Port", "Mega ship",
+    "Outpost", "Planetary Outpost", "Planetary Port", "Mega ship", "Settlement", "Surface Settlement",
+    "Dockable Planet Station",
 ]
 
 
-def _station(r: dict[str, Any]) -> dict[str, Any]:
+def _station(r: dict[str, Any], updated_field: str = "") -> dict[str, Any]:
     return {
         "station": r.get("name", ""),
         "system": r.get("system_name", ""),
@@ -33,9 +37,74 @@ def _station(r: dict[str, Any]) -> dict[str, Any]:
         "distance_ls": round(float(r.get("distance_to_arrival") or 0.0)),
         "type": r.get("type", ""),
         "large_pads": int(r.get("large_pads") or 0),
+        "medium_pads": int(r.get("medium_pads") or 0),
+        "small_pads": int(r.get("small_pads") or 0),
+        "planetary": bool(r.get("is_planetary")),
+        "carrier": r.get("type") == CARRIER,
+        "economy": r.get("primary_economy") or "",
         "market_id": r.get("market_id"),
-        "updated": r.get("shipyard_updated_at") or r.get("updated_at") or "",
+        "updated": (r.get(updated_field) if updated_field else None) or r.get("shipyard_updated_at") or r.get("updated_at") or "",
     }
+
+
+def page_url(search_reference: str) -> str:
+    """The Spansh results page for a search it has just answered, so the player can page on."""
+    return f"{BASE}/stations/search/{search_reference}/1" if search_reference else f"{BASE}/stations"
+
+
+def pad_fits(row: dict[str, Any], pad: str) -> bool:
+    if pad == "L":
+        return row["large_pads"] > 0
+    if pad == "M":
+        return row["large_pads"] + row["medium_pads"] > 0
+    return True
+
+
+def search(
+    cache: Cache,
+    reference_system: str,
+    filters: dict[str, Any],
+    sort: list[dict[str, Any]] | None = None,
+    *,
+    size: int = 10,
+    pad: str = "",
+    max_ls: int = 0,
+    max_ly: float = 0,
+    max_age_days: int = 0,
+    age_field: str = "updated_at",
+    carriers: bool = False,
+    ttl: float = TTL,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Raw Spansh station results plus the response envelope (count, search_reference).
+
+    Ports only unless `carriers`: a carrier parked for a week is a poor answer to "nearest". A
+    medium pad has no single Spansh filter (a medium ship also fits a large-pad-only settlement),
+    so medium is checked here on a larger page.
+    """
+    f = dict(filters)
+    f["type"] = {"value": PORT_TYPES + ([CARRIER] if carriers else [])}
+    if pad == "L":
+        f["has_large_pad"] = {"value": True}
+    if max_ls:
+        f["distance_to_arrival"] = {"comparison": "<=>", "value": [0, int(max_ls)]}
+    if max_ly:
+        f["distance"] = {"min": "0", "max": str(max_ly)}
+    if max_age_days:
+        # Whole days, so the cache key (the payload) holds for the rest of the day.
+        since = (datetime.now(UTC) - timedelta(days=int(max_age_days))).strftime("%Y-%m-%dT00:00:00Z")
+        f[age_field] = {"comparison": "<=>", "value": [since, "2100-01-01T00:00:00Z"]}
+    want = size * 3 if pad == "M" else size
+    payload = {
+        "filters": f,
+        "sort": sort or [{"distance": {"direction": "asc"}}],
+        "size": min(want, 50),
+        "page": 0,
+        "reference_system": reference_system,
+    }
+    data, at = cache.post_json(SEARCH, ttl, payload)
+    env = {k: v for k, v in data.items() if k != "results"}
+    env["fetched_at"] = at
+    return list(data.get("results", []) or []), env
 
 
 def nearest_shipyards(cache: Cache, spansh_ship: str, reference_system: str, size: int = 3) -> list[dict[str, Any]]:

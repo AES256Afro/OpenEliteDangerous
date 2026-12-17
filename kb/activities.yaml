@@ -281,7 +281,7 @@ activities:
       - {tier: mid, symbol: krait_mkii, note: "Three medium lasers, two or three collector controllers, 4A refinery, PWA, about 230 t.", build: [65000000, 80000000]}
       - {tier: mid, symbol: python, note: "The classic medium-pad miner, about 294 t.", build: [80000000, 90000000]}
       - {tier: meta, symbol: lakonminer, note: "Four mining-only hardpoints, 12 internals, class 7 distributor, the Mining Volley Repeater (about 46 fragments a minute against 25 for a medium laser plus 10 t of deposit fragments per rock).", build: [95000000, 110000000]}
-      - {tier: meta, symbol: anaconda_nx, note: "Two Mining Volley Repeaters, 750 t. ARX only until it reaches the shipyards.", build: [450000000, 600000000]}
+      - {tier: meta, symbol: anacondamkii, note: "Two Mining Volley Repeaters, 750 t. ARX only until it reaches the shipyards.", build: [450000000, 600000000]}
       - {tier: comfort, symbol: lakonminer, note: "Supercruise Assist, Advanced Docking Computer, class 5 or 6 shield, SCO drive.", build: [95000000, 115000000]}
     engineering:
       - Power distributor Charge Enhanced with Super Conduits (The Dweller) is the one modification that helps.
@@ -623,7 +623,7 @@ activities:
       - {tier: budget, symbol: diamondbackxl, note: Runs cold., build: [5000000, 8000000]}
       - {tier: mid, symbol: asp, note: About 130 t and jump range., build: [12000000, 18000000]}
       - {tier: mid, symbol: python, note: 294 t and fits outposts and planetary ports., build: [65000000, 90000000]}
-      - {tier: meta, symbol: copperhead, note: "Four medium and two large hardpoints, boost 411 m/s, the two exclusive stealth modules, SCO. ARX only on 2026-12-17.", build: [110000000, 130000000]}
+      - {tier: meta, symbol: mediumsmuggler01, note: "Four medium and two large hardpoints, boost 411 m/s, the two exclusive stealth modules, SCO. ARX only on 2026-12-17.", build: [110000000, 130000000]}
       - {tier: comfort, symbol: krait_mkii, note: "Supercruise Assist, docking computer, two heat sink launchers, A-rated power plant.", build: [65000000, 90000000]}
     engineering:
       - A-rated power plant with Low Emissions (Hera Tani, Etienne Dorn), Clean Drive Tuning, Shielded FSD. Target hull heat under 20 percent.
@@ -670,7 +670,7 @@ activities:
       - {tier: budget, symbol: dolphin, note: "Luxury capable, class 5 scoop, lands anywhere.", build: [5000000, 10000000]}
       - {tier: mid, symbol: python, note: The Robigo standard with business cabins plus one or two small first class cabins. Two jumps to Sothis when engineered., build: [70000000, 90000000]}
       - {tier: mid, symbol: orca, note: Luxury cabins and a class 6 scoop. No outposts., build: [65000000, 75000000]}
-      - {tier: mid, symbol: lynxhighliner, note: 225 passengers in Mk II cabins. No luxury., build: [85000000, 95000000]}
+      - {tier: mid, symbol: mediumtransport01, note: 225 passengers in Mk II cabins. No luxury., build: [85000000, 95000000]}
       - {tier: meta, symbol: belugaliner, note: "Luxury, 12 internals, about 35 ly engineered.", build: [120000000, 180000000]}
       - {tier: meta, symbol: anaconda, note: 14 internals and about 60 ly engineered for the long VIP boards., build: [250000000, 300000000]}
       - {tier: comfort, symbol: dolphin, note: "Supercruise Assist, Advanced Docking Computer, shields, 5A scoop, SCO drive for the 9,000 to 25,000 ls Sirius stations.", build: [8000000, 15000000]}
@@ -780,7 +780,7 @@ activities:
       - {tier: budget, symbol: asp, note: "Internals for interdictor, hatch breaker, collectors and cargo.", build: [10000000, 20000000]}
       - {tier: mid, symbol: krait_mkii, note: Seekers plus lasers to disable drives., build: [70000000, 90000000]}
       - {tier: mid, symbol: python_nx, note: Cargo and firepower., build: [85000000, 110000000]}
-      - {tier: meta, symbol: copperhead, note: "Boost 411 m/s, the stealth modules for the sell run. ARX only on 2026-12-17.", build: [110000000, 140000000]}
+      - {tier: meta, symbol: mediumsmuggler01, note: "Boost 411 m/s, the stealth modules for the sell run. ARX only on 2026-12-17.", build: [110000000, 140000000]}
       - {tier: comfort, symbol: krait_mkii, note: "Docking computer, bi-weave shield, collectors, Supercruise Assist.", build: [70000000, 90000000]}
     engineering:
       - Hatch breakers grade 5 (Marsha Hicks, The Sarge, Tiana Fortune), manifest scanner (Tiana Fortune, Etienne Dorn), interdictor (Mel Brandon).

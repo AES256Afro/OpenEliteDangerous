@@ -1,0 +1,23 @@
+# Station services the Finders page can look for. `spansh` is the Spansh stations/search filter
+# (field and value); `inara` the code Inara's nearest-stations page takes in pa1[] (from
+# docs/sweeps/2-websites.md), null where no code is known. Keep `what` in double quotes: a bare
+# comma inside a flow mapping splits the text.
+
+services:
+  - {key: trader-raw, name: "Raw material trader", spansh: {material_trader: Raw}, inara: "25-10", what: "Swaps raw materials (iron, selenium, polonium and the rest) for others, up or down a grade or across categories. Sits at extraction and refinery economies."}
+  - {key: trader-manufactured, name: "Manufactured material trader", spansh: {material_trader: Manufactured}, inara: "25-11", what: "Swaps manufactured materials. Sits at industrial economies."}
+  - {key: trader-encoded, name: "Encoded material trader", spansh: {material_trader: Encoded}, inara: "25-12", what: "Swaps encoded data. Sits at high tech and military economies."}
+  - {key: broker-human, name: "Human technology broker", spansh: {technology_broker: Human}, inara: "26-10", what: "Unlocks human broker modules and weapons for materials and commodities. Each unlock is permanent."}
+  - {key: broker-guardian, name: "Guardian technology broker", spansh: {technology_broker: Guardian}, inara: "26-30", what: "Unlocks Guardian modules and weapons, among them the Guardian FSD Booster, for Guardian blueprints and materials. Each unlock is permanent."}
+  - {key: factors, name: "Interstellar Factors", spansh: {services: "Interstellar Factors Contact"}, inara: "18", what: "Pays off fines and bounties from other systems and cashes vouchers earned elsewhere, for a fee."}
+  - {key: cartographics, name: "Universal Cartographics", spansh: {services: "Universal Cartographics"}, inara: "6", what: "Buys exploration data from scans. The first stop after a trip."}
+  - {key: vista, name: "Vista Genomics", spansh: {services: "Vista Genomics"}, inara: "38", what: "Buys exobiology samples. Samples are lost with the ship, so sell before a risky stretch."}
+  - {key: black-market, name: "Black market", spansh: {services: "Black Market"}, inara: "3", what: "Buys stolen and illegal goods that the open market will not take."}
+  - {key: search-rescue, name: "Search and Rescue", spansh: {services: "Search and Rescue"}, inara: null, what: "Takes salvage such as escape pods and black boxes for a reward."}
+  - {key: shipyard, name: "Shipyard", spansh: {services: "Shipyard"}, inara: "14", what: "Buy, sell and transfer ships."}
+  - {key: outfitting, name: "Outfitting", spansh: {services: "Outfitting"}, inara: "9", what: "Buy, sell and store modules. Stock depends on the station's economy and size."}
+  - {key: pioneer, name: "Pioneer Supplies", spansh: {services: "Pioneer Supplies"}, inara: "39", what: "On-foot suits and weapons, and their upgrades."}
+  - {key: bartender, name: "Bartender", spansh: {services: "Bartender"}, inara: "37", what: "Buys and sells on-foot goods, data and assets."}
+  - {key: frontline, name: "Frontline Solutions", spansh: {services: "Frontline Solutions"}, inara: null, what: "Transport to on-foot conflict zones."}
+  - {key: apex, name: "Apex Interstellar", spansh: {services: "Apex Interstellar"}, inara: null, what: "Shuttle rides when you are on foot without a ship nearby."}
+  - {key: carrier-vendor, name: "Fleet carrier vendor", spansh: {services: "Fleet Carrier Vendor"}, inara: null, what: "Where a fleet carrier is bought."}

@@ -790,3 +790,51 @@ export interface BuilderHull {
   roles: string[]
   available: string
 }
+
+export interface FinderService {
+  key: string
+  name: string
+  inara: string | null
+  what: string
+}
+
+export interface FinderMeta {
+  defaults: { system: string; pad: string; ship: string; cargo: { symbol: string; name: string; count: number; stolen: number }[] }
+  services: FinderService[]
+  commodities: { symbol: string; name: string; category: string; rare: boolean }[]
+  ships: { symbol: string; name: string; size: string; available: string }[]
+}
+
+export interface FinderRow {
+  station: string
+  system: string
+  distance_ly: number
+  distance_ls: number
+  type: string
+  large_pads: number
+  medium_pads: number
+  small_pads: number
+  planetary: boolean
+  carrier: boolean
+  economy: string
+  market_id: number | null
+  updated: string
+  price?: number | null
+  quantity?: number
+}
+
+export interface FinderResult {
+  reference: string
+  count: number
+  rows: FinderRow[]
+  fetched_at: number | null
+  spansh_url: string
+  inara_url: string
+  service?: FinderService
+  commodity?: string
+  mode?: 'buy' | 'sell'
+  module?: string
+  label?: string
+  ship?: string
+  available?: string
+}

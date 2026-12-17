@@ -478,6 +478,13 @@ function SlotRow({
       <td className="num small muted" style={{ whiteSpace: 'nowrap' }}>
         {cur ? `${num(cur.mass)} t` : armour ? `${armour.mass} t` : ''}
         {cur && cur.grp === 'pp' ? <div>{cur.stats.pgen} MW out</div> : cur && cur.power ? <div>{cur.power} MW</div> : null}
+        {cur && (
+          <div>
+            <a href={`#/finders/module/${cur.symbol}`} title="Nearest stations selling this module">
+              where to buy
+            </a>
+          </div>
+        )}
       </td>
     </tr>
   )

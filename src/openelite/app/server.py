@@ -23,6 +23,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
 from openelite.advisor import builder as bld
+from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.engineering import engineers as engineers_view
@@ -259,6 +260,44 @@ def create_app(runtime: Runtime) -> FastAPI:
         if out is None:
             raise HTTPException(404, f"No activity called {key}")
         return out
+
+    # ------------------------------------------------------------ finders (Spansh)
+    async def _finder(system: str, fn, *args, **kw):
+        snap = runtime.snapshot()
+        ref = (system or snap.location.system or "").strip()
+        if not ref:
+            raise HTTPException(400, "No reference system: the journal has no location yet. Type a system name.")
+        try:
+            return await asyncio.to_thread(fn, cache, *args, ref, **kw)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except Exception as e:  # network or a Spansh error page
+            raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute, or use the Spansh link.") from e
+
+    @app.get("/api/finders")
+    async def finders_meta():
+        return {"defaults": fd.defaults(runtime.snapshot()), "services": fd.services(), "commodities": fd.commodities(), "ships": fd.ships()}
+
+    @app.get("/api/finders/service")
+    async def finder_service(key: str, system: str = "", pad: str = "", max_ls: int = 0, carriers: bool = False):
+        return await _finder(system, fd.find_service, key, pad=pad, max_ls=max_ls, carriers=carriers)
+
+    @app.get("/api/finders/commodity")
+    async def finder_commodity(
+        name: str, mode: str = "sell", system: str = "", pad: str = "", max_ly: float = 50, max_ls: int = 0,
+        max_age: int = 2, min_qty: int = 0, carriers: bool = False,
+    ):
+        return await _finder(
+            system, fd.find_commodity, name, mode, pad=pad, max_ly=max_ly, max_ls=max_ls, max_age_days=max_age, min_qty=min_qty, carriers=carriers,
+        )
+
+    @app.get("/api/finders/module")
+    async def finder_module(symbol: str, system: str = "", pad: str = "", carriers: bool = False):
+        return await _finder(system, fd.find_module, symbol, pad=pad, carriers=carriers)
+
+    @app.get("/api/finders/ship")
+    async def finder_ship(symbol: str, system: str = "", pad: str = ""):
+        return await _finder(system, fd.find_ship, symbol, pad=pad)
 
     @app.get("/api/shipyard/nearest")
     async def shipyard_nearest(ship: str, system: str = ""):

@@ -198,7 +198,8 @@ def test_spansh_client_parses_results(tmp_path):
     assert seen["body"]["reference_system"] == "Deciat"
     assert "Drake-Class Carrier" not in seen["body"]["filters"]["type"]["value"]
     assert rows == [{"station": "Garay Terminal", "system": "Deciat", "distance_ly": 0.0, "distance_ls": 62, "type": "Coriolis Starport",
-                     "large_pads": 9, "market_id": 3229756160, "updated": "2026-12-17T21:08:19Z", "price": 67527361}]
+                     "large_pads": 9, "medium_pads": 0, "small_pads": 0, "planetary": False, "carrier": False, "economy": "",
+                     "market_id": 3229756160, "updated": "2026-12-17T21:08:19Z", "price": 67527361}]
     # Second call is served from the cache, no request made.
     cache._client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
     assert spansh.nearest_shipyards(cache, "Python MkII", "Deciat") == rows

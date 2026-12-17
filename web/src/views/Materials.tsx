@@ -116,6 +116,11 @@ export function Materials({ state, route, nav }: { state: CommanderState; route:
                 {sel.tradeable && sel.grade > 1 && (
                   <p className="muted small">Trader: one unit of this makes 3 of grade {sel.grade - 1} in the same category; 6 units make 1 of grade {sel.grade + 1}.</p>
                 )}
+                {sel.tradeable && (
+                  <p className="small" style={{ marginBottom: 0 }}>
+                    <a href={`#/finders/service/trader-${sel.type}`}>Nearest {sel.type} material trader</a>
+                  </p>
+                )}
               </Panel>
               <Panel title="Where to get it" tight>
                 {selSources.length === 0 && <Empty>No source in the knowledge base yet for this material.</Empty>}

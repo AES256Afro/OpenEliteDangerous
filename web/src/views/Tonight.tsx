@@ -94,7 +94,18 @@ export function Tonight({ state, nav }: { state: CommanderState; nav: (to: strin
                 ['Ship', ship ? `${ship.name ? `${ship.name} (${ship.display_name})` : ship.display_name}` : 'On foot, no ship here'],
                 ['Jump range', ship ? ly(ship.max_jump_range) : ''],
                 ['Fuel', <Fuel key="f" state={state} />],
-                ['Cargo', ship ? `${num(cargo)} of ${num(ship.cargo_capacity)} t` : num(cargo)],
+                [
+                  'Cargo',
+                  <span key="cg">
+                    {ship ? `${num(cargo)} of ${num(ship.cargo_capacity)} t` : num(cargo)}
+                    {cargo > 0 && (
+                      <>
+                        {' '}
+                        <a href="#/finders/sell">where to sell</a>
+                      </>
+                    )}
+                  </span>,
+                ],
                 ['Credits', <span key="c" className="mono">{cr(state.credits)}</span>],
                 ['Rebuy', ship ? <span key="r" className="mono">{cr(ship.rebuy)}</span> : ''],
                 ['Legal', state.legal_state || 'Clean'],

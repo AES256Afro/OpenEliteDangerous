@@ -54,7 +54,7 @@ def test_layout_names_match_the_journal():
     conda = {s["slot"]: s for s in b.layout("anaconda")}
     assert conda["Military01"]["restricted"] == "military" and "hr" in conda["Military01"]["groups"] and "fs" not in conda["Military01"]["groups"]
     assert conda["HugeHardpoint1"]["size"] == 4
-    assert b.layout("copperhead") == []  # no coriolis-data file yet
+    assert b.layout("mediumsmuggler01") == []  # no coriolis-data file yet
 
 
 def test_stock_fit_puts_modules_in_the_right_kind_of_slot():
@@ -115,7 +115,7 @@ def test_warnings():
     assert "rebuy" in text
     conda = b.stats("anaconda", [{"slot": "Military01", "item": "int_fuelscoop_size5_class5"}])
     assert any("cannot go in Military slot 1" in w["text"] for w in conda["warnings"])
-    unknown = b.stats("copperhead", [])
+    unknown = b.stats("mediumsmuggler01", [])
     assert not unknown["known"] and "coriolis-data" in unknown["warnings"][0]["text"]
 
 
