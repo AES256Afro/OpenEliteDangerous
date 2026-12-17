@@ -6,6 +6,7 @@ from openelite.advisor.alerts import AlertEngine
 from openelite.advisor.engineering import engineers
 from openelite.advisor.system_story import from_journal, story
 from openelite.advisor.tonight import tonight
+from openelite.advisor.wishlist import Wishlist, ship_plan, wishlist_plan
 from openelite.advisor.worth_doing import worth_doing
 from openelite.journal.state import CommanderState
 
@@ -128,3 +129,35 @@ def test_alerts_fire_on_live_events_only_once_per_cooldown():
     eng.on_status({"Flags": 1 << 24}, st)
     alerts = eng.on_status({"Flags": (1 << 24) | (1 << 23)}, st)
     assert any(a.key == "interdiction" for a in alerts)
+
+
+def test_ship_plan_and_wishlist(tmp_path):
+    st = make_state()
+    ship = st.current_ship
+    assert ship is not None
+    plan = ship_plan(st, ship, {})
+    fsd = next(r for r in plan["modules"] if r["group"] == "fsd")
+    assert fsd["grade"] == 3 and fsd["blueprint"] == "FSD_LongRange"
+    # Farseer is unlocked at access 3 and does FSD to grade 5, so grade 3 is the best today.
+    assert fsd["best_now"] == 3
+    assert fsd["finish"] is not None and fsd["finish"]["need"]
+    scoop = next(r for r in plan["modules"] if r["group"] == "fs")
+    assert scoop["picks"][0]["optional"] is True
+
+    wl = Wishlist(tmp_path / "wishlist.json")
+    wl.add({"ship_id": ship.ship_id, "slot": fsd["slot"], "item": fsd["item"], "group": "fsd",
+            "blueprint": "FSD_LongRange", "target_grade": 5, "experimental": "special_fsd_heavy"})
+    wp = wishlist_plan(st, wl, {})
+    assert wp["summary"]["entries"] == 1
+    e = wp["entries"][0]
+    assert e["current_grade"] == 3 and e["rolls_left"] == 9 and e["present"] is True
+    arsenic = next(s for s in wp["shopping"] if s["symbol"] == "arsenic")
+    # Increased Range only asks for Arsenic at grade 5: five rolls, one each; the test pilot has none.
+    assert arsenic["count"] == 5 and arsenic["short"] == 5
+    assert any(src["specific"] for src in arsenic["sources"])
+    # Adding the same slot again replaces the entry instead of doubling it.
+    wl.add({"ship_id": ship.ship_id, "slot": fsd["slot"], "item": fsd["item"], "group": "fsd",
+            "blueprint": "FSD_LongRange", "target_grade": 4, "experimental": ""})
+    assert len(wl.entries) == 1 and wl.entries[0]["target_grade"] == 4
+    wl.remove(wl.entries[0]["id"])
+    assert wl.entries == []

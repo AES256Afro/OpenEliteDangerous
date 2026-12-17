@@ -17,12 +17,14 @@ from typing import Any
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
 from openelite.advisor.engineering import engineers as engineers_view
 from openelite.advisor.system_story import from_journal, story
 from openelite.advisor.tonight import tonight
+from openelite.advisor.wishlist import Wishlist, ship_plan, wishlist_plan
 from openelite.advisor.worth_doing import worth_doing
 from openelite.app.runtime import Runtime
 from openelite.config import Secrets, Settings
@@ -194,6 +196,55 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/engineers")
     async def engineers_api():
         return engineers_view(runtime.snapshot())
+
+    wishlist = Wishlist(runtime.store.home / "wishlist.json")
+
+    def _ship_for(ship_id: int | None):
+        snap = runtime.snapshot()
+        if ship_id is None:
+            return snap, snap.current_ship
+        return snap, snap.ships.get(int(ship_id))
+
+    @app.get("/api/engineering/ship")
+    async def engineering_current_ship():
+        snap, ship = _ship_for(None)
+        if not ship:
+            raise HTTPException(404, "No current ship in the journal yet")
+        return ship_plan(snap, ship, outfitting_names())
+
+    @app.get("/api/engineering/ship/{ship_id}")
+    async def engineering_ship(ship_id: int):
+        snap, ship = _ship_for(ship_id)
+        if not ship:
+            raise HTTPException(404, f"No ship with id {ship_id}")
+        return ship_plan(snap, ship, outfitting_names())
+
+    @app.get("/api/engineering/wishlist")
+    async def engineering_wishlist():
+        return wishlist_plan(runtime.snapshot(), wishlist, outfitting_names())
+
+    class WishlistAdd(BaseModel):
+        ship_id: int
+        slot: str
+        item: str = ""
+        group: str = ""
+        blueprint: str
+        target_grade: int = 5
+        experimental: str = ""
+
+    @app.post("/api/engineering/wishlist")
+    async def engineering_wishlist_add(body: WishlistAdd):
+        snap = runtime.snapshot()
+        ship = snap.ships.get(body.ship_id)
+        entry = body.model_dump()
+        entry["ship_name"] = (ship.name or ship.ship_type_localised or ship.ship_type) if ship else ""
+        wishlist.add(entry)
+        return wishlist_plan(snap, wishlist, outfitting_names())
+
+    @app.delete("/api/engineering/wishlist/{entry_id}")
+    async def engineering_wishlist_remove(entry_id: int):
+        wishlist.remove(entry_id)
+        return wishlist_plan(runtime.snapshot(), wishlist, outfitting_names())
 
     @app.get("/api/kb/material-sources")
     async def kb_material_sources():

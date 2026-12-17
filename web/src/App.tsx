@@ -14,6 +14,7 @@ import { SettingsView } from './views/Settings'
 import { Planned } from './views/Planned'
 import { SystemView } from './views/System'
 import { Alerts } from './views/Alerts'
+import { Engineering } from './views/Engineering'
 
 const NAV: { group: string; items: { key: string; label: string }[] }[] = [
   {
@@ -24,6 +25,7 @@ const NAV: { group: string; items: { key: string; label: string }[] }[] = [
       { key: 'ships', label: 'Ships' },
       { key: 'materials', label: 'Materials' },
       { key: 'engineers', label: 'Engineers' },
+      { key: 'engineering', label: 'Engineering' },
       { key: 'missions', label: 'Missions' },
     ],
   },
@@ -205,6 +207,8 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
       return <Materials state={state} route={route} nav={nav} />
     case 'engineers':
       return <Engineers state={state} route={route} nav={nav} />
+    case 'engineering':
+      return <Engineering state={state} route={route} nav={nav} />
     case 'missions':
       return <Missions state={state} />
     case 'system':

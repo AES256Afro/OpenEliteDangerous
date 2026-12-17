@@ -1,0 +1,297 @@
+# Which blueprint and experimental effect to put on each module group, by role.
+# Blueprint names are the journal/coriolis fdnames (kb/vendor/coriolis/blueprints.json); experimental
+# names are the journal ednames (kb/vendor/coriolis/specials.json). tests/test_kb.py checks both.
+# Roles: general (fits almost any ship), combat, explorer, miner, hauler, ax (Thargoids).
+# `optional: true` marks groups where engineering is nice to have rather than expected.
+# Sources: community consensus as of 4.5 (Coriolis and EDSY builds, Fandom "Engineering" pages),
+# checked against the 18.08 rebalance notes in docs/research/engineering-and-materials.md.
+
+picks:
+  fsd:
+    - blueprint: FSD_LongRange
+      experimental: special_fsd_heavy
+      roles: [general, explorer, combat, hauler, miner]
+      why: More jump range on every ship. Mass Manager adds range on class 5 and larger drives; use Deep Charge on class 4 and smaller.
+    - blueprint: FSD_LongRange
+      experimental: special_fsd_fuelcapacity
+      roles: [explorer]
+      why: Same range blueprint with Deep Charge, the better experimental on class 4 and smaller drives.
+  t:
+    - blueprint: Engine_Dirty
+      experimental: special_engine_overloaded
+      roles: [general, combat]
+      why: Dirty Drives are the fastest option. Drag Drives adds more speed at the cost of heat.
+    - blueprint: Engine_Dirty
+      experimental: special_engine_haulage
+      roles: [hauler, miner]
+      why: Drive Distributors keep boost cheap on heavy ships.
+    - blueprint: Engine_Tuned
+      experimental: special_engine_lightweight
+      roles: [explorer]
+      why: Clean Drives run cooler, Stripped Down saves mass for jump range.
+  pp:
+    - blueprint: PowerPlant_Armoured
+      experimental: special_powerplant_cooled
+      roles: [general, combat, explorer, hauler, miner]
+      why: Armoured gives more power and a tougher plant. Thermal Spread keeps the ship cool.
+    - blueprint: PowerPlant_Boosted
+      experimental: special_powerplant_cooled
+      roles: [combat]
+      why: Overcharged is the most power when a build is short; the plant runs hotter and breaks sooner.
+  pd:
+    - blueprint: PowerDistributor_HighFrequency
+      experimental: special_powerdistributor_fast
+      roles: [general, combat, hauler, miner]
+      why: Charge Enhanced with Super Conduits recharges all three capacitors faster.
+    - blueprint: PowerDistributor_PriorityEngines
+      experimental: special_powerdistributor_fast
+      roles: [combat]
+      why: Engine Focused for ships that live on boost.
+    - blueprint: PowerDistributor_HighFrequency
+      experimental: special_powerdistributor_lightweight
+      roles: [explorer]
+      why: Stripped Down saves mass where recharge rate matters less.
+  sg:
+    - blueprint: ShieldGenerator_Reinforced
+      experimental: special_shield_regenerative
+      roles: [general, combat, hauler, miner]
+      why: Reinforced is the best all-round shield. Fast Charge brings a broken shield back sooner.
+    - blueprint: ShieldGenerator_Thermic
+      experimental: special_shield_kinetic
+      roles: [combat]
+      why: Thermal resistant with Force Block balances resistances against lasers and multi-cannons.
+    - blueprint: ShieldGenerator_Optimised
+      experimental: special_shield_lightweight
+      roles: [explorer]
+      why: "Enhanced Low Power with Stripped Down: a light shield that only needs to survive a bad landing."
+  bsg:
+    - blueprint: ShieldGenerator_Reinforced
+      experimental: special_shield_regenerative
+      roles: [general, combat]
+      why: Bi-weaves regenerate fast already; Reinforced adds strength and Fast Charge adds more.
+    - blueprint: ShieldGenerator_Thermic
+      experimental: special_shield_kinetic
+      roles: [combat]
+      why: Balanced resistances for a shield that is expected to drop and come back.
+  psg:
+    - blueprint: ShieldGenerator_Reinforced
+      experimental: special_shield_health
+      roles: [combat]
+      why: Prismatics are about raw strength; Reinforced with Hi-Cap stacks the most.
+  sb:
+    - blueprint: ShieldBooster_HeavyDuty
+      experimental: special_shieldbooster_chunky
+      roles: [general, combat, hauler, miner]
+      why: Heavy Duty with Super Capacitors is the standard booster.
+    - blueprint: ShieldBooster_Resistive
+      experimental: special_shieldbooster_thermic
+      roles: [combat]
+      why: One or two Resistance Augmented boosters with Thermo Block fix the shield's weak side.
+  hr:
+    - blueprint: HullReinforcement_HeavyDuty
+      experimental: special_hullreinforcement_chunky
+      roles: [general, combat, hauler, miner]
+      why: Heavy Duty with Deep Plating is the most hull per slot.
+    - blueprint: HullReinforcement_HeavyDuty
+      experimental: special_hullreinforcement_thermic
+      roles: [ax]
+      why: Reflective Plating for Thargoid fights, where almost all damage is thermal.
+  bh:
+    - blueprint: Armour_HeavyDuty
+      experimental: special_armour_chunky
+      roles: [general, combat, hauler, miner]
+      why: Heavy Duty armour with Deep Plating on any ship that may take hull damage.
+    - blueprint: Armour_HeavyDuty
+      experimental: special_armour_thermic
+      roles: [ax]
+      why: Reflective Plating against Thargoid weapons.
+  ls:
+    - blueprint: LifeSupport_LightWeight
+      roles: [general, combat, explorer, hauler, miner]
+      why: Lightweight. Life support mass is dead weight on every build.
+  s:
+    - blueprint: Sensor_LightWeight
+      roles: [general, explorer, hauler, miner]
+      why: Lightweight. Sensors weigh a surprising amount at class 6 and above.
+    - blueprint: Sensor_LongRange
+      roles: [combat, ax]
+      why: Long Range sensors see targets and Thargoid hearts sooner.
+  fs:
+    - blueprint: FuelScoop_Shielded
+      roles: [explorer]
+      optional: true
+      why: The only scoop blueprint; more integrity, nothing else. Low priority.
+  rf:
+    - blueprint: Refineries_Shielded
+      roles: [miner]
+      optional: true
+      why: Only blueprint for refineries. Low priority.
+  am:
+    - blueprint: AFM_Shielded
+      roles: [explorer]
+      optional: true
+      why: Only blueprint for the repair unit. Low priority.
+  scb:
+    - blueprint: ShieldCellBank_Specialised
+      experimental: special_shieldcell_oversized
+      roles: [combat]
+      why: Specialised with Boss Cells heals the most shield per bank.
+    - blueprint: ShieldCellBank_Rapid
+      experimental: special_shieldcell_gradual
+      roles: [combat]
+      why: Rapid Charge with Recycling Cell for banks fired in a hurry.
+  fi:
+    - blueprint: FSDinterdictor_LongRange
+      roles: [combat]
+      why: Long Range to start an interdiction before the target is out of reach.
+  hs:
+    - blueprint: Misc_HeatSinkCapacity
+      roles: [general, combat, explorer, ax]
+      why: "Ammo Capacity: more sinks per launcher."
+    - blueprint: Misc_LightWeight
+      roles: [explorer]
+      why: Lightweight when every ton counts.
+  ch:
+    - blueprint: Misc_ChaffCapacity
+      roles: [combat]
+      why: Ammo Capacity.
+  po:
+    - blueprint: Misc_PointDefenseCapacity
+      roles: [combat, hauler]
+      why: Ammo Capacity.
+  ec:
+    - blueprint: Misc_LightWeight
+      roles: [general]
+      optional: true
+      why: Lightweight; the ECM has no other useful blueprint.
+  ss:
+    - blueprint: Sensor_Expanded
+      roles: [general, explorer]
+      why: Expanded Probe Scanning Radius at grade 5 maps most bodies with one or two probes. Cheap and worth doing first on an explorer.
+  ws:
+    - blueprint: Sensor_FastScan
+      roles: [general, combat]
+      why: Fast Scan for wake data farming and chasing targets.
+  cs:
+    - blueprint: Sensor_FastScan
+      roles: [combat, hauler]
+      why: Fast Scan.
+  cc:
+    - blueprint: CollectionLimpet_LightWeight
+      roles: [miner, general]
+      why: Lightweight. Limpet controllers are heavy.
+  pc:
+    - blueprint: ProspectingLimpet_LightWeight
+      roles: [miner]
+      why: Lightweight.
+  fx:
+    - blueprint: FuelTransferLimpet_LightWeight
+      roles: [general]
+      optional: true
+      why: Lightweight.
+  hb:
+    - blueprint: HatchBreakerLimpet_LightWeight
+      roles: [combat]
+      optional: true
+      why: Lightweight.
+  mc:
+    - blueprint: Weapon_Overcharged
+      experimental: special_auto_loader
+      roles: [general, combat]
+      why: "Overcharged with Auto Loader: the standard multi-cannon, no reload pauses."
+    - blueprint: Weapon_Overcharged
+      experimental: special_corrosive_shell
+      roles: [combat]
+      why: Put Corrosive Shell on one small gun; it lowers the target's armour hardness for all your weapons.
+  advmc:
+    - blueprint: Weapon_Overcharged
+      experimental: special_auto_loader
+      roles: [general, combat]
+      why: As for multi-cannons.
+  pl:
+    - blueprint: Weapon_LongRange
+      experimental: special_scramble_spectrum
+      roles: [general, combat]
+      why: Long Range keeps full damage at distance. Scramble Spectrum knocks modules offline.
+    - blueprint: Weapon_Efficient
+      experimental: special_scramble_spectrum
+      roles: [combat]
+      why: Efficient for hot ships or weak distributors.
+  ul:
+    - blueprint: Weapon_Overcharged
+      experimental: special_phasing_sequence
+      roles: [combat]
+      why: Overcharged bursts with Phasing Sequence leak damage through shields.
+    - blueprint: Weapon_Efficient
+      experimental: special_scramble_spectrum
+      roles: [general]
+      why: Efficient for heat and power.
+  bl:
+    - blueprint: Weapon_Efficient
+      experimental: special_thermal_vent
+      roles: [general, combat]
+      why: Efficient beams with Thermal Vent cool the ship while firing.
+    - blueprint: Weapon_LongRange
+      experimental: special_thermal_vent
+      roles: [combat]
+      why: Long Range beams for turret and sniping builds.
+  c:
+    - blueprint: Weapon_Overcharged
+      experimental: special_auto_loader
+      roles: [combat]
+      why: Overcharged with Auto Loader.
+    - blueprint: Weapon_LongRange
+      experimental: special_force_shell
+      roles: [combat]
+      why: Long Range with Force Shell to push targets around.
+  fc:
+    - blueprint: Weapon_Overcharged
+      experimental: special_incendiary_rounds
+      roles: [general, combat]
+      why: Overcharged with Incendiary Rounds turns most damage thermal, good against shields.
+    - blueprint: Weapon_DoubleShot
+      experimental: special_screening_shell
+      roles: [combat]
+      why: Double Shot with Screening Shell for close-range brawling.
+  rg:
+    - blueprint: Weapon_LongRange
+      experimental: special_super_penetrator_cooled
+      roles: [general, combat]
+      why: Long Range rails with Super Penetrator kill modules from far away.
+    - blueprint: Weapon_ShortRange
+      experimental: special_plasma_slug_cooled
+      roles: [combat]
+      why: Short Range with Plasma Slug uses fuel as ammo.
+  pa:
+    - blueprint: Weapon_Efficient
+      experimental: special_thermal_conduit
+      roles: [general, combat]
+      why: Efficient plasma with Thermal Conduit, which does more damage while the ship is hot.
+    - blueprint: Weapon_Efficient
+      experimental: special_plasma_slug_pa
+      roles: [combat]
+      why: "Plasma Slug: lighter, fuel as ammo."
+  mr:
+    - blueprint: Weapon_HighCapacity
+      experimental: special_penetrator_munitions
+      roles: [combat]
+      why: High Capacity with Penetrator Munitions for module sniping.
+    - blueprint: Weapon_HighCapacity
+      experimental: special_drag_munitions
+      roles: [combat]
+      why: Drag Munitions slow the target.
+  amr:
+    - blueprint: Weapon_HighCapacity
+      experimental: special_penetrator_munitions
+      roles: [combat]
+      why: As for missile racks.
+  nl:
+    - blueprint: Weapon_HighCapacity
+      experimental: special_reverberating_cascade
+      roles: [combat]
+      why: Reverberating Cascade damages the shield generator through the shield.
+  tp:
+    - blueprint: Weapon_Sturdy
+      experimental: special_reverberating_cascade
+      roles: [combat]
+      why: Reverberating Cascade torpedoes drop big shields.

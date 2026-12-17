@@ -88,7 +88,7 @@ function ShipDetail({ ship, state }: { ship: Ship; state: CommanderState }) {
   const engineered = mods.filter((m) => m.engineering).length
   return (
     <div className="stack">
-      <Panel title={ship.name ? `${ship.name} · ${ship.display_name}` : ship.display_name}>
+      <Panel title={ship.name ? `${ship.name} · ${ship.display_name}` : ship.display_name} actions={<a className="btn small" href={`#/engineering/ship/${ship.ship_id}`}>Engineering plan</a>}>
         <KV
           rows={[
             ['Ident', ship.ident || ''],

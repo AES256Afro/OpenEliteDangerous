@@ -70,3 +70,29 @@ def test_outfitting_names_cover_new_drives():
     names = outfitting_names()
     assert names["int_hyperdrive_overcharge_size8_class5"].startswith("Frame Shift Drive (SCO)")
     assert "Docking Computer" in names["int_dockingcomputer_advanced"]
+
+
+def test_blueprint_picks_name_real_blueprints_and_specials():
+    from openelite.kb.modules import groups
+
+    picks = load("blueprint_picks")["picks"]
+    for grp, rows in picks.items():
+        assert grp in groups(), grp
+        for p in rows:
+            assert p["blueprint"] in bp.blueprints(), (grp, p["blueprint"])
+            if p.get("experimental"):
+                assert p["experimental"] in bp.specials(), (grp, p["experimental"])
+            assert p["why"] and p["roles"]
+
+
+def test_modules_db_groups_journal_symbols():
+    from openelite.kb.modules import engineer_module_name, group_for, modules_db, size_class
+
+    assert len(modules_db()) > 800
+    assert group_for("int_hyperdrive_size5_class5") == "fsd"
+    assert group_for("Int_Hyperdrive_Overcharge_Size8_Class5") == "fsd"
+    assert group_for("hpt_multicannon_gimbal_medium") == "mc"
+    assert group_for("krait_mkii_armour_grade3") == "bh"
+    assert group_for("paintjob_krait_mkii_blackfriday_01") is None
+    assert engineer_module_name("hpt_basicmissilerack_fixed_medium", "mr") == "Seeker Missile Rack"
+    assert size_class("int_powerplant_size7_class5") == (7, "A")

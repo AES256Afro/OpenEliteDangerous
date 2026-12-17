@@ -80,14 +80,20 @@ def module_groups() -> dict[str, Any]:
     return out
 
 
-def cost_for(blueprint: str, up_to_grade: int, have: dict[str, int], rolls: dict[int, int] | None = None) -> dict[str, Any]:
-    """Materials to take a module from nothing to `up_to_grade`, given the rolls per grade."""
+def cost_for(
+    blueprint: str,
+    up_to_grade: int,
+    have: dict[str, int],
+    rolls: dict[int, int] | None = None,
+    from_grade: int = 0,
+) -> dict[str, Any]:
+    """Materials to take a module from `from_grade` (done) to `up_to_grade`, given the rolls per grade."""
     bp = blueprints().get(blueprint)
     if not bp:
         return {"blueprint": blueprint, "known": False, "need": []}
     rolls = rolls or {1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
     need: dict[str, dict[str, Any]] = {}
-    for g in range(1, up_to_grade + 1):
+    for g in range(max(1, from_grade + 1), up_to_grade + 1):
         grade = bp["grades"].get(g)
         if not grade:
             continue
