@@ -79,7 +79,7 @@ Left:
 
 Claude, ChatGPT, Gemini or a local OpenAI-compatible server. The app sends only its own summaries (never game files or screenshots, in line with Frontier's EULA clause on AI tools) and shows the reply next to the data it came from.
 
-### 3.12 Packaging and release (next)
+### 3.12 Packaging and release (installer done, first release next)
 
 PyInstaller onedir plus Inno Setup installer for Windows, GitHub Actions building the web bundle before `uv sync`, a release workflow on tags, a data folder under `%LOCALAPPDATA%\OpenEliteDangerous` with an `OPENELITE_HOME` override. macOS app bundle after the Windows release is stable. Done: `packaging/OpenEliteDangerous.spec` (one folder, a windowed `OpenEliteDangerous.exe` and a console `openelite.exe` sharing it, about 49 MB), `installer/OpenEliteDangerous.iss` (per user, no admin prompt, WebView2 notice, data folder kept on uninstall), `.github/workflows/release.yml` (tests, build, smoke test of the packaged server, installer, portable zip, SHA256SUMS, draft release on a `v*` tag), `openelite doctor`. Open: the exe is not code-signed, so SmartScreen warns on first run; the README walks through it.
 
