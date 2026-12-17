@@ -7,7 +7,8 @@ async function json<T>(url: string, init?: RequestInit): Promise<T> {
     let detail = r.statusText
     try {
       const body = await r.json()
-      detail = body.detail || body.error || detail
+      const d = body.detail || body.error || detail
+      detail = typeof d === 'string' ? d : JSON.stringify(d)
     } catch {
       /* plain error */
     }

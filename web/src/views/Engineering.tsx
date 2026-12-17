@@ -177,27 +177,34 @@ function ShipTable({ plan, role, onAdded }: { plan: ShipPlan; role: Role; onAdde
   const [open, setOpen] = useState<string | null>(null)
   const [choice, setChoice] = useState<Record<string, string>>({})
   const [added, setAdded] = useState<Record<string, boolean>>({})
+  const [err, setErr] = useState('')
   useEffect(() => setChoice({}), [role])
 
   const add = async (row: ModRow) => {
     const idx = Number(choice[row.slot] ?? row.picks.indexOf(pickFor(row, role) as Pick))
     const pick = row.picks[idx] || pickFor(row, role)
     if (!pick) return
-    await api.post('/api/engineering/wishlist', {
-      ship_id: row.ship_id,
-      slot: row.slot,
-      item: row.item,
-      group: row.group,
-      blueprint: pick.blueprint,
-      target_grade: row.max_grade,
-      experimental: pick.experimental,
-    })
-    setAdded((a) => ({ ...a, [row.slot]: true }))
-    onAdded()
+    try {
+      await api.post('/api/engineering/wishlist', {
+        ship_id: row.ship_id,
+        slot: row.slot,
+        item: row.item,
+        group: row.group,
+        blueprint: pick.blueprint,
+        target_grade: row.max_grade,
+        experimental: pick.experimental,
+      })
+      setErr('')
+      setAdded((a) => ({ ...a, [row.slot]: true }))
+      onAdded()
+    } catch (e) {
+      setErr(`Could not add to the wishlist: ${(e as Error).message}`)
+    }
   }
 
   return (
     <Panel tight>
+      <ErrorLine error={err} />
       <table className="grid">
         <thead>
           <tr>

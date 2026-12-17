@@ -53,6 +53,16 @@ def static_dir() -> Path | None:
     return None
 
 
+class WishlistAdd(BaseModel):
+    ship_id: int
+    slot: str
+    item: str = ""
+    group: str = ""
+    blueprint: str
+    target_grade: int = 5
+    experimental: str = ""
+
+
 def create_app(runtime: Runtime) -> FastAPI:
     app = FastAPI(title="OpenEliteDangerous", version=__version__, docs_url=None, redoc_url=None)
     dev = os.environ.get("OPENELITE_DEV") == "1"
@@ -222,15 +232,6 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/engineering/wishlist")
     async def engineering_wishlist():
         return wishlist_plan(runtime.snapshot(), wishlist, outfitting_names())
-
-    class WishlistAdd(BaseModel):
-        ship_id: int
-        slot: str
-        item: str = ""
-        group: str = ""
-        blueprint: str
-        target_grade: int = 5
-        experimental: str = ""
 
     @app.post("/api/engineering/wishlist")
     async def engineering_wishlist_add(body: WishlistAdd):
