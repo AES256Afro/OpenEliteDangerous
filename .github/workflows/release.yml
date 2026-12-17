@@ -1,0 +1,108 @@
+name: Release
+
+# A tag v<version> (matching __version__ in src/openelite/__init__.py) builds the Windows installer
+# and a portable zip and attaches them to a draft release, to be checked and published by hand.
+# Run it from the Actions tab (workflow_dispatch) to build the same files as an artifact only.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build the page
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install
+        run: uv sync --all-groups
+
+      - name: Lint and test
+        run: |
+          uv run ruff check src tests
+          uv run pytest -q
+
+      - name: Version
+        id: version
+        shell: pwsh
+        run: |
+          $v = (uv run python -c "import openelite; print(openelite.__version__)").Trim()
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") {
+            throw "Tag $env:GITHUB_REF_NAME does not match __version__ $v"
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: PyInstaller
+        run: uv run pyinstaller packaging/OpenEliteDangerous.spec --noconfirm
+
+      - name: Smoke test the build
+        shell: pwsh
+        run: |
+          $exe = "dist\OpenEliteDangerous\openelite.exe"
+          & $exe --version
+          $env:OPENELITE_HOME = "$env:RUNNER_TEMP\oed-home"
+          $p = Start-Process -FilePath $exe -ArgumentList serve,--port,51899 -PassThru -WindowStyle Hidden
+          try {
+            $ok = $false
+            foreach ($i in 1..30) {
+              try { if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:51899/api/health).StatusCode -eq 200) { $ok = $true; break } } catch { Start-Sleep -Seconds 1 }
+            }
+            if (-not $ok) { throw "the packaged server did not answer" }
+            if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:51899/).Content -notmatch '<div id="root">') { throw "the page is missing" }
+            $cat = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:51899/api/builder/catalog).Content | ConvertFrom-Json
+            if ($cat.modules.Count -lt 500) { throw "the knowledge base is missing" }
+          } finally { Stop-Process -Id $p.Id -Force }
+
+      - name: Installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /DAppVersion=${{ steps.version.outputs.version }} installer\OpenEliteDangerous.iss
+          if ($LASTEXITCODE) { throw "ISCC failed" }
+
+      - name: Portable zip and checksums
+        shell: pwsh
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          Compress-Archive -Path dist\OpenEliteDangerous -DestinationPath "dist\OpenEliteDangerous-$v-windows-portable.zip"
+          Get-ChildItem dist\*.exe, dist\*.zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content -Encoding ascii dist\SHA256SUMS.txt
+          Get-Content dist\SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenEliteDangerous-${{ steps.version.outputs.version }}-windows
+          path: |
+            dist/*.exe
+            dist/*.zip
+            dist/SHA256SUMS.txt
+
+      - name: Draft release
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = "${{ steps.version.outputs.version }}"
+          gh release create $env:GITHUB_REF_NAME --draft --title "OpenEliteDangerous $v" --generate-notes `
+            "dist\OpenEliteDangerous-$v-setup.exe" "dist\OpenEliteDangerous-$v-windows-portable.zip" dist\SHA256SUMS.txt

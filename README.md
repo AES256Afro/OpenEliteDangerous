@@ -4,14 +4,39 @@ A desktop companion for Elite Dangerous (4.5, Odyssey). It reads the game's Play
 
 What it does today:
 
-- **Tonight**: eight activity cards written from your fleet and progress, plus a "worth doing" list of account chores (unclaimed vouchers, a promotion waiting, an engineer's invitation, a ship with no docking computer) with a next step for each.
-- **Engineers**: every ship and on-foot engineer, where they are, how they are found, whether you meet the invite requirement, what the unlock needs against what you carry, your access grade, and the best grade you can apply per module right now.
-- **Materials**: all three stores against their caps, and where each material comes from (sites with coordinates, HGE faction rules, trader rates).
-- **This system**: the story of the system you are in or any system you look up: who rules, who is at war with whom and over what, what each state means, and what you can do about it with the payoff for each option. Galnet items that mention the system float to the top.
-- **Alerts**: interdictions, heat, shields, hull, fuel, wanted status, crimes, pirates, dangerous stars on the next jump, expiring missions, full material stores, valuable scan results. As toasts and, if you turn it on, spoken aloud by the Windows voice.
-- **Ships, Commander, Missions, Data and sync, Settings** with three switchable looks.
+- **Tonight**: activity cards written from your fleet and progress, plus a "worth doing" list of account chores (unclaimed vouchers, a promotion waiting, an engineer's invitation, a ship with no docking computer) with a next step for each.
+- **Activities**: 16 guides (bounty hunting, combat zones, AX, mining, exploration, exobiology, trading, smuggling, passengers and more) with the ship of yours that suits it best, what its build is missing, the hull to step up to and where it is sold, targets near you.
+- **Loadouts**: a builder that starts from one of your ships (engineering kept), a stock hull or a saved build and shows jump range, power, shield, speed, price and rebuy as you change modules, calibrated to the journal's own figures; import from Coriolis, EDSY and Inara with a slot-by-slot compare; suggested fits at budget, mid, meta and comfort tiers.
+- **Engineering, Engineers, Materials**: finish a ship's engineering with a shopping list and where each material comes from; every engineer with unlock state and requirements; material stores against their caps with sources and trader rates.
+- **This system** and the **Map**: the story of any system (who rules, conflicts, what you can do about it, Galnet mentions) and a 3D galaxy map with your route, visited systems, engineers and material sites.
+- **Find a station**: nearest material trader, technology broker, Interstellar Factors, Universal Cartographics, Vista Genomics and more; where to sell cargo or buy a commodity; who sells a module or a ship. From Spansh, with pad, range and price-age filters.
+- **Alerts and Tips**: interdictions, heat, shields, fuel, wanted status, crimes, dangerous stars, expiring missions, full material stores, as toasts and optionally spoken; 35 tips, 24 of them watched live.
+- **Sync**: EDDN sharing (on by default, nothing personal in it), EDSM flight log, Inara profile, Frontier Companion API sign-in. Each is a switch with a link to where its key is made.
 
-Planned next, in order: activity guides with loadouts at four tiers (budget, mid, meta, comfort), the 3D galaxy map, engineering wishlists, EDDN / Inara / EDSM / Frontier cAPI sync, a loadout builder with Coriolis, EDSY and Inara import, an installer. The full plan is in [docs/PLAN.md](docs/PLAN.md); how it is built in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the rules it follows in [docs/LEGAL.md](docs/LEGAL.md).
+Planned next: routes drawn inside the app, a high-grade emissions finder, exobiology values, exploration earnings, BGS and Powerplay cards, trade routes and mining hotspots, a Mac build. The full plan is in [docs/PLAN.md](docs/PLAN.md); how it is built in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the rules it follows in [docs/LEGAL.md](docs/LEGAL.md).
+
+## Install (Windows 10 or 11)
+
+1. Open the [Releases page](https://github.com/AES256Afro/OpenEliteDangerous/releases) and download `OpenEliteDangerous-<version>-setup.exe` from the newest release. (No release is published yet: until the first one is, use "Run it from source" below.)
+2. Run it. The installer is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. To check the file first, compare its hash with `SHA256SUMS.txt` from the same release:
+
+   ```powershell
+   Get-FileHash "$env:USERPROFILE\Downloads\OpenEliteDangerous-0.1.0-setup.exe" -Algorithm SHA256
+   ```
+
+3. It installs for your user only, with no administrator prompt, into `%LOCALAPPDATA%\Programs\OpenEliteDangerous`, and adds a Start menu entry. Start the game once so the journal folder exists, then open OpenEliteDangerous.
+
+The window uses Microsoft Edge WebView2, which Windows 11 includes. If it is missing (some Windows 10 PCs), the app opens in your browser instead; install the free [WebView2 Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/) to get the window.
+
+Prefer no installer? `OpenEliteDangerous-<version>-windows-portable.zip` from the same release runs from any folder: unzip it and start `OpenEliteDangerous.exe`.
+
+Your settings, keys and saved builds live in `%LOCALAPPDATA%\OpenEliteDangerous`. Uninstalling (Settings, Apps) leaves that folder alone; delete it by hand to remove everything.
+
+If something does not start, run the check from the install folder and include its output in an [issue](https://github.com/AES256Afro/OpenEliteDangerous/issues), together with `%LOCALAPPDATA%\OpenEliteDangerous\logs\app.log`:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\OpenEliteDangerous\openelite.exe" doctor
+```
 
 ## Run it from source
 
@@ -25,7 +50,9 @@ uv sync
 uv run openelite
 ```
 
-`uv run openelite serve` runs the local API only (open http://127.0.0.1:51834 in a browser); `uv run openelite summary` prints your commander to the terminal.
+`uv run openelite serve` runs the local API only (open http://127.0.0.1:51834 in a browser); `uv run openelite summary` prints your commander to the terminal; `uv run openelite doctor` checks the setup.
+
+To build the installer yourself: `uv sync --all-groups`, then `uv run pyinstaller packaging/OpenEliteDangerous.spec --noconfirm` (output in `dist\OpenEliteDangerous`), then, with [Inno Setup 6](https://jrsoftware.org/isdl.php) installed (`winget install JRSoftware.InnoSetup`), `iscc /DAppVersion=0.1.0 installer\OpenEliteDangerous.iss`. Pushing a tag `v<version>` does the same on GitHub Actions and attaches the files to a draft release.
 
 ## What it reads, what it sends
 

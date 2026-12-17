@@ -120,6 +120,99 @@ def where():
     console.print("Candidates: " + ", ".join(str(p) for p in candidate_dirs()))
 
 
+@cli.command()
+def doctor():
+    """Check the install: data folder, journal, knowledge base, page files, the window runtime."""
+    import socket
+
+    from openelite.app.server import static_dir
+    from openelite.config import Store
+    from openelite.journal.paths import find_journal_dir
+    from openelite.kb.loader import kb_dir, load
+
+    checks: list[tuple[str, bool, str]] = []
+
+    def check(name: str, fn) -> None:
+        try:
+            ok, detail = fn()
+        except Exception as e:  # each check reports its own failure
+            ok, detail = False, f"{type(e).__name__}: {e}"
+        checks.append((name, ok, detail))
+
+    def data_folder():
+        store = Store()
+        probe = store.home / ".write-test"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True, str(store.home)
+
+    def journal():
+        store = Store()
+        d = find_journal_dir(store.settings.journal_dir or None)
+        if not d:
+            return False, "not found. Start the game once, or set the folder in Settings (usually Saved Games\\Frontier Developments\\Elite Dangerous)"
+        n = len(list(d.glob("Journal.*.log")))
+        return n > 0, f"{d} ({n} journal files)"
+
+    def knowledge():
+        ships = load("ships").get("ships", [])
+        return len(ships) > 40, f"{kb_dir()} ({len(ships)} ships)"
+
+    def page():
+        sd = static_dir()
+        ok = bool(sd and (sd / "index.html").exists())
+        return ok, str(sd) if ok else "the built page is missing (web/dist); from a checkout run npm run build in web/"
+
+    def webview2():
+        if sys.platform != "win32":
+            return True, "not needed on this system"
+        import winreg
+
+        key = r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+        for hive, path in ((winreg.HKEY_LOCAL_MACHINE, key), (winreg.HKEY_CURRENT_USER, key.replace("WOW6432Node\\", ""))):
+            try:
+                with winreg.OpenKey(hive, path) as k:
+                    version = winreg.QueryValueEx(k, "pv")[0]
+                    if version and version != "0.0.0.0":
+                        return True, f"WebView2 runtime {version}"
+            except OSError:
+                continue
+        return False, "WebView2 runtime not found. Install the Evergreen runtime: https://developer.microsoft.com/microsoft-edge/webview2/ (the app falls back to your browser until then)"
+
+    def window_backend():
+        if sys.platform == "win32":
+            import webview.platforms.winforms  # noqa: F401  loads pythonnet and the WebView2 assemblies, opens nothing
+
+            return True, "pywebview with Edge WebView2"
+        import webview  # noqa: F401
+
+        return True, "pywebview"
+
+    def port():
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind(("127.0.0.1", 51834))
+                return True, "51834 is free"
+            except OSError:
+                return True, "51834 is in use (another copy is running, or the app will pick a free port)"
+
+    check("Data folder", data_folder)
+    check("Journal folder", journal)
+    check("Knowledge base", knowledge)
+    check("Page files", page)
+    check("Window runtime", webview2)
+    check("Window library", window_backend)
+    check("Local port", port)
+
+    table = Table(show_header=False, box=None)
+    for name, ok, detail in checks:
+        table.add_row(name, "[green]ok[/green]" if ok else "[red]problem[/red]", detail)
+    console.print(f"OpenEliteDangerous {__version__}{' (installed build)' if getattr(sys, 'frozen', False) else ''}")
+    console.print(table)
+    if not all(ok for _, ok, _ in checks):
+        raise typer.Exit(1)
+
+
 def main() -> None:
     try:
         cli()
