@@ -19,13 +19,6 @@ const PLANNED: Record<string, { title: string; lines: string[] }> = {
       'Search any system by name; distance and jumps from where you are.',
     ],
   },
-  activities: {
-    title: 'Activities',
-    lines: [
-      'One guide per activity: mining, exobiology, exploration, bounty hunting, AX, trading, smuggling, passengers, on foot, Powerplay, colonisation.',
-      'Each with what you need, what you own that fits, the ship tiers (budget, mid, meta, comfort) and the first three steps from where you are.',
-    ],
-  },
   loadouts: {
     title: 'Loadouts',
     lines: [

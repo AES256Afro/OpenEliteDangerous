@@ -1,0 +1,951 @@
+# What a player can do tonight, one entry per activity, written for game 4.5.0.2 (December 2026).
+# The advisor (src/openelite/advisor/activities.py) joins each entry with the commander's own
+# ships, ranks, suits and location. Ship `symbol`s are journal ship types from kb/ships.yaml.
+# `roles` are the ship roles in kb/ships.yaml that fit the activity; `engineering_role` is the
+# role column in kb/blueprint_picks.yaml. `modules` are checks against the fitted loadout
+# (journal item symbols, lower case; `any` means one of them is enough). `comfort` lists the
+# comfort kit items (see `comfort_kit`) that make the activity low stress. `near` names the
+# detectors the advisor runs against the current (or chosen) system. Credit figures are
+# community reports and carry `verified: false` unless a price page was read on 2026-12-17.
+# Source for every entry: docs/research/activities-metas-loadouts.md (pages read 2026-12-17).
+
+tiers:
+  budget: The cheapest hull that does the job, mostly stock or D-rated modules. For trying the activity.
+  mid: The hull most players settle on. A-rated where it matters, some engineering.
+  meta: What the community rates best at the activity in December 2026, cost no object.
+  comfort: The meta or mid hull with the comfort kit fitted. Same job, less stress.
+
+comfort_kit:
+  - {key: sca, name: Supercruise Assist, any: [int_supercruiseassist], slot: class 1 optional, cost: 9121, what: Flies you to the targeted body, station or signal and drops you out at the right distance. Holds orbit for mapping.}
+  - {key: adc, name: Advanced Docking Computer, any: [int_dockingcomputer_advanced, int_dockingcomputer_standard], slot: class 1 optional, cost: 13509, what: Docks and launches for you once docking is granted. Stops the pad bumps that cancel passenger missions.}
+  - {key: scoop, name: Fuel scoop, any: [int_fuelscoop], slot: optional, cost: 1797726, what: Refuels from O, B, A, F, G, K and M stars. A 6C refills a Mandalay tank in under a minute.}
+  - {key: shield, name: Shield generator, any: [int_shieldgenerator], slot: optional, cost: 567106, what: The largest class the hull's mass sits inside, A-rated if money allows, else C.}
+  - {key: afmu, name: Auto Field-Maintenance Unit, any: [int_repairer], slot: optional, cost: 1458000, what: Repairs modules from stored material. Keep it powered down until needed.}
+  - {key: heatsink, name: Heat sink launcher, any: [hpt_heatsinklauncher], slot: utility, cost: 3500, what: Dumps heat. The safety valve at stars, under SCO and while smuggling.}
+  - {key: sco, name: SCO frame shift drive, any: [int_hyperdrive_overcharge], slot: core, cost: 6124743, what: Supercruise Overcharge for the long in-system legs. Stable and cheap on SCO-optimised hulls, hot and thirsty on older ones.}
+
+activities:
+  - key: combat
+    title: Bounty hunting
+    short: Wanted ships at resource extraction sites and compromised nav beacons
+    group: combat
+    tag: bounties
+    what: >
+      Destroy wanted NPC ships at Resource Extraction Sites (RES, persistent sites in planetary rings) or at
+      Compromised Nav Beacons, then redeem the vouchers. Since 4.5.0.0 every voucher on a destroyed ship pays out
+      whether or not you scanned it, and you redeem at any Administrative Contact in any system with no local bonus.
+    relaxed: Low, normal or High RES in a high security system. The police do most of the killing and assists pay full vouchers.
+    progress: Hazardous RES and Compromised Nav Beacons for combat rank and bigger bounties, stacked with massacre missions.
+    needs: {odyssey: false}
+    roles: [fight]
+    engineering_role: combat
+    modules:
+      - {name: Weapons on the hardpoints, any: [hpt_multicannon, hpt_pulselaser, hpt_beamlaser, hpt_pulselaserburst, hpt_railgun, hpt_plasmaaccelerator, hpt_slugshot, hpt_cannon, hpt_basicmissilerack, hpt_dumbfiremissilerack], why: Pulse or beam lasers for shields plus multi-cannons for hull is the starter combination.}
+      - {name: Shield generator, any: [int_shieldgenerator], why: A HazRES wing of Anacondas chews through hull in seconds.}
+      - {name: Shield boosters, any: [hpt_shieldbooster], why: Heavy Duty boosters from Didi Vatermann are the cheapest survivability.}
+      - {name: Hull reinforcement, any: [int_hullreinforcement, int_guardianhullreinforcement], why: Buys time to high-wake when the shield drops.}
+    weapons:
+      - {name: Multi-cannons, damage: kinetic, for: Hull. Overcharged (Tod McQuinn) with Autoloader or Corrosive Shell.}
+      - {name: Pulse or beam lasers, damage: thermal, for: Shields. Efficient (Broo Tarquin) with Thermal Vent on beams.}
+      - {name: Plasma accelerators, damage: absolute, for: Everything, hard to aim. Late pick.}
+    comfort: [sca, adc, sco, shield, heatsink]
+    ships:
+      - {tier: budget, symbol: vulture, note: Cheap and agile with two large guns. Dirty drives and overcharged guns., build: [15000000, 25000000]}
+      - {tier: budget, symbol: typex, note: The step up to a medium. AXI calls it the best platform for learning combat., build: [40000000, 60000000]}
+      - {tier: mid, symbol: krait_mkii, note: Three large hardpoints, a fighter hangar, room for a scoop., build: [90000000, 130000000]}
+      - {tier: mid, symbol: ferdelance, note: Huge hardpoint plus six utility mounts. Pure fighter., build: [110000000, 150000000]}
+      - {tier: meta, symbol: python_nx, note: Two medium and four large hardpoints, six utility mounts, SCO-optimised so travel is painless., build: [150000000, 220000000]}
+      - {tier: meta, symbol: corsair, note: Three medium and three large hardpoints, SCO-optimised, 318 t of cargo for a double life as a hauler., build: [150000000, 220000000]}
+      - {tier: meta, symbol: federation_corvette, note: Two huge hardpoints and two class 5 military slots. Needs Federal Navy rank Rear Admiral., build: [400000000, 700000000]}
+      - {tier: comfort, symbol: python_nx, note: Supercruise Assist, Advanced Docking Computer, SCO drive, A-rated shield, a 4A scoop in a spare slot., build: [150000000, 220000000]}
+    engineering:
+      - Multi-cannons Overcharged (Tod McQuinn), beam lasers Efficient (Broo Tarquin), distributor Charge Enhanced (The Dweller).
+      - Power plant Overcharged (Hera Tani) or Low Emissions (Marco Qwent), thrusters Dirty Drive (Palin) or Clean Drive (Sedesi).
+      - Shield generator Reinforced or Thermal Resistant (Lei Cheung), boosters Heavy Duty (Didi Vatermann), hull Heavy Duty (Selene Jean).
+      - Unlock order that pays off fastest - Farseer, Tod McQuinn (kill 15 wanted ships, hand in 100,000 Cr of Alliance bounty vouchers), The Dweller (sell at five black markets), Lei Cheung, Selene Jean.
+    bring: [Multi-cannon ammo synthesis materials, A heat sink launcher if you use SCO, Shield cell banks or an AFMU for long sessions, The rebuy in the bank. No limpets. The Kill Warrant Scanner is gone.]
+    steps:
+      - Pick a ringed body in a high security system. The system map shows the reserve level (Common, Major, Pristine). RES appear in the nav panel within about 1,000 ls of the ring.
+      - Drop in, target a ship, wait for WANTED on the HUD before firing. Let the police soften the target and finish it.
+      - Relog if the instance only holds Sidewinders, Eagles and Cobras. Cash the vouchers at any Administrative Contact.
+    tips:
+      - Scan first, every time. A clean kill at a HazRES is a murder bounty.
+      - Pick a RES within a few light seconds of a station to rearm and cash in fast.
+      - Carry no cargo and most pirates ignore you while you recharge.
+      - Use long range sensors to find the big bounties drifting away from the waypoint.
+      - Pledged to a Power, bounty vouchers in systems your Power can acquire or reinforce earn merits (about 1 per 15,620 Cr) without handing them in. Arissa Lavigny-Duval and Jerome Archer pay +100 percent bounties in their territory, Patreus +80, Grom +60.
+    dangers:
+      - Wings of three Anacondas at a HazRES. High-wake out, never low wake.
+      - Asteroids kill in planet shadow.
+      - Shooting police or a clean ship is a Tier 1 fine, pay it when scanned.
+      - Nobody helps at a Compromised Nav Beacon.
+      - Submit to interdictions on the way home. Vouchers die with the ship.
+    income: {text: 10 to 40 million Cr per hour solo, verified: false}
+    near: [conflicts, security, states, rings, nav_beacon, bounties, services, missions, powerplay]
+    tables:
+      - title: Resource extraction site types
+        columns: [Type, Spawns, Police, Notes]
+        rows:
+          - [RES Low, low, yes, Harmless to Competent pilots. Best for a first evening.]
+          - [RES, medium, yes, ""]
+          - [RES High, high, fewer, The best wanted-ship spawn is a High RES in a high security system.]
+          - [RES Hazardous, very high, none, Not lawless. A clean kill is still a murder bounty. Wings of large ships. Pilots Expert and above.]
+    tools:
+      - {name: Spansh bodies search (rings and reserves), url: "https://spansh.co.uk/bodies", what: Find ringed bodies with Major or Pristine reserves near a system.}
+      - {name: Inara nearest systems, url: "https://inara.cz/elite/nearest-systems/", what: Systems by state and security near you.}
+      - {name: newp.io PvE guide, url: "https://newp.io/pve", what: Current combat build and RES advice.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Resource_Extraction_Site", "https://elite-dangerous.fandom.com/wiki/Nav_Beacon", "https://newp.io/engineeringguide", "https://www.elitedangerous.com/news/updates/4-5-0-0"]
+
+  - key: conflict
+    title: Conflict zones
+    short: Pick a side in a war, ship or on foot
+    group: combat
+    tag: bonds
+    what: >
+      Temporary signal sources in systems where two minor factions are at War or Civil War. Pick a side in the comms
+      panel and earn Combat Bond vouchers per kill and assist. On foot, Frontline Solutions drops you into a 12 against
+      12 settlement battle with free respawns.
+    relaxed: Low intensity, flying with the friendly NPC ball. On foot through Frontline Solutions, nothing is lost on death.
+    progress: High intensity for Spec Ops wings, Captains and capital ships, with a wartime massacre mission against the enemy faction. Ground High CZs pay 10 to 15 million a zone with G3 or better gear.
+    needs: {odyssey: false}
+    roles: [fight]
+    engineering_role: combat
+    modules:
+      - {name: Weapons on the hardpoints, any: [hpt_multicannon, hpt_pulselaser, hpt_beamlaser, hpt_pulselaserburst, hpt_railgun, hpt_plasmaaccelerator, hpt_slugshot, hpt_cannon], why: Six enemies at once need sustained damage, not alpha strikes.}
+      - {name: Shield generator, any: [int_shieldgenerator], why: Spec Ops focus you the moment you are the nearest target.}
+      - {name: Shield cell banks or AFMU, any: [int_shieldcellbank, int_repairer], why: Long sessions without docking.}
+    weapons:
+      - {name: Multi-cannons, damage: kinetic, for: Hull on the big targets, Overcharged.}
+      - {name: Beam lasers, damage: thermal, for: Shields, Efficient with Thermal Vent to stay cool in the furball.}
+    suits:
+      - {symbol: tacticalsuit, name: Dominator suit, why: Two primary weapons and more grenades. 150,000 Cr, G3 (2,250,000 Cr plus materials) for High intensity.}
+    comfort: [sca, adc, sco, shield]
+    ships:
+      - {tier: budget, symbol: vulture, note: Two large guns, agile. Stay with the friendly ball., build: [15000000, 25000000]}
+      - {tier: mid, symbol: krait_mkii, note: Three large hardpoints plus a fighter to draw fire., build: [90000000, 130000000]}
+      - {tier: meta, symbol: corsair, note: SCO-optimised medium. CZs sit within 1,000 ls of the contested station., build: [150000000, 220000000]}
+      - {tier: meta, symbol: federation_corvette, note: Two huge hardpoints. Rear Admiral., build: [400000000, 700000000]}
+      - {tier: comfort, symbol: corsair, note: Supercruise Assist and docking computer for the repair and rearm loops., build: [150000000, 220000000]}
+    engineering:
+      - As for bounty hunting. Thermal Vent beams matter more here because you never stop firing.
+    bring: [Ammo synthesis, Shield cell banks or an AFMU, Heat sinks. No limpets. On foot energy cells, medkits, shield projectors and grenades.]
+    steps:
+      - Find a system where a faction is in War or Civil War (the system story on this page lists them). The station under dispute marks the zone.
+      - Drop into a Low zone first. Pick your side in the comms panel before firing, or the kills count for nothing.
+      - Target Corvettes, Cutters, Anacondas and Pythons first, or select highest threat so the allies gang up with you. Leave and re-enter to reset a dead zone.
+    tips:
+      - Stack a wartime massacre mission against the enemy faction. Spec Ops kills do not count for it.
+      - Let allies charge fresh spawns. Stay with the friendly ball.
+      - On foot, sign up at the Frontline Solutions desk, the only place that shows intensity. Capture points only with the team near. Kill Strikers before they close indoors.
+      - Ground High CZ pays about 30,000 per Scout, 40,000 per Striker, 50,000 per Commando, 80,000 per Enforcer plus 3,000 per control point.
+    dangers:
+      - Six or more enemies focusing you. Engineered Captains and Spec Ops. Capital ships in High.
+      - Crimes against the chosen enemy are not crimes, everything else is.
+      - A parked ship at a ground CZ dies to the base turrets.
+    income: {text: Ship CZ low tens of millions per hour at best. Ground High CZ 10 to 30 million per hour with G3 or better gear., verified: false}
+    near: [conflicts, bonds, services, missions]
+    tables:
+      - title: Combat bond per hull destroyed
+        columns: [Hull, Bond]
+        rows:
+          - [Eagle, "40,000"]
+          - [Cobra Mk III or Imperial Courier, "80,000"]
+          - [Viper Mk III or IV, "100,000"]
+          - [Asp Explorer, "140,000"]
+          - [Vulture, "180,000"]
+          - [Clipper or Federal Dropship or Assault Ship, "220,000"]
+          - [Python, "260,000"]
+          - [Anaconda, "360,000"]
+          - [Federal Corvette, "400,000"]
+          - [Imperial Cutter, "505,000"]
+          - [Capital ship, "750,000"]
+      - title: On-foot weapons
+        columns: [Weapon, Slot, Damage, Cost, Role]
+        rows:
+          - [Manticore Executioner, primary, plasma, "175,000", Marksman. Two shots at low tier.]
+          - [TK Aphelion, primary, thermal, "100,000", Shield stripper at range]
+          - [Karma AR-50, primary, kinetic, "100,000", Hull finisher]
+          - [Manticore Intimidator, primary, plasma, "100,000", Close quarters shotgun]
+          - [Karma L-6, primary, explosive, "175,000", Rockets. Best handheld anti-ship option.]
+          - [Manticore Tormentor, secondary, plasma, "50,000", Strong sidearm]
+          - [TK Zenith, secondary, thermal, "75,000", Shield sidearm]
+          - [Karma P-15, secondary, kinetic, "75,000", Hull sidearm]
+    tools:
+      - {name: Inara nearest systems by state, url: "https://inara.cz/elite/nearest-systems/", what: Systems in War or Civil War near you.}
+      - {name: Elite BGS, url: "https://elitebgs.app/", what: Faction states and conflicts, when it has data.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Conflict_Zone_(Signal_Source)", "https://elite-dangerous.fandom.com/wiki/Conflict_Zone_(On_Foot)", "https://elite-dangerous.fandom.com/wiki/Bonds", "https://elite-dangerous.fandom.com/wiki/Handheld_Weapon"]
+
+  - key: ax
+    title: Anti-Xeno
+    short: Thargoid Scouts and Interceptors in the Pleiades, Coalsack and Witch Head nebulae
+    group: combat
+    tag: hardest PvE
+    what: >
+      Fight Thargoid Scouts and Interceptors with AX or Guardian weapons at Non-Human Signal Sources and the remaining
+      AX Conflict Zones in the California Nebula. The war ended on 18 December 3310 with the fall of Cocijo; what is
+      left is an ambient enemy in four nebulae.
+    relaxed: Scout hunting in a shielded ship with Enhanced AX multi-cannons at threat 3 and 4 signal sources.
+    progress: Solo Cyclops to Hydra in a shieldless Guardian Gauss build. Expect to die while learning.
+    needs: {odyssey: false}
+    roles: [ax]
+    engineering_role: ax
+    modules:
+      - {name: Guardian Gauss cannons, any: [hpt_guardian_gausscannon], why: The weapon Interceptor hearts are killed with. Four on a Chieftain.}
+      - {name: AX or Guardian weapons of any kind, any: [hpt_atmulticannon, hpt_guardian_gausscannon, hpt_guardian_shardcannon, hpt_guardian_plasmalauncher, hpt_atdumbfiremissile, hpt_flakmortar], why: Human weapons do about a quarter damage to Thargoid hulls.}
+      - {name: Remote release flak, any: [hpt_flakmortar], why: Kills the swarm. Without it stay at Scouts.}
+      - {name: Heat sink launchers, any: [hpt_heatsinklauncher], why: Cold orbiting under 20 percent heat makes the Interceptor miss.}
+      - {name: AFMU or repair limpets, any: [int_repairer, int_dronecontrol_repair], why: Rearm and repair between hearts.}
+      - {name: Xeno scanner, any: [hpt_xenoscanner, hpt_xenoscannermk2], why: Shows the hearts.}
+      - {name: Shutdown field neutraliser, any: [hpt_antiunknownshutdown], why: Required at AX conflict zones.}
+    weapons:
+      - {name: Guardian Gauss cannon, damage: thermal (Guardian), for: Interceptor hearts. Exert with three direct hits, destroy, boost 3 km.}
+      - {name: Enhanced AX multi-cannon, damage: kinetic (AX), for: Scouts and the comfort build. Gimballed, cannot kill swarms.}
+      - {name: Remote release flak, damage: explosive, for: The swarm at 4 to 6 km on the audio cue.}
+    comfort: [sca, adc, sco, shield, heatsink]
+    ships:
+      - {tier: meta, symbol: typex, note: The AXI starter and meta. Shieldless, four Gauss, flak, thermal vent beam, four heat sinks, three 4D hull reinforcements. About 118.6 million fitted (EDSY, read 2026-12-17)., build: [110000000, 125000000]}
+      - {tier: mid, symbol: krait_mkii, note: Alternative starter, three Gauss plus flak. An excellent boost-orbiter., build: [120000000, 160000000]}
+      - {tier: meta, symbol: corsair, note: AXI recommended medium. Gauss default or Modified Shards. Hybrid easy mode with two Modified Plasma Chargers and three Enhanced AX multi-cannons., build: [170000000, 230000000]}
+      - {tier: mid, symbol: typex_3, note: Sniper. Gauss or Modified Shards on the converging bottom mediums., build: [120000000, 150000000]}
+      - {tier: comfort, symbol: corsair, note: Shielded, as many Enhanced AX multi-cannons as possible, Caustic Sink Launchers, Supercruise Assist, docking computer, scoop. Threat 3 and 4 only., build: [170000000, 230000000]}
+    engineering:
+      - AXI: engineering is not optional. Thermal vent beam, Heavy Duty hull reinforcements, Armoured power plant with Thermal Spread, Dirty Drives, Lightweight utilities.
+      - Guardian weapons are not engineered. Unlock them once at a Guardian Technology Broker, then buy per module.
+    bring: [Gauss and flak and heat sink synthesis materials, Repair limpets and AFMU, Decontamination limpets or a Caustic Sink Launcher, Xeno Scanner, Shutdown Field Neutraliser for AX conflict zones, The rebuy]
+    steps:
+      - Unlock the Guardian Gauss Cannon at a Guardian site (Synuefe EU-Q c21-10 A 3 for weapon blueprints) and buy it from a Guardian Technology Broker (Jameson Memorial, Ohm City in LHS 20, Bohr Gateway in Mehuenomici).
+      - Fly to the Pleiades (about 175 ly around Merope). Drop into a threat 3 or 4 Non-Human Signal Source for Scouts. Kill Berserkers, Regenerators, Inciters, then Marauders.
+      - For a first Cyclops (threat 5 to 6) let it scan you, reverse slowly to 1.5 km, heat sink, fire Gauss on the 1.6 s reload until a heart glows. After it breaks, pips 2-4-0 and boost 3 km away.
+    tips:
+      - Stay under 20 percent heat and beyond 1 km so its shots miss.
+      - Use the HUD timer. A Cyclops shield drops at 1:45 and enrage comes about 7 minutes later. Enrage means you have probably lost.
+      - Mass lock factor 40. High wake out, never low wake.
+      - Hyperdictions in those nebulae are about 20 percent if you ever carried a Thargoid Sensor. Stay still, jettison Thargoid cargo, they leave.
+    dangers:
+      - Lightning after the first heart, caustic missiles later, a shutdown field after the second to last heart.
+      - Kamikaze swarms, banked second swarms, the caustic death cloud about 4.5 km wide for 2 minutes.
+      - The Interceptor is the hardest fight in the game. Rebuy twice over in the bank.
+    income: {text: 20 to 100 million Cr per hour, skill gated. Cyclops 8 million, Basilisk 24, Medusa 40, Hydra 60 per bond., verified: false}
+    near: [thargoid_region, services, bonds]
+    tables:
+      - title: Interceptors
+        columns: [Variant, Hearts, Swarm, Signal threat, Bond, Enrage]
+        rows:
+          - [Cyclops, "4", "32", 5 to 6, "8,000,000", 6 min]
+          - [Basilisk, "5", "64", 6 to 7, "24,000,000", 7 min]
+          - [Medusa, "6", "96", 7 to 8, "40,000,000", 7 min]
+          - [Hydra, "8", "128", 8 to 9, "60,000,000", 8 min]
+      - title: Guardian unlocks at a Guardian Technology Broker (once, then buy per module)
+        columns: [Module, Materials]
+        rows:
+          - [Guardian Gauss Cannon 1 fixed, "1 Weapon Blueprint Fragment, 12 Power Conduit, 12 Wreckage Components, 15 Sentinel Weapon Parts"]
+          - [Guardian Gauss Cannon 2 fixed, "1 Weapon Blueprint Fragment, 18 Power Cell, 20 Technology Component, 15 Manganese, 6 Magnetic Emitter Coil"]
+          - [Guardian Shard Cannon 2 fixed, "1 Weapon Blueprint Fragment, 20 Wreckage Components, 18 Technology Component, 14 Carbon, 12 Power Transfer Bus"]
+          - [Guardian FSD Booster, "1 Module Blueprint Fragment, 21 Power Cell, 21 Technology Component, 24 Focus Crystals, 8 HN Shock Mount"]
+          - [Guardian Hull Reinforcement, "1 Module Blueprint Fragment, 21 Wreckage Components, 16 Pattern Beta Obelisk Data, 16 Pattern Gamma Obelisk Data, 12 Reinforced Mounting Plate"]
+          - [Guardian Module Reinforcement, "1 Module Blueprint Fragment, 18 Wreckage Components, 15 Pattern Epsilon Obelisk Data, 20 Power Conduit, 9 Reinforced Mounting Plate"]
+    tools:
+      - {name: Anti-Xeno Initiative builds, url: "https://wiki.antixenoinitiative.com/en/builds", what: The reference builds, updated about November 2026.}
+      - {name: AXI basic combat guide, url: "https://wiki.antixenoinitiative.com/en/basic-combat-guide", what: The heart cycle step by step.}
+      - {name: AXI finding Thargoids, url: "https://wiki.antixenoinitiative.com/en/finding-thargoids", what: Where the signal sources are now.}
+      - {name: Canonn maps, url: "https://map.canonn.tech/", what: Guardian and Thargoid sites.}
+      - {name: newp.io Guardian guide, url: "https://newp.io/guardian_guide", what: Site by site unlock walkthrough.}
+    sources: ["https://wiki.antixenoinitiative.com/en/builds", "https://wiki.antixenoinitiative.com/en/interceptors", "https://newp.io/axcombat", "https://elite-dangerous.fandom.com/wiki/Technology_Broker", "https://edfieldmanual.com/wiki/Thargoid_War_History"]
+
+  - key: mining
+    title: Mining
+    short: Laser platinum in metallic hotspots, cores in icy rings, the Type-11 Prospector
+    group: credits
+    tag: credits
+    what: >
+      Fly into a ring hotspot, prospect asteroids, cut fragments with mining lasers, let collector limpets scoop them,
+      refine to cargo and sell at a high-demand station. Laser platinum is the steadiest income loop in the game in
+      2026. Core mining (seismic charges on a motherlode) and subsurface missiles are side games on the same trip.
+    relaxed: No timers and no combat once the shield is up. Supercruise Assist plus a docking computer removes the two stressful legs of every trip.
+    progress: Funds a Type-9, Cutter or Panther in a few sessions. Laser platinum beats cores for credits per hour in every 2025 to 2026 page read.
+    needs: {odyssey: false}
+    roles: [mine]
+    engineering_role: miner
+    modules:
+      - {name: Mining lasers or a Mining Volley Repeater, any: [hpt_mininglaser, hpt_mining_volleyrepeater, hpt_mining_seismchrgwarhd, hpt_mining_subsurfdispmisle], why: Two medium lasers on a 4A distributor, three on a 6A, four on an 8A.}
+      - {name: Collector limpet controller, any: [int_dronecontrol_collection, int_multidronecontrol_mining], why: About 4 collectors per laser. Class 1 runs 1 limpet, class 3 runs 2, class 5 runs 3, class 7 runs 4.}
+      - {name: Prospector limpet controller, any: [int_dronecontrol_prospector, int_multidronecontrol_mining], why: The rating sets the fragment multiplier (A 3.5x, D 2.0x). Class does not matter.}
+      - {name: Refinery, any: [int_refinery], why: Only one per ship, so buy the biggest (2A 6 bins, 3A 8, 4A 10).}
+      - {name: Pulse wave analyser, any: [hpt_mrascanner], why: Shows the bright rocks worth a prospector. 24 km range on the A rating.}
+      - {name: Cargo racks, any: [int_cargorack], why: 200 to 300 t for a medium ship.}
+      - {name: Detailed surface scanner, any: [int_detailedsurfacescanner], why: Probe the ring to reveal hotspots and their mineral.}
+    comfort: [sca, adc, sco, shield]
+    ships:
+      - {tier: budget, symbol: cobramkiii, note: Two 2D mining lasers, one collector, one prospector, a 2A refinery, about 40 t., build: [1000000, 2000000]}
+      - {tier: budget, symbol: type6, note: About 114 t plus the class 6 slot added in October 2026., build: [3000000, 5000000]}
+      - {tier: mid, symbol: krait_mkii, note: Three medium lasers, two or three collector controllers, 4A refinery, PWA, about 230 t., build: [65000000, 80000000]}
+      - {tier: mid, symbol: python, note: The classic medium-pad miner, about 294 t., build: [80000000, 90000000]}
+      - {tier: meta, symbol: lakonminer, note: Four mining-only hardpoints, 12 internals, class 7 distributor, the Mining Volley Repeater (about 46 fragments a minute against 25 for a medium laser plus 10 t of deposit fragments per rock)., build: [95000000, 110000000]}
+      - {tier: meta, symbol: anaconda_nx, note: Two Mining Volley Repeaters, 750 t. ARX only until it reaches the shipyards., build: [450000000, 600000000]}
+      - {tier: comfort, symbol: lakonminer, note: Supercruise Assist, Advanced Docking Computer, class 5 or 6 shield, SCO drive., build: [95000000, 115000000]}
+    engineering:
+      - Power distributor Charge Enhanced with Super Conduits (The Dweller) is the one modification that helps.
+      - The pre-engineered Modified Mining Laser (long range, lower distributor draw) is sold by the Human Technology Broker at The House Ascendant in 21 Eridani for 20 Arsenic, 24 Rhenium, 28 Phosphorus and 16 Osmium.
+    bring: [Limpets at 101 Cr each - one prospector per asteroid plus 2 to 4 collectors per laser so 60 to 120 for a medium ship, 200 to 300 t of cargo space, A shield, No SRV, Heat sinks only if you SCO a lot]
+    steps:
+      - Find a metallic ring with Major or Pristine reserves and two overlapping platinum hotspots. Probe the ring with the DSS to see them.
+      - Drop in between the hotspots, fire the PWA, prospect only bright rocks, chip one fragment first to test the percentage.
+      - Mine every rock at 20 percent platinum or better until the hold is full. Sell no more than a quarter of a station's demand per visit at a 250,000 Cr or better market.
+    tips:
+      - Keep collectors untargeted while lasering (autonomous, 60 m/s). Target a canister only for a single pickup.
+      - Rocks refresh about 2 hours after you leave the instance. Cores refresh with the Thursday tick.
+      - A hazardous RES inside the ring adds about 5 percent more fragments but spawns pirates.
+      - With a carrier, park at the ring and sell in bulk later.
+      - Avoid the Type-9 for laser mining, its distributor cannot feed the lasers.
+      - Core rocks glow bright and opaque on the PWA; a dull translucent glow is surface deposits only. Match the charge to the fissure (tap for low, about 1 s for medium, 2 s for high), then retreat past 2 km before the 120 s timer.
+    dangers:
+      - Pirates hail, then interdict any ship with cargo and use Demand Cargo. Shields, submit, boost, high-wake.
+      - Overheating under SCO in an old hull. Short bursts, heat sink.
+      - Do not scoop unknown canisters near pirate wrecks, stolen cargo makes you a smuggler.
+    income: {text: Casual medium ship 40 to 80 million Cr per hour, optimised Python or Type-11 about 100 million, verified: false}
+    near: [rings, hotspots, security, services, carrier]
+    tables:
+      - title: Reserve level multiplier
+        columns: [Reserve, Yield]
+        rows:
+          - [Depleted, 25 percent]
+          - [Low, 50 percent]
+          - [Common, 70 percent]
+          - [Major, 85 percent]
+          - [Pristine, 100 percent]
+      - title: Chance a prospected rock holds the target mineral
+        columns: [Where, Chance]
+        rows:
+          - [Outside a hotspot, about 10 percent]
+          - [Single hotspot, about 26 percent]
+          - [Double hotspot overlap, about 52 percent]
+          - [Triple overlap, about 96 percent]
+    tools:
+      - {name: EDTools miner, url: "https://edtools.cc/miner", what: Hotspots by distance, price and demand. Presets for double platinum and platinum plus RES.}
+      - {name: Inara commodities, url: "https://inara.cz/elite/commodities/", what: Live sell prices near you (needs a sign-in).}
+      - {name: newp.io mining, url: "https://www.newp.io/mining", what: Current mining guide (October 2026).}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Miner", "https://elite-dangerous.fandom.com/wiki/Hotspot", "https://elite-dangerous.fandom.com/wiki/Type-11_Prospector", "https://elite-dangerous.fandom.com/wiki/Mining_Volley_Repeater", "https://www.newp.io/mining"]
+
+  - key: exploration
+    title: Exploration
+    short: Jump, honk, scan, map, sell. Relaxed sessions and the neutron highway.
+    group: explore
+    tag: low effort
+    what: >
+      Jump from system to system, honk the Discovery Scanner, resolve bodies with the FSS, map the valuable ones with
+      the DSS and sell the data at Universal Cartographics for credits and First Discovered and First Mapped tags. Range
+      comes from a light hull, an engineered A-rated FSD and a fuel scoop; the neutron highway multiplies single jumps.
+      A relaxed "music on, jump around" evening is the same loop with the stops you like.
+    relaxed: No NPC threat outside the bubble, no timers. Supercruise Assist to a planet, honk, FSS a few bodies, pick nebulae and blue stars as waypoints.
+    progress: Explorer Elite at 320 million Cr of sold data. The carrier activity for exobiology, which pays far more per hour.
+    needs: {odyssey: false}
+    roles: [explore]
+    engineering_role: explorer
+    modules:
+      - {name: Fuel scoop, any: [int_fuelscoop], why: Only O, B, A, F, G, K and M stars scoop. Rate depends on the module alone.}
+      - {name: Detailed surface scanner, any: [int_detailedsurfacescanner], why: Mapping multiplies the FSS value about four times.}
+      - {name: SRV bay, any: [int_buggybay], why: Materials for synthesis and AFMU refills on the way.}
+      - {name: AFMU, any: [int_repairer], why: Repairs the FSD after neutron boosts. Keep it powered down until needed.}
+      - {name: Heat sink launcher, any: [hpt_heatsinklauncher], why: The one utility that saves a sloppy star approach.}
+      - {name: Guardian FSD booster, any: [int_guardianfsdbooster], why: 4.0 to 10.5 ly flat, unlocked once at a Guardian Technology Broker.}
+    comfort: [sca, adc, scoop, shield, afmu, heatsink, sco]
+    ships:
+      - {tier: budget, symbol: diamondbackxl, note: 17 ly stock, about 70 engineered. Runs cool. 5A SCO FSD, 4A scoop, DSS, SRV bay, 1A AFMU., build: [12000000, 15000000]}
+      - {tier: budget, symbol: dolphin, note: Takes a class 5 scoop and a class 4 Guardian booster. Lands anywhere., build: [5000000, 10000000]}
+      - {tier: mid, symbol: asp, note: The view and the internals. About 65 ly engineered., build: [20000000, 50000000]}
+      - {tier: mid, symbol: krait_light, note: A class 6 scoop slot and better internals than the Asp., build: [60000000, 90000000]}
+      - {tier: meta, symbol: mandalay, note: 22 ly stock, about 95 ly fully engineered. SCO-optimised, medium pad, glass floor., build: [60000000, 70000000]}
+      - {tier: meta, symbol: explorer_nx, note: Large pad only. The Mk II SCO drive gives 544 to 556 ly single neutron jumps. 7A scoop, Nomad bay, 128 t tank., build: [350000000, 450000000]}
+      - {tier: comfort, symbol: mandalay, note: Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU., build: [60000000, 70000000]}
+    engineering:
+      - FSD Increased Range grade 5 with Mass Manager (Felicity Farseer) is the one modification that matters.
+      - Everything else Lightweight. Clean Drives with Stripped Down on the thrusters.
+    bring: [DSS, Fuel scoop, One AFMU, One heat sink launcher on a fire group, SRV bay with a Scarab, Shield generator for landings, Guardian FSD booster, Synthesis materials for FSD injection and AFMU refills]
+    steps:
+      - Set the galaxy map route filter to F, G and K stars. Scoopable, and the odds of Earth-likes and terraformables go up.
+      - Honk every system while scooping. Map only Earth-likes, water worlds, ammonia worlds, terraformables and Class II gas giants. Use no more probes than the efficiency target.
+      - Sell at least 20 ly from where you scanned. Power down sensors, cargo hatch, AFMU and heat sinks in supercruise to run cooler.
+    tips:
+      - Approach stars at a shallow angle and leave when heat passes about 70 percent. F and hotter classes punish sloppy approaches.
+      - On the neutron highway repair the FSD with the AFMU before it drops below roughly 80 percent.
+      - DSSA carriers (one per galactic region) and nebula asteroid bases take data. A carrier Universal Cartographics keeps 25 percent.
+      - Avoid the famous straight-line corridors if you want first-discovery tags.
+      - For a relaxed evening set all star types off in the galaxy map and the dark dots left are black holes. Scan every tourist beacon you pass; the text goes to the Codex.
+    dangers:
+      - Never drop out of supercruise inside a jet cone. White dwarf cones are shorter and the exclusion zone larger; skip them in a small or fragile ship.
+      - Running dry. Quit to the main menu to stop the oxygen timer, then call the Fuel Rats. They are free.
+      - Death loses all unsold data. Sell at carriers on the way, fly Solo near the bubble.
+      - High gravity landings. Shields up, slow vertical descent, gear down early.
+    income: {text: Pure cartography is a few million Cr per hour; one mapped Earth-like with all firsts about 3.25 million. Exobiology is the money., verified: false}
+    near: [route, unsold, services, stars]
+    tables:
+      - title: What a body pays (FSS only / with DSS / all firsts)
+        columns: [Body, FSS only, FSS plus DSS, All firsts]
+        rows:
+          - [Earth-like World, "270,290", "1,126,206", "3,249,900"]
+          - [Water World (terraformable), "268,616", "1,119,231", "3,229,773"]
+          - [Ammonia World, "143,463", "597,762", "1,724,965"]
+          - [High Metal Content (terraformable), "163,948", "683,116", "1,971,272"]
+          - [Rocky (terraformable), "129,504", "539,601", "1,557,130"]
+          - [Water World, "99,747", "415,613", "1,199,337"]
+          - [Metal Rich, "31,632", "131,802", "380,341"]
+          - [Class II Gas Giant, "28,405", "118,354", "341,536"]
+          - [High Metal Content, "14,070", "58,624", "169,171"]
+          - [Rocky or Icy, "500", about "1,600", about "4,700"]
+    tools:
+      - {name: Spansh neutron router, url: "https://spansh.co.uk/plotter", what: Long routes with neutron boosts.}
+      - {name: Spansh road to riches, url: "https://spansh.co.uk/riches", what: Valuable unmapped bodies along a route.}
+      - {name: EDTools road to riches, url: "https://edtools.cc/expl.php", what: Earth-likes, water worlds and HMCs within a radius of a start system.}
+      - {name: Fuel Rats, url: "https://fuelrats.com/i-need-fuel", what: Free fuel when you run dry. Quit to the menu first.}
+      - {name: EDAstro galaxy map, url: "https://edastro.com/", what: Nebulae, records, sector views for picking a direction.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Explorer", "https://elite-dangerous.fandom.com/wiki/FSD_Supercharging", "https://www.elitedangerous.com/en-US/news/updates/4-4-2-0", "https://fuelrats.com/i-need-fuel"]
+
+  - key: exobiology
+    title: Exobiology
+    short: Land on thin-atmosphere worlds, sample three plants per species, sell at Vista Genomics
+    group: explore
+    tag: Odyssey
+    what: >
+      Find landable thin-atmosphere (or airless) bodies with biological signals, map them with the DSS to see where each
+      genus grows, land, walk out in the Artemis suit and take three Genetic Sampler readings of one species separated
+      by the genus colony range, then sell at a Vista Genomics contact. The first Commander to sell a species from a
+      body gets five times base.
+    relaxed: No combat, no timer, scenery. A Mandalay with Supercruise Assist and a docking computer, music on.
+    progress: The highest sustained credits per hour outside hauling events. Exobiologist Elite at 8.425 billion Cr of profit.
+    needs: {odyssey: true}
+    roles: [exobio]
+    engineering_role: explorer
+    modules:
+      - {name: Detailed surface scanner, any: [int_detailedsurfacescanner], why: Mapping shows where each genus grows. Without it you are guessing.}
+      - {name: Fuel scoop, any: [int_fuelscoop], why: Bio-rich bodies are rarely one jump from a station.}
+      - {name: SRV bay, any: [int_buggybay], why: Bacterium hunting with the composition scanner and camera raised.}
+      - {name: Shield generator, any: [int_shieldgenerator], why: Landings on rough ground.}
+    suits:
+      - {symbol: explorationsuit, name: Artemis suit, why: The only suit with the Genetic Sampler. From Pioneer Supplies. Fit Improved Battery Capacity and Night Vision.}
+    comfort: [sca, adc, scoop, shield, afmu, heatsink, sco]
+    ships:
+      - {tier: budget, symbol: diamondbackxl, note: Small footprint lands anywhere and runs cool., build: [8000000, 15000000]}
+      - {tier: budget, symbol: dolphin, note: Class 5 scoop and class 4 Guardian booster. Lands anywhere., build: [8000000, 15000000]}
+      - {tier: mid, symbol: asp, note: The view and the internals. 5A SCO FSD, 5A or 6A scoop, DSS, SRV bay., build: [20000000, 40000000]}
+      - {tier: mid, symbol: cobramkv, note: Compact and SCO-optimised., build: [20000000, 40000000]}
+      - {tier: meta, symbol: mandalay, note: Glass floor, SCO-optimised, 70 to 95 ly, medium pad. The exobiology ship., build: [60000000, 70000000]}
+      - {tier: meta, symbol: explorer_nx, note: With a Nomad SLV, which lands on summits and detects bio signals from its cockpit (you still walk to sample)., build: [350000000, 450000000]}
+      - {tier: comfort, symbol: mandalay, note: Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU, no weapons., build: [60000000, 70000000]}
+    engineering:
+      - The normal explorer set (FSD range with Mass Manager, Lightweight the rest). Nothing is needed for the sampling itself.
+    bring: [Artemis suit with energy cells, DSS, SRV, Shields, AFMU, Heat sink, Fuel scoop, Guardian booster, A carrier or DSSA carrier with Vista Genomics to cash in before the trip home]
+    steps:
+      - After the honk, the FSS shows a body's signal count and the system map Features tab lists Biological signals. Map the body with the DSS and pick a genus in the filter; the blue areas are where it grows.
+      - Land in the flattest blue patch on the sunlit side. Fly at 50 to 100 m and slow; night vision for Bacterium and Fungoida.
+      - Take all three samples of one species before touching another. Pick a heading and go straight; the colony range is a radius from each prior sample.
+    tips:
+      - Stratum Tectonicas (19 million) is an HMC body with any thin atmosphere above 165 K. Set the star filter to F and K; it does not appear around A and G main stars.
+      - Thin water atmospheres have the highest average payout per species. Sulphur dioxide carries Tussock Stigmasis, Recepta and the top Stratum.
+      - The DSS filter hides multiple species of one genus. Check the Organics tab.
+      - Sell often. A carrier Vista Genomics pays full value. Pranav Antal pledges add 30 percent in Antal space.
+      - Switch to Solo for the trip home. Destruction wipes all unsold data.
+    dangers:
+      - High gravity landings (above 1 g, and 2.7 g is the edge). Shields up, slow descent.
+      - Heat and fuel while SCO-hopping between bodies.
+      - Deep-space stranding. Ask the Fuel Rats for a taxi to a carrier to sell first.
+      - Long walks. Use the jetpack and the SRV.
+    income: {text: 50 to 300 million Cr per hour depending on first-logged bonuses and travel. A 2026 expedition log reports 873 million from exobiology against 8.6 million from cartography on one trip., verified: false}
+    near: [bio, unsold, vista, services, suits]
+    tables:
+      - title: Colony range between samples
+        columns: [Genus, Range, Where it grows]
+        rows:
+          - [Bacterium, 500 m, Any planet type, flat ground outside craters]
+          - [Stratum, 500 m, Rocky (Tectonicas on HMC), seen as bulges]
+          - [Fonticulua, 500 m, Flat ground near craters]
+          - [Osseus, 800 m, Growing out of rock on plains]
+          - [Tubus, 800 m, Plains]
+          - [Electricae, "1,000 m", Icy bodies with helium, neon or argon atmosphere under 0.27 g]
+          - [Cactoida, 300 m, Hilly terrain on HMC and Rocky]
+          - [Fungoida, 300 m, Flatter parts of mountainous areas]
+          - [Tussock, 200 m, Rocky planets, plains and mountains]
+          - [Aleoida and Clypeus and Concha and Frutexa and Recepta, 150 m, Rocky or HMC, low gravity for Aleoida, Clypeus and Recepta]
+          - [Fumerola and Sinuous Tuber and Anemone and Bark Mound and Brain Tree and Amphora and Crystalline Shard, 100 m, Volcanism, airless worlds, nebulae, special stars]
+      - title: Most valuable species (base value, five times when first logged)
+        columns: [Species, Value, Conditions]
+        rows:
+          - [Stratum Tectonicas, "19,010,800", HMC, any thin atmosphere, above 165 K]
+          - [Tussock Stigmasis, "19,010,800", Sulphur dioxide]
+          - [Fonticulua Segmentatus, "19,010,800", Neon]
+          - [Concha Biconcavis, "19,010,800", Nitrogen (the two value lists disagree)]
+          - [Clypeus Speculumi, "16,202,800", Water or CO2, more than 2,500 ls from the star]
+          - [Cactoida Vermis, "16,202,800", Water]
+          - [Fumerola Extremus, "16,202,800", Rocky or HMC with silicate, iron or rocky volcanism]
+          - [Recepta Deltahedronix, "16,202,800", Rocky or HMC, sulphur dioxide]
+          - [Stratum Cucumisis, "16,202,800", Rocky, SO2 or CO2, above 190 K]
+          - [Recepta Conditivus, "14,313,700", Icy or Rocky Ice, sulphur dioxide]
+          - [Tussock Virgam, "14,313,700", Water]
+          - [Aleoida Gravis, "12,934,900", CO2, 190 to 195 K]
+          - [Osseus Discus, "12,934,900", Water]
+          - [Recepta Umbrux, "12,934,900", Sulphur dioxide]
+    tools:
+      - {name: EDMC BioScan, url: "https://github.com/Silarn/EDMC-BioScan", what: Species prediction from the FSS scan, the sample distance and a live minimum distance to prior samples.}
+      - {name: Spansh exobiology router, url: "https://spansh.co.uk/exobiology", what: A route of bio-rich bodies.}
+      - {name: Canonn Bioforge, url: "https://bioforge.canonn.tech/", what: Where species have been found.}
+      - {name: Marx's guide to exobiology, url: "https://forums.frontier.co.uk/threads/marxs-guide-to-exobiology.583445/", what: The guide, last edited October 2026.}
+      - {name: SrvSurvey, url: "https://github.com/njthomson/SrvSurvey", what: Records sample positions and the distance still needed.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Exobiologist", "https://elite-dangerous.fandom.com/wiki/Exobiology_Sample_Values_and_Details", "https://forums.frontier.co.uk/threads/marxs-guide-to-exobiology.583445/", "https://ed-dsn.net/fr/valeurs-vista-genomics/"]
+
+  - key: trading
+    title: Trade and haul
+    short: Loops, rare goods, bulk hauling, fleet carrier orders
+    group: credits
+    tag: credits
+    what: >
+      Buy low, sell high between stations. Four sub-loops: trade loops, rare goods, bulk hauling and fleet carrier buy
+      orders. Most bulk hauling in 2026 points at colonization construction sites.
+    relaxed: Bulk hauling with a docking computer is the calmest money in the game.
+    progress: The fastest low-attention credits once you own a large hauler.
+    needs: {odyssey: false}
+    roles: [haul]
+    engineering_role: hauler
+    modules:
+      - {name: Cargo racks, any: [int_cargorack, int_corrosionproofcargorack], why: The whole point. A Type-9 carries 790 t, a Panther 1,238.}
+      - {name: Shield generator, any: [int_shieldgenerator], why: Pirates hail and interdict any ship with cargo.}
+      - {name: Fuel scoop, any: [int_fuelscoop], why: Under SCO a Krait drinks about 1,800 t an hour. Scoop or plan the stops.}
+    comfort: [sca, adc, scoop, shield, sco]
+    ships:
+      - {tier: budget, symbol: hauler, note: The starter rares runner, about 22 t., build: [500000, 1000000]}
+      - {tier: budget, symbol: type6, note: About 114 t plus the new class 6 slot. Medium pad., build: [3000000, 5000000]}
+      - {tier: budget, symbol: type7, note: About 310 t plus the new class 7 and 6 slots. Large pad only., build: [25000000, 35000000]}
+      - {tier: mid, symbol: type8, note: 406 t in a medium pad, SCO-optimised, 23 ly stock. Fits outposts., build: [50000000, 60000000]}
+      - {tier: mid, symbol: python, note: About 294 t and it can fight back., build: [80000000, 90000000]}
+      - {tier: meta, symbol: type9, note: 790 t, no rank needed, fits a class 5 shield., build: [110000000, 170000000]}
+      - {tier: meta, symbol: cutter, note: 794 t with the strongest shields. Imperial Navy rank Duke., build: [350000000, 600000000]}
+      - {tier: meta, symbol: panthermkii, note: 1,238 t with Mk II cargo racks, SCO-optimised, 128 t of fuel. The 8A plant and thrusters cost 162 million each., build: [400000000, 700000000]}
+      - {tier: comfort, symbol: type8, note: Advanced Docking Computer, Supercruise Assist, 5A scoop, class 5 shield, SCO drive. About 350 t left., build: [55000000, 75000000]}
+    engineering:
+      - FSD Increased Range grade 5 with Mass Manager, and a Reinforced shield for the loaded legs.
+    bring: [Cargo space, A shield, Fuel awareness under SCO]
+    steps:
+      - Ask a loop planner for the most profitable round trip from here, never a one-way planner unless you are moving home.
+      - Buy no more than about a quarter of the destination's demand. Trust demand of 2,000 or more and data under 30 minutes old.
+      - Sell at large-pad stations in High or Medium security. Low security and Criminal systems spawn Enforcers who pirate valuable cargo.
+    tips:
+      - Submit to interdictions, boost, high-wake.
+      - Keep two ships - a medium-pad Type-8 for outposts and a large hauler for starports.
+      - Use SCO for long in-system legs (182,000 ls drops from 11:30 to 5:30 in a class 7 drive).
+      - Rares - each sells only at its home station with a per-player allocation and a 10 minute cooldown, value peaks 150 to 200 ly away, they cannot be stored on carriers. Edmund Mahon pledges add 50 percent.
+      - Guides for the Type-6 and Type-7 written before 20 October 2026 undercount their slots.
+    dangers:
+      - Interdiction with a full hold. Shields, submit, boost, jump.
+      - Mail slot collisions in a Type-9.
+      - Overheating under SCO in a hull that is not SCO-optimised.
+      - Accidental stolen cargo.
+    income: {text: Tens of millions per hour in a 790 t ship depending on margin. Colonization deliveries at 100,000 Cr per tonne pay about 124 million per Panther load., verified: false}
+    near: [services, security, states, carrier, missions]
+    tools:
+      - {name: Spansh milk run, url: "https://spansh.co.uk/milk-run", what: The most profitable trade loops to fly round and round.}
+      - {name: Spansh trade planner, url: "https://spansh.co.uk/trade", what: Trade on the way to a destination.}
+      - {name: Inara trade routes, url: "https://inara.cz/elite/market-traderoutes/", what: Loops from a system (needs a sign-in).}
+      - {name: EDTools rares, url: "https://edtools.cc/rares.php", what: Rare goods with allocation, legality and permits.}
+      - {name: newp.io trade, url: "https://www.newp.io/trade", what: How to read demand and data age.}
+    sources: ["https://www.newp.io/trade", "https://elite-dangerous.fandom.com/wiki/List_of_Rare_Commodities", "https://elite-dangerous.fandom.com/wiki/Panther_Clipper_Mk_II", "https://elite-dangerous.fandom.com/wiki/Type-9_Heavy"]
+
+  - key: colonization
+    title: Colonization hauling
+    short: Deliver construction commodities to a Colonisation Ship or depot, or claim a system yourself
+    group: credits
+    tag: credits
+    what: >
+      Deliver construction commodities to a Colonisation Ship or Space Depot so an Architect's primary port or facility
+      completes. Bulk hauling with a captive buyer and a deadline; hauler groups pay about 100,000 Cr per tonne for it.
+      Claiming a system yourself costs 25 million and four weeks of hauling for an outpost.
+    relaxed: Haul for other Architects. No deadline risk is yours.
+    progress: Chain claims and collect weekly Architect payments. Ten or more facilities give a ship and outfitting discount.
+    needs: {odyssey: false}
+    roles: [colonize, haul]
+    engineering_role: hauler
+    modules:
+      - {name: Cargo racks, any: [int_cargorack], why: The exact shopping list comes from the construction UI or a tool.}
+      - {name: Docking computer, any: [int_dockingcomputer_advanced, int_dockingcomputer_standard], why: 32-pad megaship docking, over and over.}
+      - {name: Shield generator, any: [int_shieldgenerator], why: A laden Panther is a pirate magnet.}
+    comfort: [sca, adc, scoop, shield, sco]
+    ships:
+      - {tier: budget, symbol: type6, note: Small facilities only., build: [3000000, 5000000]}
+      - {tier: budget, symbol: type7, note: Large pad only, which Colonisation Ships and depots have., build: [25000000, 35000000]}
+      - {tier: mid, symbol: type8, note: The entry hauler the F.R.E.I.G.H.T. group recommends - 400 t with docking computer and Supercruise Assist., build: [50000000, 60000000]}
+      - {tier: meta, symbol: type9, note: 790 t, no rank., build: [110000000, 170000000]}
+      - {tier: meta, symbol: cutter, note: 794 t. Imperial Navy rank Duke., build: [350000000, 600000000]}
+      - {tier: meta, symbol: panthermkii, note: Over 1,200 t fully optimised and SCO-optimised., build: [400000000, 700000000]}
+      - {tier: comfort, symbol: panthermkii, note: Advanced Docking Computer, Supercruise Assist, 7A scoop, shield., build: [400000000, 720000000]}
+    engineering:
+      - FSD range only.
+    bring: [Cargo racks, Fuel (Panther 128 t and Type-9 64 t), A docking computer]
+    steps:
+      - Find a build that needs what is sold near you. The construction UI or Raven Colonial shows what a site still needs and how many trips that is in your ship.
+      - Buy from player-built supply hubs along the highways. The Trailblazer megaships are gone.
+      - Deliver before Wednesday night. Payments and services switch on at the Thursday 07:00 UTC tick.
+    tips:
+      - Start with an outpost (about 21,000 t), not a Coriolis (69,000 to 75,000 t), unless you have a carrier and friends.
+      - CMM Composite is the bottleneck - only Refinery-economy surface markets make it.
+      - Do not over-deliver; surplus is wasted. Primary ports cannot be demolished and delivered goods are never refunded.
+      - FSS the system before claiming; it reveals the slots.
+    dangers:
+      - Miss the four week primary port deadline and the claim is revoked with everything delivered lost.
+      - Pirates interdicting a laden Panther.
+      - Docking queues at a 32-pad Colonisation Ship.
+    income: {text: Paid hauling about 124 million Cr per Panther load at 100,000 per tonne, 40 million per Type-8 load., verified: false}
+    near: [services, carrier, security]
+    tools:
+      - {name: Raven Colonial, url: "https://ravencolonial.com/", what: Build planning, haul tracking, projected economies.}
+      - {name: Spansh colonisation plotter, url: "https://spansh.co.uk/colonisation", what: Where to buy the goods nearby.}
+      - {name: Official colonisation guide, url: "https://www.elitedangerous.com/news/system-colonisation-guide", what: The rules from Frontier.}
+      - {name: newp.io colonisation, url: "https://www.newp.io/colonisation", what: Tonnage per port type and tips, November 2026.}
+    sources: ["https://www.elitedangerous.com/news/system-colonisation-guide", "https://elite-dangerous.fandom.com/wiki/System_Colonisation", "https://www.newp.io/colonisation"]
+
+  - key: smuggling
+    title: Smuggling
+    short: Illegal cargo past the scanners into a black market or a Criminal system
+    group: credits
+    tag: tension
+    what: >
+      Carry illegal or stolen goods into a station unscanned and sell at a black market, or since 4.5.0.0 openly at a
+      Criminal-system market. Tension without combat. Not a credits engine - routes measured at 3,000 to 4,000 Cr per
+      tonne against 24,000 for legal trade before 4.5, with higher illegal prices in secure markets since 4.5.0.2.
+    relaxed: Pick an outpost or planetary port with a long open approach, one heat sink, silent running through the slot.
+    progress: A Copperhead with the Manifest Scan Neutraliser and Emissions Sink Stabiliser once it is sold for credits.
+    needs: {odyssey: false}
+    roles: [smuggle]
+    engineering_role: general
+    modules:
+      - {name: Heat sink launchers, any: [hpt_heatsinklauncher], why: One per approach. Fire when a scan starts.}
+      - {name: Cargo racks, any: [int_cargorack], why: Small loads of high value goods.}
+      - {name: Scanner scrambler or manifest scan neutraliser, any: [hpt_scannerscrambler, hpt_manifestscanneutraliser], why: Lengthens or defeats the scan. New in 4.5.}
+    comfort: [sca, adc, heatsink, sco]
+    ships:
+      - {tier: budget, symbol: cobramkiii, note: On the smuggler list since the beginning., build: [1000000, 2000000]}
+      - {tier: budget, symbol: diamondbackxl, note: Runs cold., build: [5000000, 8000000]}
+      - {tier: mid, symbol: asp, note: About 130 t and jump range., build: [12000000, 18000000]}
+      - {tier: mid, symbol: python, note: 294 t and fits outposts and planetary ports., build: [65000000, 90000000]}
+      - {tier: meta, symbol: copperhead, note: Four medium and two large hardpoints, boost 411 m/s, the two exclusive stealth modules, SCO. ARX only on 2026-12-17., build: [110000000, 130000000]}
+      - {tier: comfort, symbol: krait_mkii, note: Supercruise Assist, docking computer, two heat sink launchers, A-rated power plant., build: [65000000, 90000000]}
+    engineering:
+      - A-rated power plant with Low Emissions (Hera Tani, Etienne Dorn), Clean Drive Tuning, Shielded FSD. Target hull heat under 20 percent.
+    bring: [Two heat sink launchers, An A-rated power plant, A Criminal-system home dock]
+    steps:
+      - Drop at the station and request docking at about 7.5 km.
+      - Silent running (vents closed, shields drop unless you have the Stabiliser), heat sink when a scan starts, through the slot at speed. Nobody scans inside the bay.
+      - Sell at the black market (about 25 percent below market) or openly in a Criminal system.
+    tips:
+      - Outposts and planetary ports have long open approaches. Passive scans resolve at 200 to 300 m.
+      - Carry no bounty into High Security. Unconfirmed Bounties clear if you leave undetected.
+      - Smuggling earns no Powerplay merits.
+      - Black markets are tolerated under Anarchy, Communism, Confederacy, Cooperative and Democracy governments, suppressed under Corporate, Dictatorship, Feudal, Patronage, Prison Colony and Theocracy.
+    dangers:
+      - Scan, fine and confiscation. Enforcers in Criminal systems. High Security response.
+      - Overheating in silent running. Stock Copperhead hits 100 percent in about 1 minute 10.
+    income: {text: 3,000 to 4,000 Cr per tonne before 4.5, higher since 4.5.0.2 by an unpublished amount, verified: false}
+    near: [security, services, states]
+    tools:
+      - {name: newp.io missions, url: "https://www.newp.io/missions", what: Special Transport (illegal delivery) missions explained.}
+      - {name: Law and Disorder patch notes, url: "https://www.elitedangerous.com/news/updates/4-5-0-0", what: Where black markets exist by security level.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Smuggler", "https://elite-dangerous.fandom.com/wiki/Silent_Running", "https://elite-dangerous.fandom.com/wiki/Copperhead", "https://www.elitedangerous.com/news/updates/4-5-0-0"]
+
+  - key: passengers
+    title: Passengers
+    short: Sightseeing, bulk and VIP contracts, the Robigo run
+    group: credits
+    tag: scenic
+    what: >
+      Fit passenger cabins, take Bulk or VIP and sightseeing contracts from the Passenger Lounge, fly to the destination
+      or tourist beacon, scan the beacon if asked, return. Robigo Mines to the Sirius Atmospherics beacon at Sothis A5
+      is the classic stacked run.
+    relaxed: Scenic routes; tourist beacons double as tours.
+    progress: Most moved on. Evacuation events are the exception (up to 250 million a run in 2024 reports).
+    needs: {odyssey: false}
+    roles: [passengers]
+    engineering_role: explorer
+    modules:
+      - {name: Passenger cabins, any: [int_passengercabin], why: A passenger accepts their class or better. Luxury fits only Saud Kruger hulls.}
+      - {name: Docking computer, any: [int_dockingcomputer_advanced, int_dockingcomputer_standard], why: A pad bump can cancel a mission.}
+      - {name: Shield generator, any: [int_shieldgenerator], why: Some passengers demand no hull damage.}
+    comfort: [sca, adc, scoop, shield, sco]
+    ships:
+      - {tier: budget, symbol: dolphin, note: Luxury capable, class 5 scoop, lands anywhere., build: [5000000, 10000000]}
+      - {tier: mid, symbol: python, note: The Robigo standard with business cabins plus one or two small first class cabins. Two jumps to Sothis when engineered., build: [70000000, 90000000]}
+      - {tier: mid, symbol: orca, note: Luxury cabins and a class 6 scoop. No outposts., build: [65000000, 75000000]}
+      - {tier: mid, symbol: lynxhighliner, note: 225 passengers in Mk II cabins. No luxury., build: [85000000, 95000000]}
+      - {tier: meta, symbol: belugaliner, note: Luxury, 12 internals, about 35 ly engineered., build: [120000000, 180000000]}
+      - {tier: meta, symbol: anaconda, note: 14 internals and about 60 ly engineered for the long VIP boards., build: [250000000, 300000000]}
+      - {tier: comfort, symbol: dolphin, note: Supercruise Assist, Advanced Docking Computer, shields, 5A scoop, SCO drive for the 9,000 to 25,000 ls Sirius stations., build: [8000000, 15000000]}
+    engineering:
+      - FSD Increased Range with Mass Manager. Everything else D-rated and light.
+    bring: [Cabins matched to the board, A docking computer, Fuel bought on landing (no scoop on the Robigo Python), Two or three ECMs for evacuation runs, No weapons]
+    steps:
+      - Reach Allied with every faction at the hub first, taking reputation as payment.
+      - Fill the cabins from one board. Business plus one small first class for the kingpins, who do not share.
+      - Scan the beacon, fly back, buy fuel before anything else on every landing.
+    tips:
+      - Plot Robigo to Sothis as exactly two jumps; three means the build is too heavy.
+      - Never carry wanted passengers out of a high-security station. Outposts do not scan.
+      - Since colonization, colonised systems near Robigo and Ceos run identical VIP boards.
+      - After Law and Disorder watch the HUD "illegal passengers aboard" indicator and ship notoriety before docking anywhere with security.
+    dangers:
+      - Bounty hunters interdict when you carry criminals. Submit, boost, jump.
+      - Mission cancellation on scans. Hull damage demands. Ring collisions at Robigo Mines.
+    income: {text: No current figure. Pre-2021 Robigo 20 to 40 million Cr per hour unoptimised, 100 to 120 optimised., verified: false}
+    near: [services, missions, security]
+    tables:
+      - title: Cabins
+        columns: [Class, Type, Passengers, Cost]
+        rows:
+          - [5E, Economy, "16", "34,954"]
+          - [6E, Economy, "32", "61,410"]
+          - [5D, Business, "10", "92,362"]
+          - [6D, Business, "16", "184,232"]
+          - [5C, First, "6", "340,526"]
+          - [6C, First, "12", "552,698"]
+          - [5B, Luxury (Saud Kruger only), "4", "1,658,095"]
+          - [6B, Luxury (Saud Kruger only), "8", "4,974,287"]
+    tools:
+      - {name: Robigo run primer, url: "https://forums.frontier.co.uk/threads/robigo-mines-the-robigo-run-a-beginners-primer-wall-o-text-version.596913/", what: The build and the loop.}
+      - {name: Tourist beacons, url: "https://elite-dangerous.fandom.com/wiki/Tourist_Beacon", what: Over 700 beacons for sightseeing contracts.}
+    sources: ["https://forums.frontier.co.uk/threads/robigo-mines-the-robigo-run-a-beginners-primer-wall-o-text-version.596913/", "https://elite-dangerous.fandom.com/wiki/Lynx_Highliner", "https://roguey.co.uk/elite-dangerous/help/passenger-missions"]
+
+  - key: missions
+    title: Missions
+    short: Massacre stacking, couriers, deliveries
+    group: credits
+    tag: boards
+    what: >
+      Contracts from the station Mission Board and on-foot terminals. The earner is pirate massacre stacking - up to 20
+      kill missions from several issuing factions that all target the same pirate faction, so one kill advances several
+      missions at once.
+    relaxed: Courier and data delivery (5 to 10 minutes, no cargo), single massacre missions at threat 2 to 3.
+    progress: Twenty-mission stacks worth 200 to 700 million at Allied reputation.
+    needs: {odyssey: false}
+    roles: [fight, courier, multirole]
+    engineering_role: combat
+    modules:
+      - {name: Weapons on the hardpoints, any: [hpt_multicannon, hpt_pulselaser, hpt_beamlaser, hpt_pulselaserburst, hpt_railgun, hpt_plasmaaccelerator, hpt_slugshot, hpt_cannon], why: For the massacre stack.}
+      - {name: Point defence, any: [hpt_plasmapointdefence], why: Limpet-firing pirates drain it.}
+      - {name: AFMU, any: [int_repairer], why: Long sessions between docks.}
+    comfort: [sca, adc, sco, shield]
+    ships:
+      - {tier: budget, symbol: cobramkv, note: Courier. 17.9 ly stock and SCO., build: [5000000, 10000000]}
+      - {tier: mid, symbol: mandalay, note: Courier and data runs across the bubble., build: [40000000, 60000000]}
+      - {tier: mid, symbol: krait_mkii, note: Massacre stacks at threat 2 to 3., build: [90000000, 130000000]}
+      - {tier: meta, symbol: type9_military, note: The AFK method - turreted lasers and a fighter bay, about 700 million fitted., build: [600000000, 750000000]}
+      - {tier: comfort, symbol: corsair, note: 318 t of cargo doubles as a delivery hauler, Supercruise Assist and docking computer., build: [150000000, 220000000]}
+    engineering:
+      - As for bounty hunting. Couriers want FSD range only.
+    bring: [Ammo synthesis, AFMU, Point defence, A note of issuer and target factions, An Odyssey suit on so courier missions survive a rebuy]
+    steps:
+      - Find a system bordering one with a pirate (now Criminal) faction. Collect missions against that faction from every station and every issuer around it.
+      - Enter only threat 2 or 3 mission signal sources. Check that the first kill moves every counter in the Transactions panel.
+      - Unwind before the earliest deadline. Boards refresh every 10 minutes.
+    tips:
+      - Spread 20 missions over as many issuers as possible and include a few high-tier ones; easy kills complete them too.
+      - Scan before firing and check the mission-target marker. Similarly named factions are the classic mistake.
+      - 4.5.0.0 adjusted legal massacre and assassination missions to suppress crimes, but you still need WANTED before firing.
+      - A "Wanted In Destination" icon appears on boards since 4.5.0.1.
+    dangers:
+      - Clean targets, high-threat wings, deadlines, hostile reputation with the target faction.
+      - Supply missions can spawn large engineered hunters.
+    income: {text: 50 to 150 million Cr per hour for active solo stacking, 200 to 700 million per full stack., verified: false}
+    near: [missions, services, states, security]
+    tools:
+      - {name: newp.io missions, url: "https://newp.io/missions", what: Mission types with timings, November 2026.}
+      - {name: Massacre missions field manual, url: "https://edfieldmanual.com/wiki/Massacre_Missions", what: Stacking rules.}
+    sources: ["https://newp.io/missions", "https://edfieldmanual.com/wiki/Massacre_Missions", "https://pilotstradenetwork.com/guides/afk-laser-disco/"]
+
+  - key: piracy
+    title: Piracy
+    short: Interdict an NPC trader, demand or break out its cargo, fence it
+    group: combat
+    tag: low credits
+    what: >
+      Interdict an NPC trader, scan its manifest, make it drop cargo (Demand Cargo since 4.5.0.0, hatch breaker limpets,
+      or shooting the hatch), collect, and sell the stolen goods at a black market or a Criminal-system market.
+    relaxed: NPCs barely resist interdictions. A Krait Mk II with collectors and a docking computer.
+    progress: Combat with a purpose, low credits per hour. Expect well below mining.
+    needs: {odyssey: false}
+    roles: [pirate]
+    engineering_role: combat
+    modules:
+      - {name: FSD interdictor, any: [int_fsdinterdictor], why: Tether 3 to 16 s by class and rating.}
+      - {name: Manifest scanner, any: [hpt_cargoscanner], why: A scan first yields better goods from Demand Cargo.}
+      - {name: Hatch breaker limpets, any: [int_dronecontrol_resourcesiphon], why: Unshielded holds only, countered by point defence.}
+      - {name: Collector limpets, any: [int_dronecontrol_collection], why: Targeted collectors ignore point defence.}
+      - {name: Cargo racks, any: [int_cargorack], why: 100 to 200 t empty.}
+    comfort: [sca, adc, shield, heatsink]
+    ships:
+      - {tier: budget, symbol: cobramkiii, note: Catches Type-6 and Hauler NPCs., build: [2000000, 4000000]}
+      - {tier: budget, symbol: asp, note: Internals for interdictor, hatch breaker, collectors and cargo., build: [10000000, 20000000]}
+      - {tier: mid, symbol: krait_mkii, note: Seekers plus lasers to disable drives., build: [70000000, 90000000]}
+      - {tier: mid, symbol: python_nx, note: Cargo and firepower., build: [85000000, 110000000]}
+      - {tier: meta, symbol: copperhead, note: Boost 411 m/s, the stealth modules for the sell run. ARX only on 2026-12-17., build: [110000000, 140000000]}
+      - {tier: comfort, symbol: krait_mkii, note: Docking computer, bi-weave shield, collectors, Supercruise Assist., build: [70000000, 90000000]}
+    engineering:
+      - Hatch breakers grade 5 (Marsha Hicks, The Sarge, Tiana Fortune), manifest scanner (Tiana Fortune, Etienne Dorn), interdictor (Mel Brandon).
+    bring: [Hatch breaker and collector limpets at 101 Cr each, 100 to 200 t of empty cargo, A Criminal-system home dock, Heat sinks for the sell run]
+    steps:
+      - Work the shipping lanes outside the no-fire zone of a wealthy starport. Pick slow small traders; cargo reflects the station economy.
+      - Interdict from behind, manifest scan, Demand Cargo. If refused, drop the shields and hatch-break, stop once cargo ejects.
+      - Collect, leave unseen so Unconfirmed Bounties vanish, sell at a black market or in a Criminal system.
+    tips:
+      - Interdicting a clean ship is a fine. Crimes create an Unconfirmed Bounty that clears if you leave unscanned.
+      - Notoriety sticks to the ship. A Record Cleaner in a Medium or High Criminal system removes it.
+      - Launch hatch breakers when the target's point defence faces away.
+    dangers:
+      - Security above Low. NPC wings (a Sidewinder may be escorted by an Anaconda). Interdiction damage.
+    income: {text: About 2 million Cr per hour average before the black market cut in 2021 reports; post-4.5 unpublished., verified: false}
+    near: [security, services, states]
+    tools:
+      - {name: Spansh stations search, url: "https://spansh.co.uk/stations", what: Wealthy stations by economy and government.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Pirate", "https://elite-dangerous.fandom.com/wiki/Hatch_Breaker_Limpet_Controller", "https://www.elitedangerous.com/news/updates/4-5-0-0"]
+
+  - key: onfoot
+    title: On foot
+    short: Settlement raids, data theft, restore power, suits and weapons
+    group: odyssey
+    tag: Odyssey
+    what: >
+      Walk into settlements with a suit and handheld weapons - steal data from ports, loot containers, restore power,
+      clear raiders, or fight in ground conflict zones. Mission pay is lower than ship work; the draw is materials, suit
+      and weapon progress, Mercenary rank and faction reputation.
+    relaxed: Salvage and restore-power missions. No guards at a dead settlement.
+    progress: High intensity ground conflict zones with G3 or better gear, 10 to 20 million a fight.
+    needs: {odyssey: true}
+    roles: [onfoot, explore, multirole]
+    engineering_role: explorer
+    modules:
+      - {name: SRV bay, any: [int_buggybay], why: Approach quietly, keep a way out when Apex cannot come during an alarm.}
+      - {name: Shield generator, any: [int_shieldgenerator], why: Base turrets shoot parked ships.}
+    suits:
+      - {symbol: utilitysuit, name: Maverick suit, why: Arc Cutter, Energylink, Profile Analyser and the largest backpack. The one must-have for raiding and looting.}
+      - {symbol: tacticalsuit, name: Dominator suit, why: Two primary weapons for fights.}
+      - {symbol: explorationsuit, name: Artemis suit, why: Genetic Sampler for exobiology on the side.}
+    comfort: [sca, adc, shield, sco]
+    ships:
+      - {tier: budget, symbol: cobramkv, note: Cheap, SCO, lands anywhere., build: [5000000, 10000000]}
+      - {tier: budget, symbol: dolphin, note: Lands anywhere, quiet., build: [5000000, 10000000]}
+      - {tier: mid, symbol: mandalay, note: SCO-optimised, an SRV bay and a planetary approach suite., build: [40000000, 60000000]}
+      - {tier: meta, symbol: mandalay, note: The same hull with the explorer engineering so the settlement is two jumps closer., build: [60000000, 70000000]}
+      - {tier: comfort, symbol: krait_light, note: Docking computer, Supercruise Assist, shields, SRV bay., build: [60000000, 90000000]}
+    engineering:
+      - Suit mods - Improved Battery Capacity (Artemis and Dominator), Night Vision, Damage Resistance and Faster Shield Regen (Dominator only).
+      - Weapon grades 1 to 5 each add a mod slot; mods are permanent, so buy a second copy for a different build.
+    bring: [Energy cells, Medkits, E-Breaches (add them to the backpack by hand), A suppressed weapon, The Maverick for cutting]
+    steps:
+      - Disable the alarms first (the SEC room of the command building, or the power center at small sites).
+      - Clone profiles with the Profile Analyser, level 1 then 2 then 3. Remove the cloned profile through the item wheel before a scan.
+      - Download at the data port only when nobody watches. Cut power only when you do not need downloads.
+    tips:
+      - Guards scan every 5 to 20 minutes. Stand still, holster often.
+      - Covert theft and covert heist fail if the alarm is ever triggered. Six covert missions unlock Terra Velasquez.
+      - Restore-power missions in Civil Unrest or Infrastructure Failure systems are the best source of suit schematics and power regulators.
+      - Excess Odyssey materials convert to credits at 2,000 to 32,000 Cr by grade.
+    dangers:
+      - Fines and bounties at lawful settlements. Scans while carrying illegal data. Turrets.
+      - If the alarm is on when power drops a Viper of commandos arrives.
+    income: {text: Lower than ship activities except ground conflict zones at 10 to 30 million Cr per hour at High., verified: false}
+    near: [suits, states, services, missions, security]
+    tools:
+      - {name: ED Odyssey Materials Helper, url: "https://github.com/jixxed/ed-odyssey-materials-helper", what: Reads the journal and computes suit and weapon upgrade needs.}
+      - {name: Settlement raid guide, url: "https://gamepretty.com/elite-dangerous-how-to-raid-stealth-settlements-on-foot-solo-odyssey/", what: Building by building.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Dominator_Suit", "https://elite-dangerous.fandom.com/wiki/Handheld_Weapon", "https://elite-dangerous.fandom.com/wiki/Mercenary", "https://gamepretty.com/elite-dangerous-how-to-raid-stealth-settlements-on-foot-solo-odyssey/"]
+
+  - key: powerplay
+    title: Powerplay
+    short: Pledge, earn merits with normal play, unlock the Power modules
+    group: other
+    tag: weekly
+    what: >
+      Pledge to one of twelve Powers, earn merits through almost any activity in the right systems, climb 100 ranks for
+      modules, credits, material packages and cosmetics, and tilt the weekly control of systems. Merits never decay;
+      defecting resets them, and since 4.5.0.1 changing pledge has a cooldown (3 days the first time, then a week).
+    relaxed: Pledge once and let mining, bounties, trade and exploration sales in your Power's systems accumulate merits.
+    progress: The first Power module at rank 34 and up to twelve by rank 97. Prismatic shields, Pack-Hounds, the Imperial Hammer.
+    needs: {odyssey: false}
+    roles: [powerplay, haul, fight, mine]
+    engineering_role: general
+    modules:
+      - {name: Cargo racks, any: [int_cargorack], why: Rare goods and high-value commodities into Acquisition systems are the benchmark merit earner.}
+      - {name: Heat sink launcher, any: [hpt_heatsinklauncher], why: Hostile Stronghold starports scan and attack on approach.}
+    comfort: [sca, adc, sco, shield]
+    ships:
+      - {tier: budget, symbol: cobramkv, note: Courier for the weekly assignments., build: [5000000, 10000000]}
+      - {tier: mid, symbol: type8, note: Medium pad hauler for rares and commodities., build: [50000000, 60000000]}
+      - {tier: meta, symbol: panthermkii, note: Commodities by the thousand tonnes into an Acquisition system., build: [400000000, 700000000]}
+      - {tier: comfort, symbol: type8, note: Supercruise Assist, docking computer, heat sinks for Stronghold approaches., build: [55000000, 75000000]}
+    engineering:
+      - Whatever the underlying activity wants. Power modules take the ordinary engineer blueprints of their class.
+    bring: [A clean ship for Stronghold visits, Heat sinks]
+    steps:
+      - Pick the Power by perk and module order, not lore. Check the 20 and 30 ly ranges before spending a week on an acquisition.
+      - Complete five weekly assignments (deliver Power commodities, hack holoscreens with recon limpets, scan wakes and ships) so ranks start.
+      - Sell in the target system, not at home. Hand in system by system.
+    tips:
+      - Rank 2 at 2,000 merits, 5 at 15,000, then 8,000 per rank. Rank 34 for the first module, rank 36 for a full rebuy refund in your own territory.
+      - Galaxy map markers (up to 3 per Power) add 25 percent merits for undermining and 35 for reinforcement.
+      - Do not shoot unpledged bounty hunters near Stronghold Carriers. Notoriety and ATR.
+    dangers:
+      - Opposing Power NPCs interdict pledged pilots in contested space. Submit, boost, jump.
+      - Stronghold approach scans. The pledge cooldown makes switching a week-long decision.
+    income: {text: Merits, not credits. Platinum sold in own Fortified or Stronghold systems 40,000 to 75,000 merits per hour in player claims., verified: false}
+    near: [powerplay, services]
+    tables:
+      - title: Powers and their perks in own territory
+        columns: [Power, Allegiance, Perks]
+        rows:
+          - [Aisling Duval, Empire, +100 percent minor faction reputation, +200 percent search and rescue]
+          - [Archon Delaine, Independent, +30 percent black market profits, no bounty value placed on you in Power territory]
+          - [Arissa Lavigny-Duval, Empire, +100 percent bounties, -30 percent weapon module cost]
+          - [Denton Patreus, Empire, +80 percent bounties, -90 percent rearm, -40 percent weapon module cost]
+          - [Edmund Mahon, Alliance, +100 percent reputation, +50 percent trade bond on rares, +25 percent on sales]
+          - [Felicia Winters, Federation, +60 percent food and medicine profits, +100 percent reputation, +100 percent salvage]
+          - [Jerome Archer, Federation, +100 percent bounties, -30 percent weapon module cost]
+          - [Li Yong-Rui, Independent, +100 percent exploration data, free rearm refuel and repair, +25 percent trade bond]
+          - [Nakato Kaine, Alliance, +50 percent mining profits, +150 percent reputation, +120 percent search and rescue]
+          - [Pranav Antal, Independent, +150 percent reputation, +30 percent organics data, +50 percent technology profits]
+          - [Yuri Grom, Independent, +60 percent bounties, +15 percent exploration data and trade bond, -30 percent weapon cost]
+          - [Zemina Torval, Empire, +45 percent mining profits, +50 percent Imperial Slaves profits, +20 percent trade bond]
+    tools:
+      - {name: Powerplay guide (flcsheets), url: "https://flcsheets.azurewebsites.net/Guide", what: Ranks, modules and merit activities.}
+      - {name: Inara Powerplay, url: "https://inara.cz/elite/powerplay/", what: System states and Power standings.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Powerplay", "https://elite-dangerous.fandom.com/wiki/Merits", "https://flcsheets.azurewebsites.net/Guide", "https://www.elitedangerous.com/news/updates/4-5-0-1"]
+
+  - key: community
+    title: Community goals
+    short: Galaxy-wide objectives with tiered payouts
+    group: other
+    tag: time limited
+    what: >
+      Time-limited objectives (haul, scan, bounty hunt, fight) joined from any Mission Board and fed by handing goods,
+      data or vouchers to the named contact at the host station. Your percentile among participants sets the payout;
+      one tonne or one scan secures the bottom band.
+    relaxed: One tonne locks the bottom band. The 2025 hauling goals paid 65 million at the lowest band.
+    progress: Hauling goals were the top 2025 earners (170 to 300 million per hour claims) and award pre-engineered modules.
+    needs: {odyssey: false}
+    roles: [haul, fight, explore]
+    engineering_role: general
+    modules: []
+    comfort: [sca, adc, sco, shield]
+    ships:
+      - {tier: budget, symbol: type6, note: A token tonne., build: [3000000, 5000000]}
+      - {tier: mid, symbol: type8, note: 22 to 24 million per two-jump trip in May 2025 reports., build: [50000000, 60000000]}
+      - {tier: meta, symbol: type9, note: 43 to 44 million per trip., build: [110000000, 170000000]}
+      - {tier: comfort, symbol: type8, note: Supercruise Assist, docking computer, shields on., build: [55000000, 75000000]}
+    engineering: [Whatever the goal's activity wants.]
+    bring: [Sign up at a Mission Board before the first hand-in or nothing counts]
+    steps:
+      - Open the Community Goal section of any Mission Board and sign up.
+      - Check supply at nearby markets, hand in often, watch the Transactions tab.
+      - Claim within two weeks. Engineered modules arrive days later in storage at the host.
+    tips:
+      - Play Solo at the host; contributions count in all modes.
+      - Watch for lockdown or war states blocking the host station.
+    dangers: [Losing bonds or cargo on death. Lockdowns at the host.]
+    income: {text: Hauling goals 170 to 300 million Cr per hour claims in 2025 plus a 65 to 230 million band payout., verified: false}
+    near: [community, services]
+    tools:
+      - {name: Inara community goals, url: "https://inara.cz/elite/communitygoals/", what: The live list with tiers.}
+      - {name: Frontier community goals, url: "https://www.elitedangerous.com/news", what: Announcements.}
+    sources: ["https://elite-dangerous.fandom.com/wiki/Community_Goals"]

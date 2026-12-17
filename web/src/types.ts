@@ -367,3 +367,177 @@ export interface EddnStatus {
   dropped: string[]
   software: { name: string; version: string }
 }
+
+export interface ActivityCheck {
+  name: string
+  why: string
+  have: boolean | null
+}
+
+export interface ComfortCheck {
+  key: string
+  name: string
+  what: string
+  cost: number
+  slot: string
+  have: boolean | null
+}
+
+export interface ActivityShipCard {
+  ship_id: number
+  name: string
+  display_name: string
+  ship_type: string
+  tier: string | null
+  is_current: boolean
+  in_transit: boolean
+  where: string
+  value: number
+  jump: number
+  cargo: number
+  loadout_known: boolean
+  modules: ActivityCheck[]
+  missing: string[]
+  comfort: ComfortCheck[]
+  comfort_missing: string[]
+  fit: number
+  links: { ship: string; engineering: string }
+}
+
+export interface RankNeed {
+  track: string
+  name: string
+  have: string
+  met: boolean
+}
+
+export interface ShipyardHit {
+  station: string
+  system: string
+  distance_ly: number
+  distance_ls: number
+  type: string
+  large_pads: number
+  price: number | null
+  updated: string
+}
+
+export interface BuySuggestion {
+  symbol: string
+  name: string
+  maker: string
+  size: string
+  tier: string
+  note: string
+  hull_cost: number
+  build: [number, number] | null
+  sco: boolean
+  available: string
+  kb_note: string
+  rank: RankNeed | null
+  affordable_hull: boolean
+  affordable_build: boolean
+  credits: number
+  where: ShipyardHit[]
+  where_error: string
+  links: { name: string; url: string }[]
+}
+
+export interface TierRow {
+  tier: string
+  symbol: string
+  name: string
+  maker: string
+  size: string
+  hull_cost: number
+  build: [number, number] | null
+  note: string
+  sco: boolean
+  available: string
+  rank: RankNeed | null
+  owned: boolean
+  owned_ship_id: number | null
+}
+
+export interface NearTarget {
+  kind: string
+  title: string
+  detail: string
+  view?: string
+  link?: string
+  body?: string
+  distance_text?: string
+}
+
+export interface ActivitySystem {
+  name: string
+  here: boolean
+  security: string
+  population: number
+  controlling_faction: string
+  source: string
+}
+
+export interface ActivityCard {
+  key: string
+  title: string
+  short: string
+  group: string
+  tag: string
+  needs_ok: boolean
+  needs_text: string
+  pick: { ship_id: number; name: string; display_name: string; tier: string | null; missing: string[]; is_current: boolean; loadout_known: boolean } | null
+  buy: { name: string; hull_cost: number; affordable_hull: boolean } | null
+  near_count: number
+  near_top: string
+  income: { text?: string; verified?: boolean }
+}
+
+export interface ActivitiesIndex {
+  system: ActivitySystem
+  activities: ActivityCard[]
+  hge_here: { faction: string; materials: string[] }[]
+  materials_near: { kind: string; name: string; system: string; detail: string; distance: number; view: string }[]
+  groups: { key: string; title: string }[]
+}
+
+export interface ActivityTable {
+  title: string
+  columns: string[]
+  rows: string[][]
+}
+
+export interface ActivityDetail {
+  key: string
+  title: string
+  short: string
+  group: string
+  tag: string
+  what: string
+  relaxed: string
+  progress: string
+  needs: { odyssey?: boolean }
+  engineering_role: string
+  weapons?: { name: string; damage: string; for: string }[]
+  suits?: { symbol: string; name: string; why: string }[]
+  engineering: string[]
+  bring: string[]
+  steps: string[]
+  tips: string[]
+  dangers: string[]
+  income: { text?: string; verified?: boolean }
+  tables?: ActivityTable[]
+  tools: { name: string; url: string; what: string }[]
+  sources: string[]
+  system: ActivitySystem
+  requirements: { name: string; kind?: string; met: boolean | null; detail: string }[]
+  your_ships: ActivityShipCard[]
+  pick: ActivityShipCard | null
+  buy: BuySuggestion[]
+  tiers: TierRow[]
+  near: NearTarget[]
+  comfort_kit: ComfortCheck[]
+  module_checks: ActivityCheck[]
+  story_options: { kind: string; title: string; why: string; payoff: string; for: string; note: string }[]
+  tier_meanings: Record<string, string>
+}

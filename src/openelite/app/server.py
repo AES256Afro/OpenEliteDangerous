@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
+from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.engineering import engineers as engineers_view
 from openelite.advisor.system_story import from_journal, story
 from openelite.advisor.tonight import tonight
@@ -33,7 +34,7 @@ from openelite.kb import blueprints as bp
 from openelite.kb.loader import load as kb_load
 from openelite.kb.loader import materials_by_symbol, outfitting_names
 from openelite.kb.names import rank_name, ship_name, suit_name
-from openelite.sources import edsm
+from openelite.sources import edsm, spansh
 from openelite.sources.galnet import community_goals, galnet
 from openelite.sources.http import Cache
 
@@ -189,6 +190,48 @@ def create_app(runtime: Runtime) -> FastAPI:
         if not rec:
             raise HTTPException(404, f"EDSM does not know a system called {name}")
         return story(rec, snap)
+
+    async def _sysrec(snap, system: str):
+        """Journal record for the current system, EDSM for a chosen one, None to mean "here"."""
+        if not system or system.lower() == (snap.location.system or "").lower():
+            return None
+        try:
+            rec = await asyncio.to_thread(edsm.system_record, cache, system)
+        except Exception as e:  # network
+            raise HTTPException(502, f"EDSM did not answer: {e}") from e
+        if not rec:
+            raise HTTPException(404, f"EDSM does not know a system called {system}")
+        return rec
+
+    @app.get("/api/activities")
+    async def activities_list(system: str = ""):
+        snap = runtime.snapshot()
+        rec = await _sysrec(snap, system)
+        return await asyncio.to_thread(activities_index, snap, rec, EdsmLookup(cache))
+
+    @app.get("/api/activities/{key}")
+    async def activity_one(key: str, system: str = ""):
+        snap = runtime.snapshot()
+        rec = await _sysrec(snap, system)
+
+        def shipyard(spansh_name: str, reference: str):
+            return spansh.nearest_shipyards(cache, spansh_name, reference)
+
+        out = await asyncio.to_thread(activity_detail, key, snap, rec, EdsmLookup(cache), shipyard)
+        if out is None:
+            raise HTTPException(404, f"No activity called {key}")
+        return out
+
+    @app.get("/api/shipyard/nearest")
+    async def shipyard_nearest(ship: str, system: str = ""):
+        snap = runtime.snapshot()
+        ref = system or snap.location.system
+        if not ref:
+            raise HTTPException(400, "No reference system: the journal has no location yet")
+        try:
+            return await asyncio.to_thread(spansh.nearest_shipyards, cache, ship, ref, 5)
+        except Exception as e:  # network
+            raise HTTPException(502, f"Spansh did not answer: {e}") from e
 
     @app.get("/api/map")
     async def galaxy_map(center: str = "", radius: float = 50):

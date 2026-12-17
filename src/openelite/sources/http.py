@@ -57,3 +57,27 @@ class Cache:
     def get_json(self, url: str, ttl: float, params: dict[str, Any] | None = None) -> tuple[Any, float]:
         body, at = self.get_text(url, ttl, params)
         return json.loads(body), at
+
+    def post_json(self, url: str, ttl: float, payload: dict[str, Any]) -> tuple[Any, float]:
+        """POST a JSON body and cache the answer under the url plus the body, same rules as get_text."""
+        key = "POST " + url + " " + json.dumps(payload, sort_keys=True)
+        p = self._path(key)
+        now = time.time()
+        rec = None
+        if p.exists():
+            try:
+                rec = json.loads(p.read_text(encoding="utf-8"))
+                if now - rec["at"] < ttl:
+                    return json.loads(rec["body"]), rec["at"]
+            except (OSError, ValueError, KeyError):
+                rec = None
+        try:
+            r = self._client.post(url, json=payload)
+            r.raise_for_status()
+            body = r.text
+            p.write_text(json.dumps({"at": now, "url": key, "body": body}), encoding="utf-8")
+            return json.loads(body), now
+        except (httpx.HTTPError, OSError):
+            if rec:
+                return json.loads(rec["body"]), rec["at"]
+            raise
