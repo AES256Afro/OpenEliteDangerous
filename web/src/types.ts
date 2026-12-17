@@ -329,7 +329,7 @@ export interface Settings {
   text_size: number
   inara: { enabled: boolean; commander_name: string }
   edsm: { enabled: boolean; commander_name: string }
-  capi: { enabled: boolean; client_id: string; redirect_port: number }
+  capi: { enabled: boolean; client_id: string; redirect_uri: string; redirect_port: number }
   eddn: { enabled: boolean }
   ai: { provider: string; base_url: string; model: string }
   alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number }
@@ -646,4 +646,60 @@ export interface TipsView {
   tip_count: number
   watched_count: number
   alerts_total: number
+}
+
+export interface SenderStatus {
+  pending: number
+  sent: number
+  rejected: number
+  failed: number
+  last_sent_at: number
+  last_error: string
+  blocked: string
+  next_try_in: number
+  history: { at: number; label: string; ok: boolean; accepted: number; rejected: number; error: string; notes: string[] }[]
+  enabled: boolean
+  commander: string
+  key: boolean
+}
+
+export interface CapiStatus {
+  enabled: boolean
+  client_id_set: boolean
+  redirect_uri: string
+  connected: boolean
+  customer_id: string
+  fid: string
+  fid_match: boolean | null
+  token_expires_in: number
+  login_pending: boolean
+  last_pull_at: number
+  last_error: string
+  last_result: {
+    commander?: string
+    credits?: number
+    debt?: number
+    docked?: boolean
+    system?: string
+    starport?: string
+    ship_type?: string
+    ship_name?: string
+    ships?: number
+    market_items?: number
+    shipyard_ships?: number
+    outfitting_modules?: number
+    station_match?: boolean | null
+    fid_match?: boolean | null
+    carrier?: string
+    pulled_at?: number
+  }
+  next_pull_in: number
+  folder: string
+}
+
+export interface SyncStatus {
+  edsm: SenderStatus & { discarded: number }
+  inara: SenderStatus & { profile: { name?: string; url?: string; squadron?: string; role?: string } }
+  capi: CapiStatus
+  live_only: boolean
 }

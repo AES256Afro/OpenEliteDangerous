@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>OpenEliteDangerous: signing in</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0b0d10; color: #e6e9ee; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 600px; padding: 32px 24px; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  p { margin: 8px 0; }
+  code { background: #161a20; padding: 2px 6px; border-radius: 4px; word-break: break-all; font-size: 13px; }
+  a { color: #f0a030; }
+  .muted { color: #8a93a3; font-size: 13px; }
+  .bad { color: #ff7a6b; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Signing you in to OpenEliteDangerous</h1>
+  <p id="msg">Handing Frontier's one-time code back to the app running on this PC.</p>
+  <p id="fallback" hidden>
+    If the app did not pick it up, make sure OpenEliteDangerous is running on this PC, then <a id="again" href="#">try again</a>.
+    If it runs on another port or another computer, copy this whole address and paste it into Settings, Frontier Companion API, "Paste the link the browser ended on":<br>
+    <code id="link"></code>
+  </p>
+  <p class="muted">This page stores nothing and talks to no server. It only forwards the code in its address to <code>http://127.0.0.1:51834</code>, where the app finishes the sign-in. The code is useless to anyone else: it only works together with a secret the app made when you pressed Connect.</p>
+</main>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var msg = document.getElementById('msg');
+    var code = q.get('code');
+    var err = q.get('error');
+    var target = 'http://127.0.0.1:51834/api/capi/callback?' + q.toString();
+    if (err) {
+      msg.innerHTML = '<span class="bad">Frontier answered: ' + err + '</span> ' + (q.get('error_description') || '') + '. Go back to the app and press Connect again.';
+      return;
+    }
+    if (!code) {
+      msg.textContent = 'There is no code in this address. Start the sign-in from the app: Settings, Frontier Companion API, Connect.';
+      return;
+    }
+    document.getElementById('link').textContent = location.href;
+    document.getElementById('again').href = target;
+    document.getElementById('fallback').hidden = false;
+    location.replace(target);
+  })();
+</script>
+</body>
+</html>

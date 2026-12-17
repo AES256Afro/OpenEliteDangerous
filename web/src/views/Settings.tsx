@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api'
-import type { Settings, SettingsResponse } from '../types'
-import { Badge, Ext, Panel } from '../ui'
+import type { CapiStatus, Settings, SettingsResponse } from '../types'
+import { Badge, Ext, Panel, useFetch } from '../ui'
 
 export function SettingsView({ settings, reload }: { settings: SettingsResponse | null; reload: () => Promise<void> }) {
   if (!settings) return <p className="muted">Loading settings.</p>
@@ -151,6 +151,10 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
           <input type="password" placeholder={present.inara_api_key ? 'stored (paste a new one to replace)' : 'paste key'} value={secrets.inara_api_key || ''} onChange={(e) => setSecrets({ ...secrets, inara_api_key: e.target.value })} />
         </Field>
         <SaveBtn keys={['inara']} secretKeys={['inara_api_key']} />
+        <TestLine url="/api/inara/test" label="Check the key" render={(r) => <>Inara knows {r.name as string}{r.squadron ? `, ${r.squadron as string}` : ''}. {r.url ? <Ext href={r.url as string}>Your profile</Ext> : null}</>} />
+        <p className="small muted" style={{ marginTop: 8 }}>
+          What goes: ships and loadouts, materials and cargo, ranks, engineers, missions, jumps and dockings, deaths and interdictions, community goals, suits. What never goes: your friends list, anything from a beta or Legacy journal. Inara asks apps to send batches at most twice a minute; this one sends every 35 seconds and only what changed.
+        </p>
       </Panel>
 
       <Panel title="EDSM" actions={present.edsm_api_key ? <Badge tone="ok">key stored</Badge> : <Badge>no key</Badge>}>
@@ -173,6 +177,10 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
           <input type="password" placeholder={present.edsm_api_key ? 'stored (paste a new one to replace)' : 'paste key'} value={secrets.edsm_api_key || ''} onChange={(e) => setSecrets({ ...secrets, edsm_api_key: e.target.value })} />
         </Field>
         <SaveBtn keys={['edsm']} secretKeys={['edsm_api_key']} />
+        <TestLine url="/api/edsm/test" label="Check the key" render={(r) => <>EDSM accepted the key. {r.url ? <Ext href={r.url as string}>Your flight log</Ext> : null}</>} />
+        <p className="small muted" style={{ marginTop: 8 }}>
+          Every journal event EDSM wants goes to it within 15 seconds while you play, with the system and station it happened at. EDSM publishes the list of events it discards (chat, music, UI noise), and this app drops those before sending.
+        </p>
       </Panel>
 
       <Panel title="Frontier Companion API (cAPI)" actions={present.capi_refresh_token ? <Badge tone="ok">connected</Badge> : <Badge>not connected</Badge>}>
@@ -187,7 +195,7 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
           <li>
             Add this redirect endpoint exactly: <code className="small">https://aes256afro.github.io/OpenEliteDangerous/auth/</code>. Frontier only accepts https, so a tiny page on GitHub bounces the login back to this app on your PC.
           </li>
-          <li>Copy the Client ID into the box below and save, then press Connect.</li>
+          <li>Copy the Client ID into the box below and save, then press Connect. Your browser opens Frontier's login; sign in (an email code may follow) and allow the app. The browser lands on the GitHub page, which hands the code back to the app here.</li>
         </ol>
         <Field label="Use cAPI" help="Pull market, outfitting, shipyard, carrier and recent journals from Frontier once connected.">
           <label className="check">
@@ -197,15 +205,7 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
         <Field label="Client ID" help="From your developer client page. It is not secret, but it is yours; keep it out of screenshots you post.">
           <input type="text" value={s.capi.client_id} onChange={(e) => patch('capi', { ...s.capi, client_id: e.target.value })} />
         </Field>
-        <div className="btn-row" style={{ paddingTop: 10 }}>
-          <button className="btn primary" onClick={() => save(['capi'])}>
-            Save
-          </button>
-          <button className="btn" disabled title="The login flow lands in the next build.">
-            Connect
-          </button>
-          {saved === 'capi' && <span className="ok small">Saved</span>}
-        </div>
+        <CapiControls saved={saved === 'capi'} save={() => save(['capi'])} clientId={s.capi.client_id} reload={reload} />
       </Panel>
 
       <Panel title="Assistant (optional)">
@@ -260,5 +260,145 @@ function Field({ label, help, children }: { label: string; help?: ReactNode; chi
       <div>{children}</div>
       {help && <div className="help">{help}</div>}
     </div>
+  )
+}
+
+function TestLine({ url, label, render }: { url: string; label: string; render: (r: Record<string, unknown>) => ReactNode }) {
+  const [busy, setBusy] = useState(false)
+  const [out, setOut] = useState<Record<string, unknown> | null>(null)
+  const run = async () => {
+    setBusy(true)
+    setOut(null)
+    try {
+      setOut(await api.post<Record<string, unknown>>(url, {}))
+    } catch (e) {
+      setOut({ ok: false, error: (e as Error).message })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="btn-row small" style={{ paddingTop: 6, alignItems: 'center' }}>
+      <button className="btn small" onClick={run} disabled={busy}>
+        {busy ? 'Checking' : label}
+      </button>
+      {out && (out.ok ? <span className="ok">{render(out)}</span> : <span className="bad">{String(out.error || 'refused')}</span>)}
+    </div>
+  )
+}
+
+function CapiControls({ saved, save, clientId, reload }: { saved: boolean; save: () => Promise<void>; clientId: string; reload: () => Promise<void> }) {
+  const [tick, setTick] = useState(0)
+  const st = useFetch<CapiStatus>('/api/capi/status', tick)
+  const [msg, setMsg] = useState<{ tone: 'ok' | 'bad' | 'muted'; text: ReactNode } | null>(null)
+  const [pasted, setPasted] = useState('')
+  const [loginUrl, setLoginUrl] = useState('')
+  const [busy, setBusy] = useState('')
+  const c = st.data
+
+  // While a login is pending, look again every few seconds so the panel flips to "connected" on its own.
+  useEffect(() => {
+    if (!c?.login_pending || c.connected) return
+    const t = window.setInterval(() => setTick((n) => n + 1), 4000)
+    return () => window.clearInterval(t)
+  }, [c?.login_pending, c?.connected])
+
+  const run = async (what: string, fn: () => Promise<ReactNode>) => {
+    setBusy(what)
+    setMsg(null)
+    try {
+      const text = await fn()
+      setMsg({ tone: 'ok', text })
+    } catch (e) {
+      setMsg({ tone: 'bad', text: (e as Error).message.replace(/^\d{3} /, '') })
+    } finally {
+      setBusy('')
+      setTick((n) => n + 1)
+      await reload()
+    }
+  }
+
+  const connect = () =>
+    run('connect', async () => {
+      await save()
+      const r = await api.get<{ url: string }>('/api/capi/login?open=1')
+      setLoginUrl(r.url)
+      return (
+        <>
+          Frontier's login opened in your browser. If it did not, <a href={r.url} target="_blank" rel="noreferrer">open it here</a>. This panel updates itself once the sign-in lands.
+        </>
+      )
+    })
+  const paste = () =>
+    run('paste', async () => {
+      const r = await api.post<{ ok: boolean; customer_id: string }>('/api/capi/paste', { text: pasted })
+      setPasted('')
+      return `Connected to Frontier as customer F${r.customer_id || '?'}.`
+    })
+  const pull = () =>
+    run('pull', async () => {
+      const r = await api.post<CapiStatus['last_result']>('/api/capi/pull', {})
+      return `Pulled: ${r.commander || 'profile'}, ${r.ships ?? 0} ships, ${r.credits?.toLocaleString() ?? '?'} Cr${r.market_items ? `, ${r.market_items} market items` : ''}${r.shipyard_ships ? `, ${r.shipyard_ships} ships for sale` : ''}.`
+    })
+  const disconnect = () =>
+    run('disconnect', async () => {
+      await api.post('/api/capi/disconnect', {})
+      return 'Disconnected. The saved login is gone from this PC; revoke the app at Frontier too if you like.'
+    })
+
+  return (
+    <>
+      <div className="btn-row" style={{ paddingTop: 10 }}>
+        <button className="btn" onClick={() => save()}>
+          Save
+        </button>
+        {c?.connected ? (
+          <>
+            <button className="btn primary" onClick={pull} disabled={busy !== ''}>
+              {busy === 'pull' ? 'Pulling' : 'Pull from Frontier now'}
+            </button>
+            <button className="btn" onClick={disconnect} disabled={busy !== ''}>
+              Disconnect
+            </button>
+          </>
+        ) : (
+          <button className="btn primary" onClick={connect} disabled={busy !== '' || !clientId.trim()} title={clientId.trim() ? '' : 'Paste the Client ID first'}>
+            {busy === 'connect' ? 'Opening' : 'Connect'}
+          </button>
+        )}
+        {saved && <span className="ok small">Saved</span>}
+      </div>
+      {msg && <p className={`small ${msg.tone}`} style={{ marginTop: 8 }}>{msg.text}</p>}
+      {c && (
+        <div className="small" style={{ marginTop: 10 }}>
+          {c.connected ? (
+            <>
+              <Badge tone={c.fid_match === false ? 'bad' : 'ok'}>{c.customer_id || 'connected'}</Badge>{' '}
+              {c.fid_match === false && <span className="bad">This is not the account in the journal ({c.fid}). Disconnect and sign in with the right one.</span>}
+              {c.fid_match === true && <span className="muted">Same account as the journal. </span>}
+              {c.fid_match === null && <span className="muted">Journal account not seen yet; start the game once to confirm it is the same account. </span>}
+              <span className="muted">Access token {c.token_expires_in > 0 ? `good for ${Math.round(c.token_expires_in / 60)} min, renewed automatically` : 'will be renewed on the next pull'}. The sign-in itself lasts 25 days.</span>
+              {c.last_result?.pulled_at ? (
+                <span className="muted"> Last pull: {c.last_result.commander}, {c.last_result.ships} ships, {c.last_result.system}{c.last_result.starport ? `, ${c.last_result.starport}` : ''}. Raw JSON in <code>{c.folder}</code>.</span>
+              ) : null}
+            </>
+          ) : (
+            <span className="muted">
+              Not connected.{c.login_pending ? ' A login is in progress in your browser.' : ''} {c.last_error ? <span className="bad">{c.last_error}</span> : null}
+            </span>
+          )}
+        </div>
+      )}
+      {!c?.connected && (loginUrl || c?.login_pending) && (
+        <Field label="Paste the link the browser ended on" help="Only needed when the GitHub page could not reach the app (another port, another PC, a strict browser). Copy the whole address from the browser's address bar after signing in and paste it here.">
+          <div className="btn-row">
+            <input type="text" value={pasted} onChange={(e) => setPasted(e.target.value)} placeholder="https://aes256afro.github.io/OpenEliteDangerous/auth/?code=...&state=..." style={{ flex: 1 }} />
+            <button className="btn small" onClick={paste} disabled={!pasted.trim() || busy !== ''}>
+              Finish sign-in
+            </button>
+          </div>
+        </Field>
+      )}
+    </>
   )
 }

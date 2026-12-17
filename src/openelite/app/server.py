@@ -11,6 +11,7 @@ import json
 import os
 import queue
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -37,11 +38,22 @@ from openelite.kb.loader import load as kb_load
 from openelite.kb.loader import materials_by_symbol, outfitting_names
 from openelite.kb.names import rank_name, ship_name, suit_name
 from openelite.sources import edsm, spansh
+from openelite.sources.capi import CapiError, parse_callback
 from openelite.sources.galnet import community_goals, galnet
 from openelite.sources.http import Cache
 
 LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "[::1]"}
 DEV_ORIGINS = {"http://localhost:5173", "http://127.0.0.1:5173"}
+
+
+def _capi_page(ok: bool, text: str) -> Response:
+    tone = "#7bd88f" if ok else "#ff7a6b"
+    title = "Connected" if ok else "Not connected"
+    html = f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><title>OpenEliteDangerous: {title}</title>
+<style>body{{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d10;color:#e6e9ee;font:15px/1.5 system-ui,sans-serif}}
+main{{max-width:560px;padding:32px 24px}}h1{{font-size:20px;margin:0 0 8px;color:{tone}}}a{{color:#f0a030}}</style></head>
+<body><main><h1>{title}</h1><p>{text}</p><p>You can close this tab. <a href="/#/sync">Back to Data and sync</a> in the app.</p></main></body></html>"""
+    return Response(html, media_type="text/html")
 
 
 def static_dir() -> Path | None:
@@ -55,6 +67,10 @@ def static_dir() -> Path | None:
         if (candidate / "index.html").exists():
             return candidate
     return None
+
+
+class PastedLink(BaseModel):
+    text: str
 
 
 class BuildText(BaseModel):
@@ -278,6 +294,84 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def engineers_api():
         return engineers_view(runtime.snapshot())
 
+    # ------------------------------------------------------------------ sync: EDSM, Inara, cAPI
+    @app.get("/api/sync")
+    async def sync_status():
+        snap = runtime.snapshot()
+        s = runtime.store.settings
+        sec = runtime.store.secrets
+        edsm_st = runtime.edsm.status()
+        edsm_st.update({"enabled": s.edsm.enabled, "commander": s.edsm.commander_name or snap.commander, "key": bool(sec.edsm_api_key), "discarded": len(runtime.edsm.discard_list())})
+        inara_st = runtime.inara.status()
+        inara_st.update({"enabled": s.inara.enabled, "commander": s.inara.commander_name or snap.commander, "key": bool(sec.inara_api_key), "profile": runtime.inara.profile})
+        return {"edsm": edsm_st, "inara": inara_st, "capi": runtime.capi.status(snap.fid), "live_only": True}
+
+    @app.post("/api/edsm/test")
+    async def edsm_test():
+        snap = runtime.snapshot()
+        return runtime.edsm.test(runtime.store.settings.edsm.commander_name.strip() or snap.commander, runtime.store.secrets.edsm_api_key.strip())
+
+    @app.post("/api/inara/test")
+    async def inara_test():
+        snap = runtime.snapshot()
+        return runtime.inara.test(runtime.store.settings.inara.commander_name.strip() or snap.commander, runtime.store.secrets.inara_api_key.strip(), snap.fid)
+
+    @app.get("/api/capi/status")
+    async def capi_status():
+        return runtime.capi.status(runtime.snapshot().fid)
+
+    @app.get("/api/capi/login")
+    async def capi_login(open: bool = False):
+        try:
+            url = runtime.capi.login_url()
+        except CapiError as e:
+            raise HTTPException(400, str(e)) from e
+        if open:
+            import webbrowser
+
+            threading.Thread(target=webbrowser.open, args=(url,), daemon=True).start()
+        return {"url": url}
+
+    def _finish(code: str, state: str) -> dict[str, Any]:
+        snap = runtime.snapshot()
+        return runtime.capi.finish_login(code, state, snap.fid)
+
+    @app.get("/api/capi/callback")
+    async def capi_callback(code: str = "", state: str = "", error: str = "", error_description: str = ""):
+        if error:
+            return _capi_page(False, f"Frontier answered: {error}. {error_description}".strip())
+        try:
+            out = _finish(code, state)
+        except CapiError as e:
+            return _capi_page(False, str(e))
+        return _capi_page(True, f"Connected to Frontier as customer F{out.get('customer_id') or '?'}.")
+
+    @app.post("/api/capi/paste")
+    async def capi_paste(body: PastedLink):
+        try:
+            code, state = parse_callback(body.text)
+            return _finish(code, state)
+        except CapiError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/capi/pull")
+    async def capi_pull():
+        snap = runtime.snapshot()
+        legacy = False
+        try:
+            legacy = int((snap.session.game_version or "4").split(".")[0]) < 4
+        except ValueError:
+            pass
+        try:
+            return runtime.capi.pull(fid=snap.fid, docked_station=snap.location.station if snap.location.docked else "", legacy=legacy, has_carrier=bool(snap.carrier))
+        except CapiError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/capi/disconnect")
+    async def capi_disconnect():
+        runtime.capi.disconnect()
+        return {"ok": True}
+
     @app.get("/api/tips")
     async def tips_api():
         return tips_view(runtime.snapshot(), runtime.alerts)
@@ -455,6 +549,8 @@ def create_app(runtime: Runtime) -> FastAPI:
         folder_changed = new.journal_dir != runtime.store.settings.journal_dir
         runtime.store.settings = new
         runtime.store.save()
+        runtime.edsm.unblock()
+        runtime.inara.unblock()
         if folder_changed:
             runtime.rescan()
         return {"ok": True, "settings": new.model_dump()}
@@ -469,6 +565,10 @@ def create_app(runtime: Runtime) -> FastAPI:
         current.update({k: str(v) for k, v in body.items()})
         runtime.store.secrets = Secrets.model_validate(current)
         runtime.store.save()
+        if "edsm_api_key" in body:
+            runtime.edsm.unblock()
+        if "inara_api_key" in body:
+            runtime.inara.unblock()
         return {"ok": True}
 
     # ------------------------------------------------------------------ static page

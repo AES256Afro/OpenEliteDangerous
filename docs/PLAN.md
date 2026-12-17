@@ -64,13 +64,14 @@ Builder on the module database (coriolis-data plus FDevIDs), with the player's s
 
 Short cards that surface when they apply, driven by journal conditions: neutron and white dwarf cones, black holes, high-gravity landings, heat while scooping, Thargoid systems, notoriety and fines, how to scan special bodies for the mapping and first-footfall bonuses, exobiology sample distances.
 
-### 3.10 Data and sync (partial)
+### 3.10 Data and sync (done, two imports left)
 
-Done: journal status, service explanations, settings with direct links for Inara (`inara.cz/settings-api`), EDSM (`edsm.net/settings/api`) and Frontier (`user.frontierstore.net/developer`). Next, in order:
-1. EDDN uploader (default on, first-run notice): commodity, outfitting, shipyard, journal, FSS and navroute schemas with the personal fields stripped.
-2. Inara sync every 35 s, batched, keyed by the player's API key; app name registered on the Inara API thread.
-3. EDSM flight log upload with the discard list, and EDSM travel history import to fill visited systems.
-4. Frontier cAPI: PKCE login through a GitHub Pages relay page, token rotation, profile, market, shipyard, fleet carrier, journals for the last 25 days.
+Done: journal status; EDDN uploader (default on, first-run notice, live schemas, personal fields stripped); Inara sync (one batch every 35 s, only changes, startup snapshot of ranks, reputation, engineers, ship, loadout and credits, never the friends list, never beta or Legacy data; `sources/inara.py`); EDSM flight-log upload (EDSM's own discard list fetched daily with a vendored fallback, transient system, coordinates, station and ship fields, msgnum handling; `sources/edsm_sync.py`); Frontier cAPI (PKCE sign-in through the GitHub Pages relay `docs/auth/index.html`, state and customer-id checks against the journal FID, refresh-token rotation, one query set a minute, profile, market, shipyard and fleet carrier saved as JSON under the data folder; `sources/capi.py`). Settings has Connect, Pull, Disconnect and a paste-the-link fallback for the sign-in, plus "Check the key" for Inara and EDSM; Data and sync shows what left the PC for each service.
+
+Left:
+1. EDSM travel-history import to fill visited systems from before the oldest journal on this PC.
+2. cAPI journals for the last 25 days (`/journal/YYYY/MM/DD`) merged into the replay when the local journal folder is missing days.
+3. cAPI market, outfitting and shipyard folded into the station views (today the JSON is saved and summarized only).
 
 ### 3.11 Assistant (later, opt-in)
 
@@ -86,11 +87,11 @@ PyInstaller onedir plus Inno Setup installer for Windows, GitHub Actions buildin
 |---|---|---|
 | M0 Foundation | Journal, state, API, shell, eight views, materials, engineers, worth doing | done |
 | M1 Story and alerts | This system, Galnet, alert engine, voice | done |
-| M2 Knowledge | Activities, tips, loadout tiers, Powerplay and broker tables from the research reports | next |
-| M3 Map | Three.js map, EDSM and Spansh lookups, markers, system selection into the story | next |
+| M2 Knowledge | Activities, tips, loadout tiers, Powerplay and broker tables from the research reports | done (Powerplay and broker tables still from the kb only) |
+| M3 Map | Three.js map, EDSM and Spansh lookups, markers, system selection into the story | done |
 | M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, remote-workshop advice | next |
-| M5 Sync | EDDN, Inara, EDSM, cAPI | next |
-| M6 Loadouts | Builder, SLEF import and export, suggested fits | next |
+| M5 Sync | EDDN, Inara, EDSM, cAPI | done |
+| M6 Loadouts | Builder, SLEF import and export, suggested fits | import, export, compare and fits done; builder next |
 | M7 Release | Installer, CI, first tagged release | next |
 | M8 Assistant and Mac | Opt-in assistant, macOS bundle | later |
 
@@ -101,6 +102,13 @@ Three passes against the field, each a short report in `docs/sweeps/` with "they
 2. Websites: Inara, EDSM, Spansh, Coriolis, EDSY, EDDB successors, Canonn, EDAstro, Elite Dangerous Star Map, bgs tools (Elite BGS, Sector Watch).
 3. Voice and overlays: EDCoPilot, HCS VoicePacks, VoiceAttack profiles, Elite Dangerous overlay tools; what alerts and spoken help they give that we do not.
 
+All three reports are in. What they changed, and what is queued from them:
+
+- Sweep 1 (companion apps) gave the alert rules for on-foot and ship status bits, the EDDN message set and the first-run notice.
+- Sweep 3 (voice, overlays) found two on-foot status bugs (fixed) and set the spoken-alert wording.
+- Sweep 2 (websites, `docs/sweeps/2-websites.md`, "Top 15 additions") ranks what is worth building against the sites. Already done from that list: 4 (build import and retrofit diff: Loadouts), 15 (Coriolis and EDSY hand-off; deep links partly). Queued, in the report's order, for M4 and a new M9 "Finders": 1 nearest services finder (Spansh station search, already used for shipyards, extended to material traders, brokers, factors, Vista Genomics, modules), 2 sell and buy finder for the hold, 3 routes inside the app (Spansh plotter jobs drawn on the map), 5 HGE and material target finder on the wishlist, 6 exobiology values from Canonn's codex table, 7 exploration earnings and Road to Riches, 8 BGS history and the tick, 9 Powerplay cycle card, 10 colonisation depot tracker, 11 trade routes, 12 mining hotspots, 13 codex gaps, 14 sights near you from EDAstro's GEC. Its "Link out instead of rebuilding" section is the source for the "Open in" rows (Inara, EDSM, Spansh, Canonn, EDAstro patterns), and "Not worth copying" is the list we hold to.
+- Inara inventory (`docs/research/inara-inventory.md`): confirmed the two read events, the 48 write events, the two-requests-a-minute figure and the registration steps (message Artie with the exact appName, purpose, description and URL). The sender runs with `isBeingDeveloped: true` until the name is accepted.
+
 ## 6. Not planned
 
 - Anything that touches the game process, screen, keyboard or files other than the journal folder.
@@ -110,5 +118,6 @@ Three passes against the field, each a short report in `docs/sweeps/` with "they
 ## 7. Open points for the owner
 
 1. Older journals from a previous PC: copying them into the journal folder fills visited systems and history; EDSM import is the alternative once connected.
-2. The cAPI redirect endpoint to register, once the relay page exists: `https://aes256afro.github.io/OpenEliteDangerous/auth/`.
-3. Inara app name registration on their API forum thread (needed before Inara sync goes live for other users).
+2. The cAPI redirect endpoint registered on the Frontier client must be exactly `https://aes256afro.github.io/OpenEliteDangerous/auth/` (GitHub Pages serves `docs/`; the page is in `docs/auth/index.html`).
+3. Inara app name registration: message Artie on Inara with the appName `OpenEliteDangerous`, what it does, a short description for the public list and the repository URL. Until the name is accepted Inara refuses the batches, and the Data and sync page shows the refusal.
+4. Canonn asks for a word on their Discord before an app uses their query functions (sweep 2, item 13).

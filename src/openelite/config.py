@@ -52,6 +52,8 @@ class EdsmSettings(BaseModel):
 class CapiSettings(BaseModel):
     enabled: bool = False
     client_id: str = ""
+    # Frontier accepts only https redirect URIs, so a static page bounces the code back to 127.0.0.1.
+    redirect_uri: str = "https://aes256afro.github.io/OpenEliteDangerous/auth/"
     redirect_port: int = 51835
 
 
@@ -97,6 +99,7 @@ class Secrets(BaseModel):
     capi_refresh_token: str = ""
     capi_access_token: str = ""
     capi_token_expires: float = 0.0
+    capi_customer_id: str = ""
     ai_api_key: str = ""
 
 

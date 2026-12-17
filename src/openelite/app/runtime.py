@@ -21,7 +21,11 @@ from openelite.journal.reader import (
     read_companion,
 )
 from openelite.journal.state import CommanderState
+from openelite.sources.capi import Capi
 from openelite.sources.eddn import EddnBuilder, EddnSender
+from openelite.sources.edsm_sync import EdsmUploader
+from openelite.sources.http import Cache
+from openelite.sources.inara import InaraBuilder, InaraSender
 
 log = logging.getLogger(__name__)
 
@@ -56,6 +60,17 @@ class Runtime:
         self.speaker = Speaker(self.store.settings.alerts.voice_rate)
         self.eddn = EddnBuilder()
         self.eddn_sender = EddnSender(self.store.home / "eddn_pending.json", enabled=lambda: self.store.settings.eddn.enabled)
+        self.edsm = EdsmUploader(
+            credentials=lambda: (self.store.settings.edsm.commander_name.strip() or self.state.commander, self.store.secrets.edsm_api_key.strip()),
+            cache=Cache(self.store.cache_dir / "http"),
+            enabled=lambda: self.store.settings.edsm.enabled,
+        )
+        self.inara_builder = InaraBuilder()
+        self.inara = InaraSender(
+            credentials=lambda: (self.store.settings.inara.commander_name.strip() or self.state.commander, self.store.secrets.inara_api_key.strip(), self.state.fid),
+            enabled=lambda: self.store.settings.inara.enabled,
+        )
+        self.capi = Capi(self.store)
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:
@@ -63,10 +78,14 @@ class Runtime:
         self._thread = threading.Thread(target=self._run, name="journal", daemon=True)
         self._thread.start()
         self.eddn_sender.start()
+        self.edsm.start()
+        self.inara.start()
 
     def stop(self) -> None:
         self._stop.set()
         self.eddn_sender.stop()
+        self.edsm.stop()
+        self.inara.stop()
 
     def rescan(self) -> None:
         """Forget everything and replay from the first journal file (after a folder change)."""
@@ -139,7 +158,11 @@ class Runtime:
             return
         raised = []
         outgoing = []
+        inara_out = []
         share = self.store.settings.eddn.enabled
+        beta = self.tail.path is not None and self.tail.path.name.startswith(("JournalAlpha", "JournalBeta"))
+        to_edsm = self.store.settings.edsm.enabled and not beta
+        to_inara = self.store.settings.inara.enabled and not beta
         if share and self.tail.path is not None:
             # Alpha and beta journals must go to the test schemas.
             self.eddn.beta = self.tail.path.name.startswith(("JournalAlpha", "JournalBeta"))
@@ -149,6 +172,10 @@ class Runtime:
                 raised.extend(self.alerts.on_event(ev, self.state))
                 if share:
                     outgoing.extend(self.eddn.on_event(ev, self.journal_dir))
+                if to_edsm:
+                    self.edsm.on_event(ev, self.state)
+                if to_inara:
+                    inara_out.extend(self.inara_builder.on_event(ev, self.state))
             for name, obj in companions.items():
                 self.state.apply_companion(name, obj)
                 if name == "Status.json":
@@ -156,6 +183,8 @@ class Runtime:
                     self.eddn.on_status(obj)
         if outgoing:
             self.eddn_sender.submit(outgoing)
+        if inara_out:
+            self.inara.submit(inara_out)
         for ev in events:
             if ev.get("event") in LIVE_EVENTS:
                 self._publish({"type": "journal", "event": ev})

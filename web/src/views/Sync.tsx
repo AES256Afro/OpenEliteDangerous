@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { ago, num } from '../format'
-import type { CommanderState, EddnStatus, JournalStatus, SettingsResponse } from '../types'
+import type { CommanderState, EddnStatus, JournalStatus, SenderStatus, SettingsResponse, SyncStatus } from '../types'
 import { Badge, KV, Panel, useFetch } from '../ui'
 
 export function Sync({ state, settings, nav }: { state: CommanderState; settings: SettingsResponse | null; nav: (to: string) => void }) {
   const j = useFetch<JournalStatus>('/api/journal', state.version)
   const e = useFetch<EddnStatus>('/api/eddn', state.version)
+  const sy = useFetch<SyncStatus>('/api/sync', state.version)
   const [busy, setBusy] = useState(false)
   const s = settings?.settings
   const present = settings?.secrets_present || {}
@@ -34,7 +35,7 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
       key: 'inara',
       name: 'Inara',
       on: !!s?.inara.enabled,
-      ready: !!present.inara_api_key && !!s?.inara.commander_name,
+      ready: !!present.inara_api_key && !!(s?.inara.commander_name || state.commander),
       what: 'Your ships, materials, ranks, engineers, missions and location go to your own Inara profile.',
       why: 'Inara then shows your fleet and materials on any device, and its wishlist and nearest-station tools work against your real inventory.',
     },
@@ -42,7 +43,7 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
       key: 'edsm',
       name: 'EDSM',
       on: !!s?.edsm.enabled,
-      ready: !!present.edsm_api_key && !!s?.edsm.commander_name,
+      ready: !!present.edsm_api_key && !!(s?.edsm.commander_name || state.commander),
       what: 'Jumps, scans and your position go to your EDSM flight log.',
       why: 'EDSM keeps your full travel history even when the game deletes old journals, and feeds the map here with systems you have been to.',
     },
@@ -162,6 +163,69 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
         )}
       </Panel>
 
+      {sy.data && (
+        <div className="cols even">
+          <SenderPanel
+            title="What left this PC for EDSM"
+            st={sy.data.edsm}
+            nav={nav}
+            settingsKey="edsm"
+            idle="Nothing sent yet this session. Jump, scan or dock and the events appear here within 15 seconds."
+            note={`EDSM publishes a list of ${num(sy.data.edsm.discarded)} event types it does not want (chat, music, menus); those never leave this PC.`}
+          />
+          <SenderPanel
+            title="What left this PC for Inara"
+            st={sy.data.inara}
+            nav={nav}
+            settingsKey="inara"
+            idle="Nothing sent yet this session. The first live event sends your ranks, reputation, engineers, current ship and inventories; after that only changes go."
+            note={sy.data.inara.profile?.url ? <>Inara profile: <a href={sy.data.inara.profile.url} target="_blank" rel="noreferrer">{sy.data.inara.profile.name}</a>. Batches go every 35 seconds, inside Inara's limit of two requests a minute.</> : 'Batches go every 35 seconds, inside Inara\'s limit of two requests a minute. Friends are never sent.'}
+          />
+        </div>
+      )}
+      {sy.data && (
+        <Panel
+          title="Frontier Companion API"
+          actions={
+            sy.data.capi.connected ? (
+              <Badge tone={sy.data.capi.fid_match === false ? 'bad' : 'ok'}>{sy.data.capi.customer_id || 'connected'}</Badge>
+            ) : (
+              <Badge>{sy.data.capi.enabled ? 'not connected' : 'off'}</Badge>
+            )
+          }
+        >
+          {sy.data.capi.connected ? (
+            <KV
+              rows={[
+                ['Account', sy.data.capi.fid_match === false ? <span key="a" className="bad">different from the journal ({sy.data.capi.fid})</span> : sy.data.capi.fid_match ? 'same as the journal' : 'journal account not seen yet'],
+                ['Sign-in', `token ${sy.data.capi.token_expires_in > 0 ? `good for ${Math.round(sy.data.capi.token_expires_in / 60)} min` : 'renews on next pull'}; the login itself lasts 25 days`],
+                ['Last pull', sy.data.capi.last_pull_at ? ago(new Date(sy.data.capi.last_pull_at * 1000).toISOString()) : 'none yet'],
+                ...(sy.data.capi.last_result?.pulled_at
+                  ? ([
+                      ['Profile', `${sy.data.capi.last_result.commander}, ${num(sy.data.capi.last_result.credits || 0)} Cr, ${sy.data.capi.last_result.ships} ships, ${sy.data.capi.last_result.ship_type}${sy.data.capi.last_result.ship_name ? ` "${sy.data.capi.last_result.ship_name}"` : ''}`],
+                      ['Where', `${sy.data.capi.last_result.system}${sy.data.capi.last_result.starport ? `, ${sy.data.capi.last_result.starport}` : ''}${sy.data.capi.last_result.docked ? ' (docked)' : ''}`],
+                      ['Station data', sy.data.capi.last_result.market_items ? `${num(sy.data.capi.last_result.market_items)} commodities, ${num(sy.data.capi.last_result.outfitting_modules || 0)} modules, ${num(sy.data.capi.last_result.shipyard_ships || 0)} ships` : sy.data.capi.last_result.station_match === false ? 'skipped: Frontier thinks you are docked somewhere else' : 'none (not docked)'],
+                    ] as [string, React.ReactNode][])
+                  : []),
+                ...(sy.data.capi.last_error ? [['Last problem', <span key="e" className="warn small">{sy.data.capi.last_error}</span>] as [string, React.ReactNode]] : []),
+                ['Raw files', <span key="f" className="mono small">{sy.data.capi.folder}</span>],
+              ]}
+            />
+          ) : (
+            <p className="muted small">
+              Frontier's own read-only API fills in what the journal cannot: the full market, outfitting and shipyard of the station you are docked at, your fleet carrier, and the account's journals from the last 25 days. It needs a one-time sign-in from{' '}
+              <a href="#/settings" onClick={() => nav('settings/capi')}>
+                Settings
+              </a>
+              . {sy.data.capi.last_error && <span className="bad">{sy.data.capi.last_error}</span>}
+            </p>
+          )}
+          <p className="muted small" style={{ marginTop: 10 }}>
+            The app asks Frontier at most once a minute and only when you press Pull in Settings. It never writes anything to your account; the API cannot.
+          </p>
+        </Panel>
+      )}
+
       <div className="cols even">
         {services.map((sv) => (
           <Panel
@@ -182,5 +246,58 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
         ))}
       </div>
     </div>
+  )
+}
+
+function SenderPanel({ title, st, nav, settingsKey, idle, note }: { title: string; st: SenderStatus; nav: (to: string) => void; settingsKey: string; idle: string; note: React.ReactNode }) {
+  const badge = !st.enabled ? <Badge>off</Badge> : st.blocked ? <Badge tone="bad">stopped</Badge> : !st.key ? <Badge tone="warn">no key</Badge> : st.pending ? <Badge tone="ok">{num(st.pending)} waiting</Badge> : <Badge tone="ok">up to date</Badge>
+  return (
+    <Panel title={title} actions={badge}>
+      {st.blocked && (
+        <p className="tip bad small" style={{ marginBottom: 10 }}>
+          {st.blocked}{' '}
+          <a href="#/settings" onClick={() => nav(`settings/${settingsKey}`)}>
+            Open settings
+          </a>
+          . Nothing is lost: the events wait here and go once the key works.
+        </p>
+      )}
+      <KV
+        rows={[
+          ['Commander', st.commander || 'unknown until the game runs'],
+          ['Sent this session', num(st.sent)],
+          ['Last sent', st.last_sent_at ? ago(new Date(st.last_sent_at * 1000).toISOString()) : 'nothing yet'],
+          ['Refused', st.rejected ? <span key="r" className="warn">{num(st.rejected)}</span> : '0'],
+          ...(st.next_try_in ? [['Next try', `in ${st.next_try_in} s`] as [string, React.ReactNode]] : []),
+          ...(st.last_error && !st.blocked ? [['Last problem', <span key="e" className="warn small">{st.last_error}</span>] as [string, React.ReactNode]] : []),
+        ]}
+      />
+      {st.history.length > 0 ? (
+        <table className="table small" style={{ marginTop: 12 }}>
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>What</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {st.history.slice(0, 8).map((h, i) => (
+              <tr key={i}>
+                <td className="muted">{ago(new Date(h.at * 1000).toISOString())}</td>
+                <td>
+                  {h.label}
+                  {h.notes.length > 0 && <div className="faint">{h.notes.join('; ')}</div>}
+                </td>
+                <td>{h.ok ? <Badge tone={h.rejected ? 'warn' : 'ok'}>{h.rejected ? `${h.accepted} ok, ${h.rejected} refused` : 'sent'}</Badge> : <Badge tone="warn">{h.error || 'failed'}</Badge>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : (
+        st.enabled && <p className="muted small" style={{ marginTop: 10 }}>{idle}</p>
+      )}
+      <p className="muted small" style={{ marginTop: 10 }}>{note}</p>
+    </Panel>
   )
 }
