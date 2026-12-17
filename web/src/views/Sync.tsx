@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { ago, num } from '../format'
-import type { CommanderState, JournalStatus, SettingsResponse } from '../types'
+import type { CommanderState, EddnStatus, JournalStatus, SettingsResponse } from '../types'
 import { Badge, KV, Panel, useFetch } from '../ui'
 
 export function Sync({ state, settings, nav }: { state: CommanderState; settings: SettingsResponse | null; nav: (to: string) => void }) {
   const j = useFetch<JournalStatus>('/api/journal', state.version)
+  const e = useFetch<EddnStatus>('/api/eddn', state.version)
   const [busy, setBusy] = useState(false)
   const s = settings?.settings
   const present = settings?.secrets_present || {}
@@ -87,6 +88,77 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
           <p className="tip" style={{ marginTop: 12 }}>
             Only {j.data.files === 1 ? 'one journal file is' : 'no journal files are'} on this PC, so visited systems and past activity before today are unknown here. If you played on another computer, copy its <code>Journal.*.log</code> files into the folder above and press Read again; EDSM can also fill the travel history once connected.
           </p>
+        )}
+      </Panel>
+
+      <Panel
+        title="What left this PC for EDDN"
+        actions={
+          e.data ? (
+            e.data.enabled ? (
+              <Badge tone="ok">{e.data.pending ? `${num(e.data.pending)} waiting` : 'up to date'}</Badge>
+            ) : (
+              <Badge>off</Badge>
+            )
+          ) : null
+        }
+      >
+        <p className="muted small">
+          Each line is one message, built from the journal the moment the game wrote it, with every commander-specific field removed. Station prices are sent once per visit and never kept; the
+          rest waits in <code>eddn_pending.json</code> if the network is down. Messages carry the software name <code>{e.data?.software.name}</code> {e.data?.software.version} so the EDDN
+          operators can reach this app if a message is ever malformed.{' '}
+          <a href="https://github.com/EDCD/EDDN/blob/live/docs/Developers.md" target="_blank" rel="noreferrer">
+            The rules this follows
+          </a>
+          .
+        </p>
+        {e.data && (
+          <KV
+            rows={[
+              ['Sent this session', num(e.data.sent)],
+              ['Last sent', e.data.last_sent_at ? ago(new Date(e.data.last_sent_at * 1000).toISOString()) : 'nothing yet'],
+              ['Rejected by EDDN', e.data.rejected ? <span key="r" className="bad">{num(e.data.rejected)}</span> : '0'],
+              ['Waiting to retry', e.data.retrying ? num(e.data.retrying) : '0'],
+              ...(e.data.last_error ? [['Last problem', <span key="e" className="warn small">{e.data.last_error}</span>] as [string, React.ReactNode]] : []),
+            ]}
+          />
+        )}
+        {e.data && e.data.history.length > 0 && (
+          <table className="table small" style={{ marginTop: 12 }}>
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>What</th>
+                <th>Schema</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {e.data.history.map((h, i) => (
+                <tr key={i}>
+                  <td className="muted">{ago(new Date(h.at * 1000).toISOString())}</td>
+                  <td>{h.label}</td>
+                  <td className="mono muted">{h.schema}</td>
+                  <td>{h.ok ? <Badge tone="ok">sent</Badge> : <Badge tone="warn">{h.error || 'failed'}</Badge>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {e.data && e.data.history.length === 0 && e.data.enabled && (
+          <p className="muted small" style={{ marginTop: 10 }}>
+            Nothing sent yet this session. Dock somewhere and open the commodities market, or scan a body, and the message will appear here.
+          </p>
+        )}
+        {e.data && e.data.dropped.length > 0 && (
+          <details style={{ marginTop: 10 }}>
+            <summary className="small muted">{e.data.dropped.length} message{e.data.dropped.length === 1 ? '' : 's'} held back on purpose</summary>
+            <ul className="small muted">
+              {e.data.dropped.map((d, i) => (
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+          </details>
         )}
       </Panel>
 

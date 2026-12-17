@@ -168,6 +168,7 @@ export default function App() {
       <main className="content">
         <div className="wrap">
           {error && <p className="tip bad">The app server did not answer: {error}</p>}
+          {settings && !settings.settings.first_run_done && state?.commander && <FirstRun nav={nav} onDone={reloadSettings} />}
           {!state ? (
             <p className="muted">Loading commander state.</p>
           ) : !state.commander ? (
@@ -279,4 +280,49 @@ function describeEvent(e: Record<string, unknown> & { event: string }): string {
     default:
       return ''
   }
+}
+
+
+function FirstRun({ nav, onDone }: { nav: (to: string) => void; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const dismiss = async () => {
+    setBusy(true)
+    try {
+      await api.saveSettings({ first_run_done: true })
+      onDone()
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="tip" style={{ display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap' }}>
+      <div>
+        <b>Sharing with EDDN is on.</b> As you play, station prices, outfitting, shipyards and scan results from your journal go to the Elite Dangerous Data Network, the public feed that
+        Inara, EDSM, Spansh and every other tool read. Nothing about you is in it: no commander name, credits, ranks or position history.{' '}
+        <a
+          href="#/sync"
+          onClick={(ev) => {
+            ev.preventDefault()
+            nav('sync')
+          }}
+        >
+          See exactly what is sent
+        </a>{' '}
+        or turn it off in{' '}
+        <a
+          href="#/settings"
+          onClick={(ev) => {
+            ev.preventDefault()
+            nav('settings/eddn')
+          }}
+        >
+          Settings
+        </a>
+        .
+      </div>
+      <button className="btn small" onClick={dismiss} disabled={busy}>
+        Understood
+      </button>
+    </div>
+  )
 }

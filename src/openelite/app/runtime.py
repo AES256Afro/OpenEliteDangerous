@@ -21,6 +21,7 @@ from openelite.journal.reader import (
     read_companion,
 )
 from openelite.journal.state import CommanderState
+from openelite.sources.eddn import EddnBuilder, EddnSender
 
 log = logging.getLogger(__name__)
 
@@ -53,15 +54,19 @@ class Runtime:
         self._thread: threading.Thread | None = None
         self.alerts = AlertEngine()
         self.speaker = Speaker(self.store.settings.alerts.voice_rate)
+        self.eddn = EddnBuilder()
+        self.eddn_sender = EddnSender(self.store.home / "eddn_pending.json", enabled=lambda: self.store.settings.eddn.enabled)
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:
         self.journal_dir = find_journal_dir(self.store.settings.journal_dir or None)
         self._thread = threading.Thread(target=self._run, name="journal", daemon=True)
         self._thread.start()
+        self.eddn_sender.start()
 
     def stop(self) -> None:
         self._stop.set()
+        self.eddn_sender.stop()
 
     def rescan(self) -> None:
         """Forget everything and replay from the first journal file (after a folder change)."""
@@ -120,6 +125,7 @@ class Runtime:
             self.state = state
             self.tail = tail
             self.replay_done = True
+        self.eddn.seed(state)
         log.info("replayed %d files in %.1fs", len(files), time.monotonic() - t0)
         self._bump("replay")
 
@@ -132,14 +138,24 @@ class Runtime:
         if not events and not companions:
             return
         raised = []
+        outgoing = []
+        share = self.store.settings.eddn.enabled
+        if share and self.tail.path is not None:
+            # Alpha and beta journals must go to the test schemas.
+            self.eddn.beta = self.tail.path.name.startswith(("JournalAlpha", "JournalBeta"))
         with self._lock:
             for ev in events:
                 self.state.apply(ev)
                 raised.extend(self.alerts.on_event(ev, self.state))
+                if share:
+                    outgoing.extend(self.eddn.on_event(ev, self.journal_dir))
             for name, obj in companions.items():
                 self.state.apply_companion(name, obj)
                 if name == "Status.json":
                     raised.extend(self.alerts.on_status(obj, self.state))
+                    self.eddn.on_status(obj)
+        if outgoing:
+            self.eddn_sender.submit(outgoing)
         for ev in events:
             if ev.get("event") in LIVE_EVENTS:
                 self._publish({"type": "journal", "event": ev})

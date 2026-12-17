@@ -352,3 +352,18 @@ export interface Alert {
   at: number
   event: string
 }
+
+export interface EddnStatus {
+  enabled: boolean
+  gateway: string
+  pending: number
+  retrying: number
+  sent: number
+  rejected: number
+  failed: number
+  last_sent_at: number
+  last_error: string
+  history: { at: number; schema: string; label: string; ok: boolean; error?: string }[]
+  dropped: string[]
+  software: { name: string; version: string }
+}

@@ -103,6 +103,14 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def journal():
         return runtime.journal_status()
 
+    @app.get("/api/eddn")
+    async def eddn_status():
+        st = runtime.eddn_sender.status()
+        st["enabled"] = runtime.store.settings.eddn.enabled
+        st["dropped"] = list(runtime.eddn.dropped)
+        st["software"] = {"name": "OpenEliteDangerous", "version": __version__}
+        return st
+
     @app.post("/api/journal/rescan")
     async def rescan():
         runtime.rescan()
