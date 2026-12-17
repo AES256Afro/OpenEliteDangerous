@@ -12,6 +12,7 @@ import { Missions } from './views/Missions'
 import { Sync } from './views/Sync'
 import { SettingsView } from './views/Settings'
 import { Activities } from './views/Activities'
+import { Loadouts } from './views/Loadouts'
 import { Planned } from './views/Planned'
 import { SystemView } from './views/System'
 import { Alerts } from './views/Alerts'
@@ -214,6 +215,8 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
       return <Engineering state={state} route={route} nav={nav} />
     case 'activities':
       return <Activities state={state} route={route} nav={nav} />
+    case 'loadouts':
+      return <Loadouts state={state} route={route} nav={nav} />
     case 'missions':
       return <Missions state={state} />
     case 'system':

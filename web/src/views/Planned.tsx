@@ -19,14 +19,6 @@ const PLANNED: Record<string, { title: string; lines: string[] }> = {
       'Search any system by name; distance and jumps from where you are.',
     ],
   },
-  loadouts: {
-    title: 'Loadouts',
-    lines: [
-      'Builder with the live module database, your stored modules and engineering.',
-      'Import from Coriolis, EDSY and Inara (SLEF), save and compare.',
-      'Suggested fits per activity at budget, mid, meta and comfort tiers, priced against your credits.',
-    ],
-  },
   tips: {
     title: 'Tips and dangers',
     lines: [

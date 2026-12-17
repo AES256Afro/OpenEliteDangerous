@@ -21,6 +21,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
+from openelite.advisor import loadouts as lo
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.engineering import engineers as engineers_view
 from openelite.advisor.system_story import from_journal, story
@@ -53,6 +54,17 @@ def static_dir() -> Path | None:
         if (candidate / "index.html").exists():
             return candidate
     return None
+
+
+class BuildText(BaseModel):
+    text: str
+    ship_id: int | None = None
+
+
+class BuildSave(BaseModel):
+    text: str
+    name: str = ""
+    note: str = ""
 
 
 class WishlistAdd(BaseModel):
@@ -266,6 +278,76 @@ def create_app(runtime: Runtime) -> FastAPI:
         return engineers_view(runtime.snapshot())
 
     wishlist = Wishlist(runtime.store.home / "wishlist.json")
+    builds = lo.Builds(runtime.store.builds_path)
+
+    @app.get("/api/loadouts")
+    async def loadouts_summary():
+        return lo.summary(runtime.snapshot(), builds)
+
+    @app.get("/api/loadouts/export/{ship_id}")
+    async def loadouts_export(ship_id: int):
+        ship = runtime.snapshot().ships.get(ship_id)
+        if not ship:
+            raise HTTPException(404, f"No ship with id {ship_id}")
+        return lo.export_ship(ship)
+
+    @app.get("/api/loadouts/export/{ship_id}/file")
+    async def loadouts_export_file(ship_id: int):
+        ship = runtime.snapshot().ships.get(ship_id)
+        if not ship:
+            raise HTTPException(404, f"No ship with id {ship_id}")
+        out = lo.export_ship(ship)
+        return Response(
+            json.dumps(out["slef"], indent=2),
+            media_type="application/json",
+            headers={"Content-Disposition": f'attachment; filename="{out["filename"]}"'},
+        )
+
+    @app.post("/api/loadouts/compare")
+    async def loadouts_compare(body: BuildText):
+        snap = runtime.snapshot()
+        try:
+            build = lo.parse_build(body.text)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        ship = snap.ships.get(body.ship_id) if body.ship_id is not None else None
+        if ship is None and body.ship_id is None:
+            # Default to the ship of the same hull the commander flies most recently, else the current one.
+            same = [s for s in snap.ships.values() if (s.ship_type or "").lower() == build["Ship"]]
+            same.sort(key=lambda s: (s.ship_id != snap.current_ship_id, not s.modules))
+            ship = same[0] if same else snap.current_ship
+        return lo.compare(build, ship, outfitting_names())
+
+    @app.get("/api/loadouts/builds/{build_id}/compare")
+    async def loadouts_saved_compare(build_id: int, ship_id: int | None = None):
+        snap = runtime.snapshot()
+        entry = builds.get(build_id)
+        if not entry:
+            raise HTTPException(404, f"No saved build {build_id}")
+        build = entry["build"]
+        ship = snap.ships.get(ship_id) if ship_id is not None else None
+        if ship is None and ship_id is None:
+            same = [s for s in snap.ships.values() if (s.ship_type or "").lower() == build["Ship"]]
+            same.sort(key=lambda s: (s.ship_id != snap.current_ship_id, not s.modules))
+            ship = same[0] if same else snap.current_ship
+        out = lo.compare(build, ship, outfitting_names())
+        out["saved"] = lo.build_meta(entry)
+        out["links"] = {"coriolis": lo.coriolis_url(build), "edsy": lo.edsy_url(build)}
+        return out
+
+    @app.post("/api/loadouts/builds")
+    async def loadouts_save(body: BuildSave):
+        try:
+            build = lo.parse_build(body.text)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        return lo.build_meta(builds.add(build, body.name, body.note))
+
+    @app.delete("/api/loadouts/builds/{build_id}")
+    async def loadouts_delete(build_id: int):
+        if not builds.remove(build_id):
+            raise HTTPException(404, f"No saved build {build_id}")
+        return {"ok": True}
 
     def _ship_for(ship_id: int | None):
         snap = runtime.snapshot()

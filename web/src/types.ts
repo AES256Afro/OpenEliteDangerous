@@ -541,3 +541,87 @@ export interface ActivityDetail {
   story_options: { kind: string; title: string; why: string; payoff: string; for: string; note: string }[]
   tier_meanings: Record<string, string>
 }
+
+export interface LoadoutShip {
+  ship_id: number
+  label: string
+  display_name: string
+  ship_type: string
+  known: boolean
+  is_current: boolean
+}
+
+export interface SavedBuild {
+  id: number
+  name: string
+  ship: string
+  ship_display: string
+  source: string
+  modules: number
+  engineered: number
+  note: string
+  added_at: number
+}
+
+export interface LoadoutsSummary {
+  credits: number
+  ships: LoadoutShip[]
+  builds: SavedBuild[]
+  fits: { key: string; title: string; group: string; tiers: (TierRow & { affordable_hull: boolean; affordable_build: boolean })[] }[]
+  how_to_get_a_build: string
+}
+
+export interface LoadoutExport {
+  ship_id: number
+  label: string
+  display_name: string
+  known: boolean
+  modules: number
+  loadout: Record<string, unknown>
+  slef: unknown[]
+  coriolis_url: string
+  edsy_url: string
+  filename: string
+}
+
+export interface BuildEngineering {
+  BlueprintName: string
+  Level: number
+  Quality: number
+  ExperimentalEffect: string
+  Engineer: string
+}
+
+export interface CompareRow {
+  slot: string
+  slot_label: string
+  wanted: string
+  wanted_name: string
+  have: string
+  have_name: string
+  status: 'same' | 'different' | 'missing' | 'extra'
+  wanted_engineering: BuildEngineering | null
+  have_engineering: BuildEngineering | null
+  engineering_status: 'same' | 'needs' | 'spare' | 'none'
+  cost: number
+}
+
+export interface BuildCompare {
+  build_ship: string
+  build_ship_name: string
+  build_label: string
+  source: string
+  ship_id: number | null
+  ship_label: string
+  ship_type: string
+  hull_matches: boolean
+  loadout_known: boolean
+  rows: CompareRow[]
+  same: number
+  to_buy: { slot: string; item: string; name: string; cost: number }[]
+  cost_total: number
+  unpriced: string[]
+  to_engineer: { slot: string; item: string; name: string; blueprint: string; level: number; experimental: string }[]
+  saved?: SavedBuild
+  links?: { coriolis: string; edsy: string }
+}
