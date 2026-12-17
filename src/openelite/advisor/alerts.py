@@ -30,12 +30,13 @@ F_IN_MAIN_SHIP = 1 << 24
 F_IN_SRV = 1 << 26
 # Flags2
 F2_ON_FOOT = 1 << 0
-F2_LOW_OXYGEN = 1 << 5
-F2_LOW_HEALTH = 1 << 6
-F2_COLD = 1 << 7
-F2_HOT = 1 << 8
-F2_VERY_COLD = 1 << 9
-F2_VERY_HOT = 1 << 10
+# Flags2 per the Journal Manual: 5 is AimDownSight; the suit warnings start at 6.
+F2_LOW_OXYGEN = 1 << 6
+F2_LOW_HEALTH = 1 << 7
+F2_COLD = 1 << 8
+F2_HOT = 1 << 9
+F2_VERY_COLD = 1 << 10
+F2_VERY_HOT = 1 << 11
 
 NEUTRON = {"N"}
 WHITE_DWARF = {"D", "DA", "DAB", "DAO", "DAZ", "DAV", "DB", "DBZ", "DBV", "DO", "DOV", "DQ", "DC", "DCV", "DX"}
@@ -209,7 +210,9 @@ class AlertEngine:
         self._flags, self._flags2 = flags, flags2
         first = not self._seen_flags
         self._seen_flags = True
-        if first or not flags:
+        # On foot the first field is often all zero and only Flags2 carries state, so an empty
+        # first field alone is not "game not running"; both empty is.
+        if first or (not flags and not flags2):
             return out
 
         rising = flags & ~prev

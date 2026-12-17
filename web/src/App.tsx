@@ -15,6 +15,7 @@ import { Planned } from './views/Planned'
 import { SystemView } from './views/System'
 import { Alerts } from './views/Alerts'
 import { Engineering } from './views/Engineering'
+import { MapView } from './views/Map'
 
 const NAV: { group: string; items: { key: string; label: string }[] }[] = [
   {
@@ -213,6 +214,8 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
       return <Missions state={state} />
     case 'system':
       return <SystemView state={state} route={route} nav={nav} />
+    case 'map':
+      return <MapView state={state} route={route} nav={nav} />
     case 'sync':
       return <Sync state={state} settings={settings} nav={nav} />
     case 'alerts':

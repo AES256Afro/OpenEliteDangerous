@@ -208,3 +208,25 @@ details.fold[open] summary { border-bottom: 1px solid var(--line); }
 
 .search { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
 .search input { max-width: 360px; }
+
+/* ---------- galaxy map ---------- */
+.map-wrap { display: grid; grid-template-columns: 1fr 340px; gap: 16px; height: calc(100vh - var(--header-h) - 40px); min-height: 480px; }
+.map-stage { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.map-canvas { position: absolute; inset: 0; }
+.map-canvas canvas { display: block; }
+.map-labels { position: absolute; inset: 0; pointer-events: none; }
+.map-label { font-size: 11px; color: var(--muted); white-space: nowrap; text-shadow: 0 0 3px var(--panel), 0 0 3px var(--panel); transform: translate(8px, -6px); }
+.map-label.here { color: var(--text); font-weight: 600; }
+.map-label.engineer { color: #e6a23c; }
+.map-label.material { color: #58b368; }
+.map-label.fleet { color: #4ea1ff; }
+.map-note { position: absolute; top: 12px; left: 12px; padding: 6px 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; z-index: 2; }
+.map-legend { position: absolute; left: 12px; bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); pointer-events: none; }
+.map-legend .sw { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; background: var(--muted); }
+.map-legend .sw.scoop { background: #ffd166; } .map-legend .sw.visited { background: var(--text); } .map-legend .sw.engineer { background: #e6a23c; }
+.map-legend .sw.material { background: #58b368; } .map-legend .sw.fleet { background: #4ea1ff; } .map-legend .sw.here { background: #fff; box-shadow: 0 0 0 2px var(--accent); }
+.map-side { overflow: auto; }
+.map-side input { width: auto; }
+.map-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 10px; }
+.map-detail { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.map-detail h2 { font-size: 18px; }

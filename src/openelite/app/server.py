@@ -28,6 +28,7 @@ from openelite.advisor.wishlist import Wishlist, ship_plan, wishlist_plan
 from openelite.advisor.worth_doing import worth_doing
 from openelite.app.runtime import Runtime
 from openelite.config import Secrets, Settings
+from openelite.galaxy.map import EdsmLookup, map_data
 from openelite.kb import blueprints as bp
 from openelite.kb.loader import load as kb_load
 from openelite.kb.loader import materials_by_symbol, outfitting_names
@@ -180,6 +181,12 @@ def create_app(runtime: Runtime) -> FastAPI:
         if not rec:
             raise HTTPException(404, f"EDSM does not know a system called {name}")
         return story(rec, snap)
+
+    @app.get("/api/map")
+    async def galaxy_map(center: str = "", radius: float = 50):
+        radius = max(5.0, min(float(radius), 100.0))
+        snap = runtime.snapshot()
+        return await asyncio.to_thread(map_data, snap, EdsmLookup(cache), center or None, radius)
 
     @app.get("/api/galnet")
     async def galnet_api(mention: str = ""):

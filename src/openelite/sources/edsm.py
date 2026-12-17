@@ -38,6 +38,25 @@ def sphere(cache: Cache, name: str, radius: float = 40.0) -> list[dict[str, Any]
     return data if isinstance(data, list) else []
 
 
+def coordinates(cache: Cache, names: list[str]) -> dict[str, list[float]]:
+    """name (lower case) -> [x, y, z] for the systems EDSM knows. Coordinates never change, so a month."""
+    out: dict[str, list[float]] = {}
+    todo = sorted({n for n in names if n})
+    for i in range(0, len(todo), 25):
+        chunk = todo[i:i + 25]
+        try:
+            data, _ = cache.get_json(f"{BASE}/api-v1/systems", 30 * 24 * 60 * 60, {
+                "systemName[]": chunk, "showCoordinates": 1,
+            })
+        except Exception:
+            continue
+        for s in data if isinstance(data, list) else []:
+            c = s.get("coords") or {}
+            if s.get("name") and c:
+                out[s["name"].lower()] = [float(c["x"]), float(c["y"]), float(c["z"])]
+    return out
+
+
 def system_record(cache: Cache, name: str) -> dict[str, Any] | None:
     """The same shape advisor.system_story.from_journal produces, from EDSM data."""
     sysinfo = system(cache, name)

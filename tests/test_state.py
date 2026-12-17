@@ -129,6 +129,11 @@ def test_alerts_fire_on_live_events_only_once_per_cooldown():
     eng.on_status({"Flags": 1 << 24}, st)
     alerts = eng.on_status({"Flags": (1 << 24) | (1 << 23)}, st)
     assert any(a.key == "interdiction" for a in alerts)
+    # On foot: aiming down sights (Flags2 bit 5) is not low oxygen (bit 6).
+    eng2 = AlertEngine()
+    eng2.on_status({"Flags": 0, "Flags2": 1}, st)
+    assert eng2.on_status({"Flags": 0, "Flags2": 1 | (1 << 5)}, st) == []
+    assert any(a.key == "oxygen" for a in eng2.on_status({"Flags": 0, "Flags2": 1 | (1 << 6)}, st))
 
 
 def test_ship_plan_and_wishlist(tmp_path):
@@ -161,3 +166,33 @@ def test_ship_plan_and_wishlist(tmp_path):
     assert len(wl.entries) == 1 and wl.entries[0]["target_grade"] == 4
     wl.remove(wl.entries[0]["id"])
     assert wl.entries == []
+
+
+def test_map_data_marks_places_and_route():
+    from openelite.galaxy.map import map_data
+
+    class FakeLookup:
+        def sphere(self, name, radius):
+            return [
+                {"name": "Testland", "coords": {"x": 1, "y": 2, "z": 3}, "information": {"allegiance": "Independent", "population": 2000000},
+                 "primaryStar": {"type": "K (Yellow-Orange) Star", "isScoopable": True}},
+                {"name": "Nextdoor", "coords": {"x": 4, "y": 6, "z": 3}, "information": {}, "primaryStar": {"type": "L (Brown dwarf) Star", "isScoopable": False}},
+            ]
+
+        def coords(self, names):
+            return {n.lower(): [100.0, 0.0, 0.0] for n in names}
+
+    st = make_state()
+    st.apply({"timestamp": "2026-12-17T10:00:10Z", "event": "NavRoute", "Route": [
+        {"StarSystem": "Testland", "StarPos": [1, 2, 3], "StarClass": "K"},
+        {"StarSystem": "Nextdoor", "StarPos": [4, 6, 3], "StarClass": "L"},
+    ]})
+    d = map_data(st, FakeLookup(), None, 50)
+    assert d["center"]["name"] == "Testland" and d["center"]["is_here"]
+    by = {s["name"]: s for s in d["systems"]}
+    assert by["Nextdoor"]["distance"] == 5.0 and by["Nextdoor"]["star"] == "L"
+    assert by["Testland"]["scoopable"] and by["Testland"]["visits"] == 1
+    kinds = {m["kind"] for m in d["markers"]}
+    assert {"engineer", "material", "here"} <= kinds
+    assert len(d["route"]) == 2
+    assert map_data(st, FakeLookup(), "Nowhere", 50)["center"]["name"] == "Nowhere"

@@ -86,13 +86,15 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
               </span>
             )}
           </p>
-          {pinned ? (
-            <a href="#/system" className="small">
-              Back to where you are ({state.location.system})
-            </a>
-          ) : (
-            <span className="muted small">Following your location.</span>
-          )}
+          <span className="small">
+            {pinned ? <a href="#/system">Back to where you are ({state.location.system})</a> : <span className="muted">Following your location.</span>}
+            {(pinned || state.location.system) && (
+              <>
+                {' '}
+                · <a href={`#/map/${encodeURIComponent(pinned || state.location.system)}`}>Show on the map</a>
+              </>
+            )}
+          </span>
         </div>
         <form className="search" onSubmit={look} style={{ margin: 0 }}>
           <input type="text" placeholder="Look up another system" value={q} onChange={(e) => setQ(e.target.value)} />
