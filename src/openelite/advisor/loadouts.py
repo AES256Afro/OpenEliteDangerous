@@ -26,7 +26,7 @@ from openelite.kb.names import ship_name
 
 CORIOLIS_IMPORT = "https://coriolis.io/import?data="
 EDSY_IMPORT = "https://edsy.org/#/I="
-COSMETIC = re.compile(r"^(Decal|PaintJob|Bobble|VesselVoice|WeaponColour|EngineColour|ShipName|ShipID|ShipKit|StringLights|CockpitLights|ShipCockpit|CargoHatch|PlanetaryApproachSuite|DataLinkScanner|CodexScanner|DiscoveryScanner)", re.I)
+COSMETIC = re.compile(r"^(Decal|PaintJob|Bobble|VesselVoice|WeaponColour|EngineColour|ShipName|ShipID|ShipKit|StringLights|CockpitLights|ShipCockpit|CargoHatch|PlanetaryApproachSuite|DataLinkScanner|CodexScanner|DiscoveryScanner|Hologram)", re.I)
 CORE_ORDER = ["Armour", "PowerPlant", "MainEngines", "FrameShiftDrive", "LifeSupport", "PowerDistributor", "Radar", "FuelTank"]
 HARDPOINT_RANK = {"Huge": 0, "Large": 1, "Medium": 2, "Small": 3}
 
@@ -181,6 +181,7 @@ def parse_build(text: str) -> dict[str, Any]:
                 "Quality": float(eng.get("Quality") or 0.0),
                 "ExperimentalEffect": str(eng.get("ExperimentalEffect") or ""),
                 "Engineer": str(eng.get("Engineer") or ""),
+                "Modifiers": [x for x in eng.get("Modifiers") or [] if isinstance(x, dict)],
             } if eng else None,
         })
     return {

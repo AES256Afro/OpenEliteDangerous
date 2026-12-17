@@ -56,9 +56,11 @@ Three.js scene of the systems around the player (EDSM sphere, Spansh for station
 
 One guide per activity: core and laser mining, exobiology, exploration, bounty hunting, conflict zones, AX, trading, smuggling, passengers, on-foot missions, Powerplay, colonisation, Operations. Each guide says what you need, which of your ships fits, the loadout at four tiers (budget, mid, meta, comfort), the first three steps from where you are, what it pays, and the dangers. Guides are YAML with journal conditions so the Tonight cards can quote them.
 
-### 3.8 Loadouts (next)
+### 3.8 Loadouts (done)
 
-Builder on the module database (coriolis-data plus FDevIDs), with the player's stored modules and engineering available as parts. Import from Coriolis, EDSY and Inara through SLEF, export back, save and compare. Suggested fits per activity at the four tiers, priced against the player's credits and stocked modules. Comfort tier always includes supercruise assist and an advanced docking computer.
+Builder on the module database (coriolis-data plus FDevIDs names): start from one of the commander's ships (engineering kept, modifiers applied by Value / OriginalValue), a stock hull or a saved build; every slot offers only what fits it; jump range (empty, laden, one tank), mass, fuel, cargo, power with and without hardpoints, shield, armour, speed and boost, price new and rebuy, recomputed on every change with Coriolis' formulas. A ship started from the journal is calibrated to the journal's UnladenMass, so changes move from the game's own figure (the Caspian Explorer's tables add up 110 t heavier than the game). Warnings for empty core slots, power over budget, no boost, duplicates, wrong slot class, military-slot rules and rebuy over credits; the comfort kit with one-click add for supercruise assist and the docking computer. Export to Coriolis, EDSY and SLEF, save, compare with any ship. Import from Coriolis, EDSY and Inara through SLEF with a slot-by-slot compare; suggested fits per activity at the four tiers, priced against credits, each with a builder link.
+
+Left: stored modules as parts (the journal lists them, the picker does not mark them yet); weapon damage and resistances stay with Coriolis and EDSY.
 
 ### 3.9 Tips and dangers (next)
 
@@ -91,7 +93,7 @@ PyInstaller onedir plus Inno Setup installer for Windows, GitHub Actions buildin
 | M3 Map | Three.js map, EDSM and Spansh lookups, markers, system selection into the story | done |
 | M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, remote-workshop advice | next |
 | M5 Sync | EDDN, Inara, EDSM, cAPI | done |
-| M6 Loadouts | Builder, SLEF import and export, suggested fits | import, export, compare and fits done; builder next |
+| M6 Loadouts | Builder, SLEF import and export, suggested fits | done |
 | M7 Release | Installer, CI, first tagged release | next |
 | M8 Assistant and Mac | Opt-in assistant, macOS bundle | later |
 

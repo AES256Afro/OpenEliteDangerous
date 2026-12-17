@@ -131,9 +131,15 @@ def _load() -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
                 g = groups.setdefault(grp, {"grp": grp, "label": label, "kind": kind, "count": 0})
                 for it in items if isinstance(items, list) else []:
                     sym = str(it.get("symbol", "")).lower()
-                    if not sym:
+                    if not sym or str(it.get("rating") or "") == "Z":
+                        continue
+                    # coriolis-data repeats some symbols as unpriced "PreEng" or "V1" variants; keep the shop entry.
+                    prev = by_symbol.get(sym)
+                    if prev and prev.get("cost") and not it.get("cost"):
                         continue
                     by_symbol[sym] = {
+                        "id": str(it.get("id", "")),
+                        "raw": it,
                         "symbol": sym,
                         "grp": grp,
                         "kind": kind,

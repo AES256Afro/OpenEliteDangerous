@@ -90,6 +90,7 @@ def outfitting_names() -> dict[str, str]:
                 label = f"{name} {cls}{rating}".strip()
             if mount:
                 label = f"{label} ({mount.lower()})"
-            if sym:
+            # Odyssey "mercgear" rows reuse some ship symbols (an Enduring Feedback Rail Gun) and must not rename them.
+            if sym and not (sym in out and (row.get("category") or "") == "mercgear"):
                 out[sym] = label
     return out

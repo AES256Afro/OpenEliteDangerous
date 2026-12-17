@@ -3,6 +3,7 @@ import { api } from '../api'
 import { ago, cr } from '../format'
 import type { BuildCompare, CommanderState, CompareRow, LoadoutExport, LoadoutsSummary, SavedBuild } from '../types'
 import { Badge, Empty, ErrorLine, Ext, KV, Panel, Tabs, useFetch } from '../ui'
+import { Builder } from './Builder'
 import { blueprintName } from './Ships'
 
 const TIER_TONE: Record<string, 'ok' | 'warn' | 'bad' | 'accent' | undefined> = { meta: 'accent', comfort: 'ok', mid: undefined, budget: undefined }
@@ -14,10 +15,10 @@ function short(n: number | null | undefined): string {
   return cr(n)
 }
 
-type Tab = 'compare' | 'export' | 'fits'
+type Tab = 'build' | 'compare' | 'export' | 'fits'
 
 export function Loadouts({ state, route, nav }: { state: CommanderState; route: string[]; nav: (to: string) => void }) {
-  const tab = (route[1] as Tab) || 'compare'
+  const tab = (route[1] as Tab) || 'build'
   const arg = route[2] ? decodeURIComponent(route[2]) : ''
   const [version, setVersion] = useState(0)
   const d = useFetch<LoadoutsSummary>('/api/loadouts', state.version + version)
@@ -27,12 +28,13 @@ export function Loadouts({ state, route, nav }: { state: CommanderState; route: 
       <div>
         <h1>Loadouts</h1>
         <p className="sub">
-          Bring a build in from Coriolis, EDSY or Inara and see what your ship is missing. Send a ship of yours out to either builder. Or start from a suggested fit for what you want to do.
+          Build a fit here from one of your ships or a stock hull and see its jump range, power, shield and price as you go. Bring a build in from Coriolis, EDSY or Inara and see what your ship is missing. Send a ship of yours out to either site. Or start from a suggested fit for what you want to do.
         </p>
       </div>
       <ErrorLine error={d.error} />
       <Tabs<Tab>
         tabs={[
+          { key: 'build', label: 'Build' },
           { key: 'compare', label: 'Compare a build', count: s?.builds.length || undefined },
           { key: 'export', label: 'Send a ship to a builder' },
           { key: 'fits', label: 'Suggested fits' },
@@ -40,6 +42,9 @@ export function Loadouts({ state, route, nav }: { state: CommanderState; route: 
         value={tab}
         onChange={(k) => nav(`loadouts/${k}`)}
       />
+      {s && tab === 'build' && (
+        <Builder s={s} arg={arg} nav={nav} onSaved={() => setVersion((v) => v + 1)} renderCompare={(r) => <CompareResult r={r} nav={nav} />} />
+      )}
       {s && tab === 'compare' && <Compare s={s} state={state} savedId={arg ? Number(arg) : null} nav={nav} onChange={() => setVersion((v) => v + 1)} />}
       {s && tab === 'export' && <Export s={s} shipArg={arg} nav={nav} />}
       {s && tab === 'fits' && <Fits s={s} state={state} nav={nav} />}
@@ -353,6 +358,9 @@ function Export({ s, shipArg, nav }: { s: LoadoutsSummary; shipArg: string; nav:
                   {ex.display_name}, {ex.modules} modules including engineering. The links open the build in the site's own editor; nothing about you goes with it beyond the ship, its name and its modules.
                 </p>
                 <div className="btn-row" style={{ flexWrap: 'wrap' }}>
+                  <a className="btn primary" href={`#/loadouts/build/ship:${ex.ship_id}`}>
+                    Open in the builder here
+                  </a>
                   <a className="btn primary" href={ex.coriolis_url} target="_blank" rel="noreferrer">
                     Open in Coriolis
                   </a>
@@ -434,6 +442,14 @@ function Fits({ s, state, nav }: { s: LoadoutsSummary; state: CommanderState; na
                       </>
                     )}
                     <div className="muted small">{t.note}</div>
+                    <div className="small">
+                      <a
+                        href={`#/loadouts/build/${t.owned && t.owned_ship_id != null ? `ship:${t.owned_ship_id}` : `hull:${t.symbol}`}`}
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        {t.owned ? 'Open yours in the builder' : 'Try the stock hull in the builder'}
+                      </a>
+                    </div>
                   </td>
                   <td className="num">
                     {short(t.hull_cost)}

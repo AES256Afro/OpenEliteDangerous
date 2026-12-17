@@ -22,6 +22,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
+from openelite.advisor import builder as bld
 from openelite.advisor import loadouts as lo
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.engineering import engineers as engineers_view
@@ -82,6 +83,14 @@ class BuildSave(BaseModel):
     text: str
     name: str = ""
     note: str = ""
+
+
+class BuilderFit(BaseModel):
+    ship: str
+    modules: list[dict[str, Any]]
+    name: str = ""
+    note: str = ""
+    mass_offset: float = 0.0
 
 
 class WishlistAdd(BaseModel):
@@ -440,6 +449,51 @@ def create_app(runtime: Runtime) -> FastAPI:
             build = lo.parse_build(body.text)
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
+        return lo.build_meta(builds.add(build, body.name, body.note))
+
+    # ------------------------------------------------------------------ loadout builder
+    @app.get("/api/builder/catalog")
+    async def builder_catalog():
+        return bld.catalog()
+
+    @app.get("/api/builder/hulls")
+    async def builder_hulls():
+        return {"hulls": bld.hulls(runtime.snapshot())}
+
+    @app.get("/api/builder/start")
+    async def builder_start(ship_id: int | None = None, hull: str = "", build: int | None = None):
+        snap = runtime.snapshot()
+        try:
+            if build is not None:
+                entry = builds.get(build)
+                if not entry:
+                    raise HTTPException(404, f"No saved build {build}")
+                return bld.start(snap, build=entry["build"], build_name=entry.get("name", ""))
+            if ship_id is None and not hull:
+                if snap.current_ship and snap.current_ship.modules:
+                    ship_id = snap.current_ship_id
+                else:
+                    hull = (snap.current_ship.ship_type if snap.current_ship else "") or "sidewinder"
+            return bld.start(snap, ship_id=ship_id, hull_symbol=hull)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+
+    @app.post("/api/builder/stats")
+    async def builder_stats(body: BuilderFit):
+        snap = runtime.snapshot()
+        st = bld.stats(body.ship, body.modules, snap.credits, mass_offset=body.mass_offset)
+        out = {"stats": st}
+        if st.get("known"):
+            out["export"] = bld.export(body.ship, body.modules, body.name, st)
+        return out
+
+    @app.post("/api/builder/save")
+    async def builder_save(body: BuilderFit):
+        if not bld.hull(body.ship):
+            raise HTTPException(422, "That hull has no slot data, so the build cannot be saved here.")
+        ex = bld.export(body.ship, body.modules, body.name)
+        build = lo.parse_build(json.dumps(ex["slef"]))
+        build["source"] = "OpenEliteDangerous builder"
         return lo.build_meta(builds.add(build, body.name, body.note))
 
     @app.delete("/api/loadouts/builds/{build_id}")

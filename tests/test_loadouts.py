@@ -51,7 +51,7 @@ def test_parse_accepts_slef_loadout_and_links():
     assert [m["Slot"] for m in b["Modules"]] == ["FrameShiftDrive", "Slot01_Size5", "Slot02_Size4", "Slot03_Size3"]
     fsd = b["Modules"][0]
     assert fsd["Item"] == "int_hyperdrive_overcharge_size5_class5"
-    assert fsd["Engineering"] == {"BlueprintName": "FSD_LongRange", "Level": 5, "Quality": 1.0, "ExperimentalEffect": "special_fsd_heavy", "Engineer": "Felicity Farseer"}
+    assert fsd["Engineering"] == {"BlueprintName": "FSD_LongRange", "Level": 5, "Quality": 1.0, "ExperimentalEffect": "special_fsd_heavy", "Engineer": "Felicity Farseer", "Modifiers": []}
     # A bare Loadout event works.
     ev = json.loads(SLEF)[0]["data"]
     assert lo.parse_build(json.dumps(ev))["source"] == "journal Loadout"

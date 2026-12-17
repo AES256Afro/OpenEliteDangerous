@@ -75,7 +75,7 @@ sources:
       - {condition: Civil Unrest, materials: [improvisedcomponents]}
       - {condition: War or Civil War, materials: [militarygradealloys, militarysupercapacitors]}
       - {condition: Boom or Expansion, materials: [protoheatradiators, protolightalloys, protoradiolicalloys]}
-      - {condition: Outbreak, population over 1,000,000, materials: [pharmaceuticalisolators]}
+      - {condition: "Outbreak, population over 1,000,000", materials: [pharmaceuticalisolators]}
     notes: Allegiance wins over state. Independent and Alliance factions follow the state rows. Signals spawn mostly in systems with population over 1,000,000; scanning the nav beacon can make one appear.
 
   - key: crashed-anacondas
@@ -83,9 +83,9 @@ sources:
     kind: ground
     bodies:
       - {system: Orrere, body: 2 b, coords: [43.812, -173.972], notes: rough terrain}
-      - {system: Koli Discii, body: C 6 a, coords: [28.577, 7.219], notes: flat, far from the star}
+      - {system: Koli Discii, body: C 6 a, coords: [28.577, 7.219], notes: "flat, far from the star"}
       - {system: Renet, body: B 1, coords: [135, 14]}
-      - {system: HIP 16613, body: 1 A, coords: [-11.0, -95.7], notes: the "Bug Killer" wreck, community favorite, coordinates not re-verified}
+      - {system: HIP 16613, body: 1 A, coords: [-11.0, -95.7], notes: "the \"Bug Killer\" wreck, community favorite, coordinates not re-verified"}
     materials: [chemicalmanipulators, conductivepolymers, heatvanes, polymercapacitors, configurablecomponents, refinedfocuscrystals, protolightalloys, fedproprietarycomposites, militarysupercapacitors, pharmaceuticalisolators, protoheatradiators, protoradiolicalloys, exquisitefocuscrystals, biotechconductors, imperialshielding, fedcorecomposites, militarygradealloys, improvisedcomponents]
     how: Shoot the three cargo racks at the wreck, scoop, relog, repeat.
     bring: [SRV]
@@ -143,11 +143,11 @@ sources:
     kind: ground
     materials: [guardian_powercell, guardian_powerconduit, guardian_techcomponent, guardian_sentinel_weaponparts, guardian_sentinel_wreckagecomponents, guardian_moduleblueprint, guardian_weaponblueprint]
     bodies:
-      - {system: Synuefe PX-J c25-8, body: 7 a, notes: module blueprint terminal, 662 ly from Sol}
-      - {system: Synuefe LQ-T b50-1, body: B 2, notes: module blueprint terminal, 745 ly}
-      - {system: Synuefe GT-H b43-1, body: C 4, notes: module blueprint terminal, 777 ly}
-      - {system: NGC 2451A Sector DL-Y d61, body: A 2, notes: module blueprint terminal, 798 ly}
-      - {system: Synuefe EU-Q c21-10, body: A 3, notes: weapon blueprint terminal (community, unverified)}
+      - {system: Synuefe PX-J c25-8, body: 7 a, notes: "module blueprint terminal, 662 ly from Sol"}
+      - {system: Synuefe LQ-T b50-1, body: B 2, notes: "module blueprint terminal, 745 ly"}
+      - {system: Synuefe GT-H b43-1, body: C 4, notes: "module blueprint terminal, 777 ly"}
+      - {system: NGC 2451A Sector DL-Y d61, body: A 2, notes: "module blueprint terminal, 798 ly"}
+      - {system: Synuefe EU-Q c21-10, body: A 3, notes: "weapon blueprint terminal (community, unverified)"}
     how: Destroy the pylon panels and the Sentinels for the materials. For a blueprint fragment, charge all six pylons, place an Ancient Relic on the terminal plinth and scan the terminal. Relog to repeat; each activation needs another relic.
     bring: [SRV, Ancient Relics (from the ruin towers and Sentinel wreckage), a corrosion-resistant cargo rack if hauling relics]
     notes: 6 module fragments unlock every Guardian module; 18 weapon fragments every Guardian weapon; 3 vessel fragments (large beacon-linked structures only) the three fighters.

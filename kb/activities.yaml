@@ -16,13 +16,13 @@ tiers:
   comfort: The meta or mid hull with the comfort kit fitted. Same job, less stress.
 
 comfort_kit:
-  - {key: sca, name: Supercruise Assist, any: [int_supercruiseassist], slot: class 1 optional, cost: 9121, what: Flies you to the targeted body, station or signal and drops you out at the right distance. Holds orbit for mapping.}
+  - {key: sca, name: Supercruise Assist, any: [int_supercruiseassist], slot: class 1 optional, cost: 9121, what: "Flies you to the targeted body, station or signal and drops you out at the right distance. Holds orbit for mapping."}
   - {key: adc, name: Advanced Docking Computer, any: [int_dockingcomputer_advanced, int_dockingcomputer_standard], slot: class 1 optional, cost: 13509, what: Docks and launches for you once docking is granted. Stops the pad bumps that cancel passenger missions.}
-  - {key: scoop, name: Fuel scoop, any: [int_fuelscoop], slot: optional, cost: 1797726, what: Refuels from O, B, A, F, G, K and M stars. A 6C refills a Mandalay tank in under a minute.}
-  - {key: shield, name: Shield generator, any: [int_shieldgenerator], slot: optional, cost: 567106, what: The largest class the hull's mass sits inside, A-rated if money allows, else C.}
+  - {key: scoop, name: Fuel scoop, any: [int_fuelscoop], slot: optional, cost: 1797726, what: "Refuels from O, B, A, F, G, K and M stars. A 6C refills a Mandalay tank in under a minute."}
+  - {key: shield, name: Shield generator, any: [int_shieldgenerator], slot: optional, cost: 567106, what: "The largest class the hull's mass sits inside, A-rated if money allows, else C."}
   - {key: afmu, name: Auto Field-Maintenance Unit, any: [int_repairer], slot: optional, cost: 1458000, what: Repairs modules from stored material. Keep it powered down until needed.}
-  - {key: heatsink, name: Heat sink launcher, any: [hpt_heatsinklauncher], slot: utility, cost: 3500, what: Dumps heat. The safety valve at stars, under SCO and while smuggling.}
-  - {key: sco, name: SCO frame shift drive, any: [int_hyperdrive_overcharge], slot: core, cost: 6124743, what: Supercruise Overcharge for the long in-system legs. Stable and cheap on SCO-optimised hulls, hot and thirsty on older ones.}
+  - {key: heatsink, name: Heat sink launcher, any: [hpt_heatsinklauncher], slot: utility, cost: 3500, what: "Dumps heat. The safety valve at stars, under SCO and while smuggling."}
+  - {key: sco, name: SCO frame shift drive, any: [int_hyperdrive_overcharge], slot: core, cost: 6124743, what: "Supercruise Overcharge for the long in-system legs. Stable and cheap on SCO-optimised hulls, hot and thirsty on older ones."}
 
 activities:
   - key: combat
@@ -47,17 +47,17 @@ activities:
     weapons:
       - {name: Multi-cannons, damage: kinetic, for: Hull. Overcharged (Tod McQuinn) with Autoloader or Corrosive Shell.}
       - {name: Pulse or beam lasers, damage: thermal, for: Shields. Efficient (Broo Tarquin) with Thermal Vent on beams.}
-      - {name: Plasma accelerators, damage: absolute, for: Everything, hard to aim. Late pick.}
+      - {name: Plasma accelerators, damage: absolute, for: "Everything, hard to aim. Late pick."}
     comfort: [sca, adc, sco, shield, heatsink]
     ships:
       - {tier: budget, symbol: vulture, note: Cheap and agile with two large guns. Dirty drives and overcharged guns., build: [15000000, 25000000]}
       - {tier: budget, symbol: typex, note: The step up to a medium. AXI calls it the best platform for learning combat., build: [40000000, 60000000]}
-      - {tier: mid, symbol: krait_mkii, note: Three large hardpoints, a fighter hangar, room for a scoop., build: [90000000, 130000000]}
+      - {tier: mid, symbol: krait_mkii, note: "Three large hardpoints, a fighter hangar, room for a scoop.", build: [90000000, 130000000]}
       - {tier: mid, symbol: ferdelance, note: Huge hardpoint plus six utility mounts. Pure fighter., build: [110000000, 150000000]}
-      - {tier: meta, symbol: python_nx, note: Two medium and four large hardpoints, six utility mounts, SCO-optimised so travel is painless., build: [150000000, 220000000]}
-      - {tier: meta, symbol: corsair, note: Three medium and three large hardpoints, SCO-optimised, 318 t of cargo for a double life as a hauler., build: [150000000, 220000000]}
+      - {tier: meta, symbol: python_nx, note: "Two medium and four large hardpoints, six utility mounts, SCO-optimised so travel is painless.", build: [150000000, 220000000]}
+      - {tier: meta, symbol: corsair, note: "Three medium and three large hardpoints, SCO-optimised, 318 t of cargo for a double life as a hauler.", build: [150000000, 220000000]}
       - {tier: meta, symbol: federation_corvette, note: Two huge hardpoints and two class 5 military slots. Needs Federal Navy rank Rear Admiral., build: [400000000, 700000000]}
-      - {tier: comfort, symbol: python_nx, note: Supercruise Assist, Advanced Docking Computer, SCO drive, A-rated shield, a 4A scoop in a spare slot., build: [150000000, 220000000]}
+      - {tier: comfort, symbol: python_nx, note: "Supercruise Assist, Advanced Docking Computer, SCO drive, A-rated shield, a 4A scoop in a spare slot.", build: [150000000, 220000000]}
     engineering:
       - Multi-cannons Overcharged (Tod McQuinn), beam lasers Efficient (Broo Tarquin), distributor Charge Enhanced (The Dweller).
       - Power plant Overcharged (Hera Tani) or Low Emissions (Marco Qwent), thrusters Dirty Drive (Palin) or Clean Drive (Sedesi).
@@ -111,19 +111,19 @@ activities:
     roles: [fight]
     engineering_role: combat
     modules:
-      - {name: Weapons on the hardpoints, any: [hpt_multicannon, hpt_pulselaser, hpt_beamlaser, hpt_pulselaserburst, hpt_railgun, hpt_plasmaaccelerator, hpt_slugshot, hpt_cannon], why: Six enemies at once need sustained damage, not alpha strikes.}
+      - {name: Weapons on the hardpoints, any: [hpt_multicannon, hpt_pulselaser, hpt_beamlaser, hpt_pulselaserburst, hpt_railgun, hpt_plasmaaccelerator, hpt_slugshot, hpt_cannon], why: "Six enemies at once need sustained damage, not alpha strikes."}
       - {name: Shield generator, any: [int_shieldgenerator], why: Spec Ops focus you the moment you are the nearest target.}
       - {name: Shield cell banks or AFMU, any: [int_shieldcellbank, int_repairer], why: Long sessions without docking.}
     weapons:
-      - {name: Multi-cannons, damage: kinetic, for: Hull on the big targets, Overcharged.}
-      - {name: Beam lasers, damage: thermal, for: Shields, Efficient with Thermal Vent to stay cool in the furball.}
+      - {name: Multi-cannons, damage: kinetic, for: "Hull on the big targets, Overcharged."}
+      - {name: Beam lasers, damage: thermal, for: "Shields, Efficient with Thermal Vent to stay cool in the furball."}
     suits:
-      - {symbol: tacticalsuit, name: Dominator suit, why: Two primary weapons and more grenades. 150,000 Cr, G3 (2,250,000 Cr plus materials) for High intensity.}
+      - {symbol: tacticalsuit, name: Dominator suit, why: "Two primary weapons and more grenades. 150,000 Cr, G3 (2,250,000 Cr plus materials) for High intensity."}
     comfort: [sca, adc, sco, shield]
     ships:
-      - {tier: budget, symbol: vulture, note: Two large guns, agile. Stay with the friendly ball., build: [15000000, 25000000]}
+      - {tier: budget, symbol: vulture, note: "Two large guns, agile. Stay with the friendly ball.", build: [15000000, 25000000]}
       - {tier: mid, symbol: krait_mkii, note: Three large hardpoints plus a fighter to draw fire., build: [90000000, 130000000]}
-      - {tier: meta, symbol: corsair, note: SCO-optimised medium. CZs sit within 1,000 ls of the contested station., build: [150000000, 220000000]}
+      - {tier: meta, symbol: corsair, note: "SCO-optimised medium. CZs sit within 1,000 ls of the contested station.", build: [150000000, 220000000]}
       - {tier: meta, symbol: federation_corvette, note: Two huge hardpoints. Rear Admiral., build: [400000000, 700000000]}
       - {tier: comfort, symbol: corsair, note: Supercruise Assist and docking computer for the repair and rearm loops., build: [150000000, 220000000]}
     engineering:
@@ -172,7 +172,7 @@ activities:
           - [Karma P-15, secondary, kinetic, "75,000", Hull sidearm]
     tools:
       - {name: Inara nearest systems by state, url: "https://inara.cz/elite/nearest-systems/", what: Systems in War or Civil War near you.}
-      - {name: Elite BGS, url: "https://elitebgs.app/", what: Faction states and conflicts, when it has data.}
+      - {name: Elite BGS, url: "https://elitebgs.app/", what: "Faction states and conflicts, when it has data."}
     sources: ["https://elite-dangerous.fandom.com/wiki/Conflict_Zone_(Signal_Source)", "https://elite-dangerous.fandom.com/wiki/Conflict_Zone_(On_Foot)", "https://elite-dangerous.fandom.com/wiki/Bonds", "https://elite-dangerous.fandom.com/wiki/Handheld_Weapon"]
 
   - key: ax
@@ -198,16 +198,16 @@ activities:
       - {name: Xeno scanner, any: [hpt_xenoscanner, hpt_xenoscannermk2], why: Shows the hearts.}
       - {name: Shutdown field neutraliser, any: [hpt_antiunknownshutdown], why: Required at AX conflict zones.}
     weapons:
-      - {name: Guardian Gauss cannon, damage: thermal (Guardian), for: Interceptor hearts. Exert with three direct hits, destroy, boost 3 km.}
-      - {name: Enhanced AX multi-cannon, damage: kinetic (AX), for: Scouts and the comfort build. Gimballed, cannot kill swarms.}
+      - {name: Guardian Gauss cannon, damage: thermal (Guardian), for: "Interceptor hearts. Exert with three direct hits, destroy, boost 3 km."}
+      - {name: Enhanced AX multi-cannon, damage: kinetic (AX), for: "Scouts and the comfort build. Gimballed, cannot kill swarms."}
       - {name: Remote release flak, damage: explosive, for: The swarm at 4 to 6 km on the audio cue.}
     comfort: [sca, adc, sco, shield, heatsink]
     ships:
-      - {tier: meta, symbol: typex, note: The AXI starter and meta. Shieldless, four Gauss, flak, thermal vent beam, four heat sinks, three 4D hull reinforcements. About 118.6 million fitted (EDSY, read 2026-12-17)., build: [110000000, 125000000]}
-      - {tier: mid, symbol: krait_mkii, note: Alternative starter, three Gauss plus flak. An excellent boost-orbiter., build: [120000000, 160000000]}
+      - {tier: meta, symbol: typex, note: "The AXI starter and meta. Shieldless, four Gauss, flak, thermal vent beam, four heat sinks, three 4D hull reinforcements. About 118.6 million fitted (EDSY, read 2026-12-17).", build: [110000000, 125000000]}
+      - {tier: mid, symbol: krait_mkii, note: "Alternative starter, three Gauss plus flak. An excellent boost-orbiter.", build: [120000000, 160000000]}
       - {tier: meta, symbol: corsair, note: AXI recommended medium. Gauss default or Modified Shards. Hybrid easy mode with two Modified Plasma Chargers and three Enhanced AX multi-cannons., build: [170000000, 230000000]}
       - {tier: mid, symbol: typex_3, note: Sniper. Gauss or Modified Shards on the converging bottom mediums., build: [120000000, 150000000]}
-      - {tier: comfort, symbol: corsair, note: Shielded, as many Enhanced AX multi-cannons as possible, Caustic Sink Launchers, Supercruise Assist, docking computer, scoop. Threat 3 and 4 only., build: [170000000, 230000000]}
+      - {tier: comfort, symbol: corsair, note: "Shielded, as many Enhanced AX multi-cannons as possible, Caustic Sink Launchers, Supercruise Assist, docking computer, scoop. Threat 3 and 4 only.", build: [170000000, 230000000]}
     engineering:
       - AXI: engineering is not optional. Thermal vent beam, Heavy Duty hull reinforcements, Armoured power plant with Thermal Spread, Dirty Drives, Lightweight utilities.
       - Guardian weapons are not engineered. Unlock them once at a Guardian Technology Broker, then buy per module.
@@ -225,7 +225,7 @@ activities:
       - Lightning after the first heart, caustic missiles later, a shutdown field after the second to last heart.
       - Kamikaze swarms, banked second swarms, the caustic death cloud about 4.5 km wide for 2 minutes.
       - The Interceptor is the hardest fight in the game. Rebuy twice over in the bank.
-    income: {text: 20 to 100 million Cr per hour, skill gated. Cyclops 8 million, Basilisk 24, Medusa 40, Hydra 60 per bond., verified: false}
+    income: {text: "20 to 100 million Cr per hour, skill gated. Cyclops 8 million, Basilisk 24, Medusa 40, Hydra 60 per bond.", verified: false}
     near: [thargoid_region, services, bonds]
     tables:
       - title: Interceptors
@@ -245,7 +245,7 @@ activities:
           - [Guardian Hull Reinforcement, "1 Module Blueprint Fragment, 21 Wreckage Components, 16 Pattern Beta Obelisk Data, 16 Pattern Gamma Obelisk Data, 12 Reinforced Mounting Plate"]
           - [Guardian Module Reinforcement, "1 Module Blueprint Fragment, 18 Wreckage Components, 15 Pattern Epsilon Obelisk Data, 20 Power Conduit, 9 Reinforced Mounting Plate"]
     tools:
-      - {name: Anti-Xeno Initiative builds, url: "https://wiki.antixenoinitiative.com/en/builds", what: The reference builds, updated about November 2026.}
+      - {name: Anti-Xeno Initiative builds, url: "https://wiki.antixenoinitiative.com/en/builds", what: "The reference builds, updated about November 2026."}
       - {name: AXI basic combat guide, url: "https://wiki.antixenoinitiative.com/en/basic-combat-guide", what: The heart cycle step by step.}
       - {name: AXI finding Thargoids, url: "https://wiki.antixenoinitiative.com/en/finding-thargoids", what: Where the signal sources are now.}
       - {name: Canonn maps, url: "https://map.canonn.tech/", what: Guardian and Thargoid sites.}
@@ -267,22 +267,22 @@ activities:
     roles: [mine]
     engineering_role: miner
     modules:
-      - {name: Mining lasers or a Mining Volley Repeater, any: [hpt_mininglaser, hpt_mining_volleyrepeater, hpt_mining_seismchrgwarhd, hpt_mining_subsurfdispmisle], why: Two medium lasers on a 4A distributor, three on a 6A, four on an 8A.}
-      - {name: Collector limpet controller, any: [int_dronecontrol_collection, int_multidronecontrol_mining], why: About 4 collectors per laser. Class 1 runs 1 limpet, class 3 runs 2, class 5 runs 3, class 7 runs 4.}
-      - {name: Prospector limpet controller, any: [int_dronecontrol_prospector, int_multidronecontrol_mining], why: The rating sets the fragment multiplier (A 3.5x, D 2.0x). Class does not matter.}
-      - {name: Refinery, any: [int_refinery], why: Only one per ship, so buy the biggest (2A 6 bins, 3A 8, 4A 10).}
+      - {name: Mining lasers or a Mining Volley Repeater, any: [hpt_mininglaser, hpt_mining_volleyrepeater, hpt_mining_seismchrgwarhd, hpt_mining_subsurfdispmisle], why: "Two medium lasers on a 4A distributor, three on a 6A, four on an 8A."}
+      - {name: Collector limpet controller, any: [int_dronecontrol_collection, int_multidronecontrol_mining], why: "About 4 collectors per laser. Class 1 runs 1 limpet, class 3 runs 2, class 5 runs 3, class 7 runs 4."}
+      - {name: Prospector limpet controller, any: [int_dronecontrol_prospector, int_multidronecontrol_mining], why: "The rating sets the fragment multiplier (A 3.5x, D 2.0x). Class does not matter."}
+      - {name: Refinery, any: [int_refinery], why: "Only one per ship, so buy the biggest (2A 6 bins, 3A 8, 4A 10)."}
       - {name: Pulse wave analyser, any: [hpt_mrascanner], why: Shows the bright rocks worth a prospector. 24 km range on the A rating.}
       - {name: Cargo racks, any: [int_cargorack], why: 200 to 300 t for a medium ship.}
       - {name: Detailed surface scanner, any: [int_detailedsurfacescanner], why: Probe the ring to reveal hotspots and their mineral.}
     comfort: [sca, adc, sco, shield]
     ships:
-      - {tier: budget, symbol: cobramkiii, note: Two 2D mining lasers, one collector, one prospector, a 2A refinery, about 40 t., build: [1000000, 2000000]}
+      - {tier: budget, symbol: cobramkiii, note: "Two 2D mining lasers, one collector, one prospector, a 2A refinery, about 40 t.", build: [1000000, 2000000]}
       - {tier: budget, symbol: type6, note: About 114 t plus the class 6 slot added in October 2026., build: [3000000, 5000000]}
-      - {tier: mid, symbol: krait_mkii, note: Three medium lasers, two or three collector controllers, 4A refinery, PWA, about 230 t., build: [65000000, 80000000]}
-      - {tier: mid, symbol: python, note: The classic medium-pad miner, about 294 t., build: [80000000, 90000000]}
-      - {tier: meta, symbol: lakonminer, note: Four mining-only hardpoints, 12 internals, class 7 distributor, the Mining Volley Repeater (about 46 fragments a minute against 25 for a medium laser plus 10 t of deposit fragments per rock)., build: [95000000, 110000000]}
-      - {tier: meta, symbol: anaconda_nx, note: Two Mining Volley Repeaters, 750 t. ARX only until it reaches the shipyards., build: [450000000, 600000000]}
-      - {tier: comfort, symbol: lakonminer, note: Supercruise Assist, Advanced Docking Computer, class 5 or 6 shield, SCO drive., build: [95000000, 115000000]}
+      - {tier: mid, symbol: krait_mkii, note: "Three medium lasers, two or three collector controllers, 4A refinery, PWA, about 230 t.", build: [65000000, 80000000]}
+      - {tier: mid, symbol: python, note: "The classic medium-pad miner, about 294 t.", build: [80000000, 90000000]}
+      - {tier: meta, symbol: lakonminer, note: "Four mining-only hardpoints, 12 internals, class 7 distributor, the Mining Volley Repeater (about 46 fragments a minute against 25 for a medium laser plus 10 t of deposit fragments per rock).", build: [95000000, 110000000]}
+      - {tier: meta, symbol: anaconda_nx, note: "Two Mining Volley Repeaters, 750 t. ARX only until it reaches the shipyards.", build: [450000000, 600000000]}
+      - {tier: comfort, symbol: lakonminer, note: "Supercruise Assist, Advanced Docking Computer, class 5 or 6 shield, SCO drive.", build: [95000000, 115000000]}
     engineering:
       - Power distributor Charge Enhanced with Super Conduits (The Dweller) is the one modification that helps.
       - The pre-engineered Modified Mining Laser (long range, lower distributor draw) is sold by the Human Technology Broker at The House Ascendant in 21 Eridani for 20 Arsenic, 24 Rhenium, 28 Phosphorus and 16 Osmium.
@@ -302,7 +302,7 @@ activities:
       - Pirates hail, then interdict any ship with cargo and use Demand Cargo. Shields, submit, boost, high-wake.
       - Overheating under SCO in an old hull. Short bursts, heat sink.
       - Do not scoop unknown canisters near pirate wrecks, stolen cargo makes you a smuggler.
-    income: {text: Casual medium ship 40 to 80 million Cr per hour, optimised Python or Type-11 about 100 million, verified: false}
+    income: {text: "Casual medium ship 40 to 80 million Cr per hour, optimised Python or Type-11 about 100 million", verified: false}
     near: [rings, hotspots, security, services, carrier]
     tables:
       - title: Reserve level multiplier
@@ -321,7 +321,7 @@ activities:
           - [Double hotspot overlap, about 52 percent]
           - [Triple overlap, about 96 percent]
     tools:
-      - {name: EDTools miner, url: "https://edtools.cc/miner", what: Hotspots by distance, price and demand. Presets for double platinum and platinum plus RES.}
+      - {name: EDTools miner, url: "https://edtools.cc/miner", what: "Hotspots by distance, price and demand. Presets for double platinum and platinum plus RES."}
       - {name: Inara commodities, url: "https://inara.cz/elite/commodities/", what: Live sell prices near you (needs a sign-in).}
       - {name: newp.io mining, url: "https://www.newp.io/mining", what: Current mining guide (October 2026).}
     sources: ["https://elite-dangerous.fandom.com/wiki/Miner", "https://elite-dangerous.fandom.com/wiki/Hotspot", "https://elite-dangerous.fandom.com/wiki/Type-11_Prospector", "https://elite-dangerous.fandom.com/wiki/Mining_Volley_Repeater", "https://www.newp.io/mining"]
@@ -342,21 +342,21 @@ activities:
     roles: [explore]
     engineering_role: explorer
     modules:
-      - {name: Fuel scoop, any: [int_fuelscoop], why: Only O, B, A, F, G, K and M stars scoop. Rate depends on the module alone.}
+      - {name: Fuel scoop, any: [int_fuelscoop], why: "Only O, B, A, F, G, K and M stars scoop. Rate depends on the module alone."}
       - {name: Detailed surface scanner, any: [int_detailedsurfacescanner], why: Mapping multiplies the FSS value about four times.}
       - {name: SRV bay, any: [int_buggybay], why: Materials for synthesis and AFMU refills on the way.}
       - {name: AFMU, any: [int_repairer], why: Repairs the FSD after neutron boosts. Keep it powered down until needed.}
       - {name: Heat sink launcher, any: [hpt_heatsinklauncher], why: The one utility that saves a sloppy star approach.}
-      - {name: Guardian FSD booster, any: [int_guardianfsdbooster], why: 4.0 to 10.5 ly flat, unlocked once at a Guardian Technology Broker.}
+      - {name: Guardian FSD booster, any: [int_guardianfsdbooster], why: "4.0 to 10.5 ly flat, unlocked once at a Guardian Technology Broker."}
     comfort: [sca, adc, scoop, shield, afmu, heatsink, sco]
     ships:
-      - {tier: budget, symbol: diamondbackxl, note: 17 ly stock, about 70 engineered. Runs cool. 5A SCO FSD, 4A scoop, DSS, SRV bay, 1A AFMU., build: [12000000, 15000000]}
+      - {tier: budget, symbol: diamondbackxl, note: "17 ly stock, about 70 engineered. Runs cool. 5A SCO FSD, 4A scoop, DSS, SRV bay, 1A AFMU.", build: [12000000, 15000000]}
       - {tier: budget, symbol: dolphin, note: Takes a class 5 scoop and a class 4 Guardian booster. Lands anywhere., build: [5000000, 10000000]}
       - {tier: mid, symbol: asp, note: The view and the internals. About 65 ly engineered., build: [20000000, 50000000]}
       - {tier: mid, symbol: krait_light, note: A class 6 scoop slot and better internals than the Asp., build: [60000000, 90000000]}
-      - {tier: meta, symbol: mandalay, note: 22 ly stock, about 95 ly fully engineered. SCO-optimised, medium pad, glass floor., build: [60000000, 70000000]}
-      - {tier: meta, symbol: explorer_nx, note: Large pad only. The Mk II SCO drive gives 544 to 556 ly single neutron jumps. 7A scoop, Nomad bay, 128 t tank., build: [350000000, 450000000]}
-      - {tier: comfort, symbol: mandalay, note: Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU., build: [60000000, 70000000]}
+      - {tier: meta, symbol: mandalay, note: "22 ly stock, about 95 ly fully engineered. SCO-optimised, medium pad, glass floor.", build: [60000000, 70000000]}
+      - {tier: meta, symbol: explorer_nx, note: "Large pad only. The Mk II SCO drive gives 544 to 556 ly single neutron jumps. 7A scoop, Nomad bay, 128 t tank.", build: [350000000, 450000000]}
+      - {tier: comfort, symbol: mandalay, note: "Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU.", build: [60000000, 70000000]}
     engineering:
       - FSD Increased Range grade 5 with Mass Manager (Felicity Farseer) is the one modification that matters.
       - Everything else Lightweight. Clean Drives with Stripped Down on the thrusters.
@@ -395,9 +395,9 @@ activities:
     tools:
       - {name: Spansh neutron router, url: "https://spansh.co.uk/plotter", what: Long routes with neutron boosts.}
       - {name: Spansh road to riches, url: "https://spansh.co.uk/riches", what: Valuable unmapped bodies along a route.}
-      - {name: EDTools road to riches, url: "https://edtools.cc/expl.php", what: Earth-likes, water worlds and HMCs within a radius of a start system.}
+      - {name: EDTools road to riches, url: "https://edtools.cc/expl.php", what: "Earth-likes, water worlds and HMCs within a radius of a start system."}
       - {name: Fuel Rats, url: "https://fuelrats.com/i-need-fuel", what: Free fuel when you run dry. Quit to the menu first.}
-      - {name: EDAstro galaxy map, url: "https://edastro.com/", what: Nebulae, records, sector views for picking a direction.}
+      - {name: EDAstro galaxy map, url: "https://edastro.com/", what: "Nebulae, records, sector views for picking a direction."}
     sources: ["https://elite-dangerous.fandom.com/wiki/Explorer", "https://elite-dangerous.fandom.com/wiki/FSD_Supercharging", "https://www.elitedangerous.com/en-US/news/updates/4-4-2-0", "https://fuelrats.com/i-need-fuel"]
 
   - key: exobiology
@@ -426,11 +426,11 @@ activities:
     ships:
       - {tier: budget, symbol: diamondbackxl, note: Small footprint lands anywhere and runs cool., build: [8000000, 15000000]}
       - {tier: budget, symbol: dolphin, note: Class 5 scoop and class 4 Guardian booster. Lands anywhere., build: [8000000, 15000000]}
-      - {tier: mid, symbol: asp, note: The view and the internals. 5A SCO FSD, 5A or 6A scoop, DSS, SRV bay., build: [20000000, 40000000]}
+      - {tier: mid, symbol: asp, note: "The view and the internals. 5A SCO FSD, 5A or 6A scoop, DSS, SRV bay.", build: [20000000, 40000000]}
       - {tier: mid, symbol: cobramkv, note: Compact and SCO-optimised., build: [20000000, 40000000]}
-      - {tier: meta, symbol: mandalay, note: Glass floor, SCO-optimised, 70 to 95 ly, medium pad. The exobiology ship., build: [60000000, 70000000]}
-      - {tier: meta, symbol: explorer_nx, note: With a Nomad SLV, which lands on summits and detects bio signals from its cockpit (you still walk to sample)., build: [350000000, 450000000]}
-      - {tier: comfort, symbol: mandalay, note: Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU, no weapons., build: [60000000, 70000000]}
+      - {tier: meta, symbol: mandalay, note: "Glass floor, SCO-optimised, 70 to 95 ly, medium pad. The exobiology ship.", build: [60000000, 70000000]}
+      - {tier: meta, symbol: explorer_nx, note: "With a Nomad SLV, which lands on summits and detects bio signals from its cockpit (you still walk to sample).", build: [350000000, 450000000]}
+      - {tier: comfort, symbol: mandalay, note: "Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU, no weapons.", build: [60000000, 70000000]}
     engineering:
       - The normal explorer set (FSD range with Mass Manager, Lightweight the rest). Nothing is needed for the sampling itself.
     bring: [Artemis suit with energy cells, DSS, SRV, Shields, AFMU, Heat sink, Fuel scoop, Guardian booster, A carrier or DSSA carrier with Vista Genomics to cash in before the trip home]
@@ -484,10 +484,10 @@ activities:
           - [Osseus Discus, "12,934,900", Water]
           - [Recepta Umbrux, "12,934,900", Sulphur dioxide]
     tools:
-      - {name: EDMC BioScan, url: "https://github.com/Silarn/EDMC-BioScan", what: Species prediction from the FSS scan, the sample distance and a live minimum distance to prior samples.}
+      - {name: EDMC BioScan, url: "https://github.com/Silarn/EDMC-BioScan", what: "Species prediction from the FSS scan, the sample distance and a live minimum distance to prior samples."}
       - {name: Spansh exobiology router, url: "https://spansh.co.uk/exobiology", what: A route of bio-rich bodies.}
       - {name: Canonn Bioforge, url: "https://bioforge.canonn.tech/", what: Where species have been found.}
-      - {name: Marx's guide to exobiology, url: "https://forums.frontier.co.uk/threads/marxs-guide-to-exobiology.583445/", what: The guide, last edited October 2026.}
+      - {name: Marx's guide to exobiology, url: "https://forums.frontier.co.uk/threads/marxs-guide-to-exobiology.583445/", what: "The guide, last edited October 2026."}
       - {name: SrvSurvey, url: "https://github.com/njthomson/SrvSurvey", what: Records sample positions and the distance still needed.}
     sources: ["https://elite-dangerous.fandom.com/wiki/Exobiologist", "https://elite-dangerous.fandom.com/wiki/Exobiology_Sample_Values_and_Details", "https://forums.frontier.co.uk/threads/marxs-guide-to-exobiology.583445/", "https://ed-dsn.net/fr/valeurs-vista-genomics/"]
 
@@ -505,20 +505,20 @@ activities:
     roles: [haul]
     engineering_role: hauler
     modules:
-      - {name: Cargo racks, any: [int_cargorack, int_corrosionproofcargorack], why: The whole point. A Type-9 carries 790 t, a Panther 1,238.}
+      - {name: Cargo racks, any: [int_cargorack, int_corrosionproofcargorack], why: "The whole point. A Type-9 carries 790 t, a Panther 1,238."}
       - {name: Shield generator, any: [int_shieldgenerator], why: Pirates hail and interdict any ship with cargo.}
-      - {name: Fuel scoop, any: [int_fuelscoop], why: Under SCO a Krait drinks about 1,800 t an hour. Scoop or plan the stops.}
+      - {name: Fuel scoop, any: [int_fuelscoop], why: "Under SCO a Krait drinks about 1,800 t an hour. Scoop or plan the stops."}
     comfort: [sca, adc, scoop, shield, sco]
     ships:
-      - {tier: budget, symbol: hauler, note: The starter rares runner, about 22 t., build: [500000, 1000000]}
+      - {tier: budget, symbol: hauler, note: "The starter rares runner, about 22 t.", build: [500000, 1000000]}
       - {tier: budget, symbol: type6, note: About 114 t plus the new class 6 slot. Medium pad., build: [3000000, 5000000]}
       - {tier: budget, symbol: type7, note: About 310 t plus the new class 7 and 6 slots. Large pad only., build: [25000000, 35000000]}
-      - {tier: mid, symbol: type8, note: 406 t in a medium pad, SCO-optimised, 23 ly stock. Fits outposts., build: [50000000, 60000000]}
+      - {tier: mid, symbol: type8, note: "406 t in a medium pad, SCO-optimised, 23 ly stock. Fits outposts.", build: [50000000, 60000000]}
       - {tier: mid, symbol: python, note: About 294 t and it can fight back., build: [80000000, 90000000]}
-      - {tier: meta, symbol: type9, note: 790 t, no rank needed, fits a class 5 shield., build: [110000000, 170000000]}
+      - {tier: meta, symbol: type9, note: "790 t, no rank needed, fits a class 5 shield.", build: [110000000, 170000000]}
       - {tier: meta, symbol: cutter, note: 794 t with the strongest shields. Imperial Navy rank Duke., build: [350000000, 600000000]}
-      - {tier: meta, symbol: panthermkii, note: 1,238 t with Mk II cargo racks, SCO-optimised, 128 t of fuel. The 8A plant and thrusters cost 162 million each., build: [400000000, 700000000]}
-      - {tier: comfort, symbol: type8, note: Advanced Docking Computer, Supercruise Assist, 5A scoop, class 5 shield, SCO drive. About 350 t left., build: [55000000, 75000000]}
+      - {tier: meta, symbol: panthermkii, note: "1,238 t with Mk II cargo racks, SCO-optimised, 128 t of fuel. The 8A plant and thrusters cost 162 million each.", build: [400000000, 700000000]}
+      - {tier: comfort, symbol: type8, note: "Advanced Docking Computer, Supercruise Assist, 5A scoop, class 5 shield, SCO drive. About 350 t left.", build: [55000000, 75000000]}
     engineering:
       - FSD Increased Range grade 5 with Mass Manager, and a Reinforced shield for the loaded legs.
     bring: [Cargo space, A shield, Fuel awareness under SCO]
@@ -537,13 +537,13 @@ activities:
       - Mail slot collisions in a Type-9.
       - Overheating under SCO in a hull that is not SCO-optimised.
       - Accidental stolen cargo.
-    income: {text: Tens of millions per hour in a 790 t ship depending on margin. Colonization deliveries at 100,000 Cr per tonne pay about 124 million per Panther load., verified: false}
+    income: {text: "Tens of millions per hour in a 790 t ship depending on margin. Colonization deliveries at 100,000 Cr per tonne pay about 124 million per Panther load.", verified: false}
     near: [services, security, states, carrier, missions]
     tools:
       - {name: Spansh milk run, url: "https://spansh.co.uk/milk-run", what: The most profitable trade loops to fly round and round.}
       - {name: Spansh trade planner, url: "https://spansh.co.uk/trade", what: Trade on the way to a destination.}
       - {name: Inara trade routes, url: "https://inara.cz/elite/market-traderoutes/", what: Loops from a system (needs a sign-in).}
-      - {name: EDTools rares, url: "https://edtools.cc/rares.php", what: Rare goods with allocation, legality and permits.}
+      - {name: EDTools rares, url: "https://edtools.cc/rares.php", what: "Rare goods with allocation, legality and permits."}
       - {name: newp.io trade, url: "https://www.newp.io/trade", what: How to read demand and data age.}
     sources: ["https://www.newp.io/trade", "https://elite-dangerous.fandom.com/wiki/List_of_Rare_Commodities", "https://elite-dangerous.fandom.com/wiki/Panther_Clipper_Mk_II", "https://elite-dangerous.fandom.com/wiki/Type-9_Heavy"]
 
@@ -563,17 +563,17 @@ activities:
     engineering_role: hauler
     modules:
       - {name: Cargo racks, any: [int_cargorack], why: The exact shopping list comes from the construction UI or a tool.}
-      - {name: Docking computer, any: [int_dockingcomputer_advanced, int_dockingcomputer_standard], why: 32-pad megaship docking, over and over.}
+      - {name: Docking computer, any: [int_dockingcomputer_advanced, int_dockingcomputer_standard], why: "32-pad megaship docking, over and over."}
       - {name: Shield generator, any: [int_shieldgenerator], why: A laden Panther is a pirate magnet.}
     comfort: [sca, adc, scoop, shield, sco]
     ships:
       - {tier: budget, symbol: type6, note: Small facilities only., build: [3000000, 5000000]}
-      - {tier: budget, symbol: type7, note: Large pad only, which Colonisation Ships and depots have., build: [25000000, 35000000]}
+      - {tier: budget, symbol: type7, note: "Large pad only, which Colonisation Ships and depots have.", build: [25000000, 35000000]}
       - {tier: mid, symbol: type8, note: The entry hauler the F.R.E.I.G.H.T. group recommends - 400 t with docking computer and Supercruise Assist., build: [50000000, 60000000]}
-      - {tier: meta, symbol: type9, note: 790 t, no rank., build: [110000000, 170000000]}
+      - {tier: meta, symbol: type9, note: "790 t, no rank.", build: [110000000, 170000000]}
       - {tier: meta, symbol: cutter, note: 794 t. Imperial Navy rank Duke., build: [350000000, 600000000]}
-      - {tier: meta, symbol: panthermkii, note: Over 1,200 t fully optimised and SCO-optimised., build: [400000000, 700000000]}
-      - {tier: comfort, symbol: panthermkii, note: Advanced Docking Computer, Supercruise Assist, 7A scoop, shield., build: [400000000, 720000000]}
+      - {tier: meta, symbol: panthermkii, note: "Over 1,200 t fully optimised and SCO-optimised.", build: [400000000, 700000000]}
+      - {tier: comfort, symbol: panthermkii, note: "Advanced Docking Computer, Supercruise Assist, 7A scoop, shield.", build: [400000000, 720000000]}
     engineering:
       - FSD range only.
     bring: [Cargo racks, Fuel (Panther 128 t and Type-9 64 t), A docking computer]
@@ -590,13 +590,13 @@ activities:
       - Miss the four week primary port deadline and the claim is revoked with everything delivered lost.
       - Pirates interdicting a laden Panther.
       - Docking queues at a 32-pad Colonisation Ship.
-    income: {text: Paid hauling about 124 million Cr per Panther load at 100,000 per tonne, 40 million per Type-8 load., verified: false}
+    income: {text: "Paid hauling about 124 million Cr per Panther load at 100,000 per tonne, 40 million per Type-8 load.", verified: false}
     near: [services, carrier, security]
     tools:
-      - {name: Raven Colonial, url: "https://ravencolonial.com/", what: Build planning, haul tracking, projected economies.}
+      - {name: Raven Colonial, url: "https://ravencolonial.com/", what: "Build planning, haul tracking, projected economies."}
       - {name: Spansh colonisation plotter, url: "https://spansh.co.uk/colonisation", what: Where to buy the goods nearby.}
       - {name: Official colonisation guide, url: "https://www.elitedangerous.com/news/system-colonisation-guide", what: The rules from Frontier.}
-      - {name: newp.io colonisation, url: "https://www.newp.io/colonisation", what: Tonnage per port type and tips, November 2026.}
+      - {name: newp.io colonisation, url: "https://www.newp.io/colonisation", what: "Tonnage per port type and tips, November 2026."}
     sources: ["https://www.elitedangerous.com/news/system-colonisation-guide", "https://elite-dangerous.fandom.com/wiki/System_Colonisation", "https://www.newp.io/colonisation"]
 
   - key: smuggling
@@ -623,8 +623,8 @@ activities:
       - {tier: budget, symbol: diamondbackxl, note: Runs cold., build: [5000000, 8000000]}
       - {tier: mid, symbol: asp, note: About 130 t and jump range., build: [12000000, 18000000]}
       - {tier: mid, symbol: python, note: 294 t and fits outposts and planetary ports., build: [65000000, 90000000]}
-      - {tier: meta, symbol: copperhead, note: Four medium and two large hardpoints, boost 411 m/s, the two exclusive stealth modules, SCO. ARX only on 2026-12-17., build: [110000000, 130000000]}
-      - {tier: comfort, symbol: krait_mkii, note: Supercruise Assist, docking computer, two heat sink launchers, A-rated power plant., build: [65000000, 90000000]}
+      - {tier: meta, symbol: copperhead, note: "Four medium and two large hardpoints, boost 411 m/s, the two exclusive stealth modules, SCO. ARX only on 2026-12-17.", build: [110000000, 130000000]}
+      - {tier: comfort, symbol: krait_mkii, note: "Supercruise Assist, docking computer, two heat sink launchers, A-rated power plant.", build: [65000000, 90000000]}
     engineering:
       - A-rated power plant with Low Emissions (Hera Tani, Etienne Dorn), Clean Drive Tuning, Shielded FSD. Target hull heat under 20 percent.
     bring: [Two heat sink launchers, An A-rated power plant, A Criminal-system home dock]
@@ -640,7 +640,7 @@ activities:
     dangers:
       - Scan, fine and confiscation. Enforcers in Criminal systems. High Security response.
       - Overheating in silent running. Stock Copperhead hits 100 percent in about 1 minute 10.
-    income: {text: 3,000 to 4,000 Cr per tonne before 4.5, higher since 4.5.0.2 by an unpublished amount, verified: false}
+    income: {text: "3,000 to 4,000 Cr per tonne before 4.5, higher since 4.5.0.2 by an unpublished amount", verified: false}
     near: [security, services, states]
     tools:
       - {name: newp.io missions, url: "https://www.newp.io/missions", what: Special Transport (illegal delivery) missions explained.}
@@ -667,13 +667,13 @@ activities:
       - {name: Shield generator, any: [int_shieldgenerator], why: Some passengers demand no hull damage.}
     comfort: [sca, adc, scoop, shield, sco]
     ships:
-      - {tier: budget, symbol: dolphin, note: Luxury capable, class 5 scoop, lands anywhere., build: [5000000, 10000000]}
+      - {tier: budget, symbol: dolphin, note: "Luxury capable, class 5 scoop, lands anywhere.", build: [5000000, 10000000]}
       - {tier: mid, symbol: python, note: The Robigo standard with business cabins plus one or two small first class cabins. Two jumps to Sothis when engineered., build: [70000000, 90000000]}
       - {tier: mid, symbol: orca, note: Luxury cabins and a class 6 scoop. No outposts., build: [65000000, 75000000]}
       - {tier: mid, symbol: lynxhighliner, note: 225 passengers in Mk II cabins. No luxury., build: [85000000, 95000000]}
-      - {tier: meta, symbol: belugaliner, note: Luxury, 12 internals, about 35 ly engineered., build: [120000000, 180000000]}
+      - {tier: meta, symbol: belugaliner, note: "Luxury, 12 internals, about 35 ly engineered.", build: [120000000, 180000000]}
       - {tier: meta, symbol: anaconda, note: 14 internals and about 60 ly engineered for the long VIP boards., build: [250000000, 300000000]}
-      - {tier: comfort, symbol: dolphin, note: Supercruise Assist, Advanced Docking Computer, shields, 5A scoop, SCO drive for the 9,000 to 25,000 ls Sirius stations., build: [8000000, 15000000]}
+      - {tier: comfort, symbol: dolphin, note: "Supercruise Assist, Advanced Docking Computer, shields, 5A scoop, SCO drive for the 9,000 to 25,000 ls Sirius stations.", build: [8000000, 15000000]}
     engineering:
       - FSD Increased Range with Mass Manager. Everything else D-rated and light.
     bring: [Cabins matched to the board, A docking computer, Fuel bought on landing (no scoop on the Robigo Python), Two or three ECMs for evacuation runs, No weapons]
@@ -689,7 +689,7 @@ activities:
     dangers:
       - Bounty hunters interdict when you carry criminals. Submit, boost, jump.
       - Mission cancellation on scans. Hull damage demands. Ring collisions at Robigo Mines.
-    income: {text: No current figure. Pre-2021 Robigo 20 to 40 million Cr per hour unoptimised, 100 to 120 optimised., verified: false}
+    income: {text: "No current figure. Pre-2021 Robigo 20 to 40 million Cr per hour unoptimised, 100 to 120 optimised.", verified: false}
     near: [services, missions, security]
     tables:
       - title: Cabins
@@ -731,8 +731,8 @@ activities:
       - {tier: budget, symbol: cobramkv, note: Courier. 17.9 ly stock and SCO., build: [5000000, 10000000]}
       - {tier: mid, symbol: mandalay, note: Courier and data runs across the bubble., build: [40000000, 60000000]}
       - {tier: mid, symbol: krait_mkii, note: Massacre stacks at threat 2 to 3., build: [90000000, 130000000]}
-      - {tier: meta, symbol: type9_military, note: The AFK method - turreted lasers and a fighter bay, about 700 million fitted., build: [600000000, 750000000]}
-      - {tier: comfort, symbol: corsair, note: 318 t of cargo doubles as a delivery hauler, Supercruise Assist and docking computer., build: [150000000, 220000000]}
+      - {tier: meta, symbol: type9_military, note: "The AFK method - turreted lasers and a fighter bay, about 700 million fitted.", build: [600000000, 750000000]}
+      - {tier: comfort, symbol: corsair, note: "318 t of cargo doubles as a delivery hauler, Supercruise Assist and docking computer.", build: [150000000, 220000000]}
     engineering:
       - As for bounty hunting. Couriers want FSD range only.
     bring: [Ammo synthesis, AFMU, Point defence, A note of issuer and target factions, An Odyssey suit on so courier missions survive a rebuy]
@@ -748,10 +748,10 @@ activities:
     dangers:
       - Clean targets, high-threat wings, deadlines, hostile reputation with the target faction.
       - Supply missions can spawn large engineered hunters.
-    income: {text: 50 to 150 million Cr per hour for active solo stacking, 200 to 700 million per full stack., verified: false}
+    income: {text: "50 to 150 million Cr per hour for active solo stacking, 200 to 700 million per full stack.", verified: false}
     near: [missions, services, states, security]
     tools:
-      - {name: newp.io missions, url: "https://newp.io/missions", what: Mission types with timings, November 2026.}
+      - {name: newp.io missions, url: "https://newp.io/missions", what: "Mission types with timings, November 2026."}
       - {name: Massacre missions field manual, url: "https://edfieldmanual.com/wiki/Massacre_Missions", what: Stacking rules.}
     sources: ["https://newp.io/missions", "https://edfieldmanual.com/wiki/Massacre_Missions", "https://pilotstradenetwork.com/guides/afk-laser-disco/"]
 
@@ -771,17 +771,17 @@ activities:
     modules:
       - {name: FSD interdictor, any: [int_fsdinterdictor], why: Tether 3 to 16 s by class and rating.}
       - {name: Manifest scanner, any: [hpt_cargoscanner], why: A scan first yields better goods from Demand Cargo.}
-      - {name: Hatch breaker limpets, any: [int_dronecontrol_resourcesiphon], why: Unshielded holds only, countered by point defence.}
+      - {name: Hatch breaker limpets, any: [int_dronecontrol_resourcesiphon], why: "Unshielded holds only, countered by point defence."}
       - {name: Collector limpets, any: [int_dronecontrol_collection], why: Targeted collectors ignore point defence.}
       - {name: Cargo racks, any: [int_cargorack], why: 100 to 200 t empty.}
     comfort: [sca, adc, shield, heatsink]
     ships:
       - {tier: budget, symbol: cobramkiii, note: Catches Type-6 and Hauler NPCs., build: [2000000, 4000000]}
-      - {tier: budget, symbol: asp, note: Internals for interdictor, hatch breaker, collectors and cargo., build: [10000000, 20000000]}
+      - {tier: budget, symbol: asp, note: "Internals for interdictor, hatch breaker, collectors and cargo.", build: [10000000, 20000000]}
       - {tier: mid, symbol: krait_mkii, note: Seekers plus lasers to disable drives., build: [70000000, 90000000]}
       - {tier: mid, symbol: python_nx, note: Cargo and firepower., build: [85000000, 110000000]}
-      - {tier: meta, symbol: copperhead, note: Boost 411 m/s, the stealth modules for the sell run. ARX only on 2026-12-17., build: [110000000, 140000000]}
-      - {tier: comfort, symbol: krait_mkii, note: Docking computer, bi-weave shield, collectors, Supercruise Assist., build: [70000000, 90000000]}
+      - {tier: meta, symbol: copperhead, note: "Boost 411 m/s, the stealth modules for the sell run. ARX only on 2026-12-17.", build: [110000000, 140000000]}
+      - {tier: comfort, symbol: krait_mkii, note: "Docking computer, bi-weave shield, collectors, Supercruise Assist.", build: [70000000, 90000000]}
     engineering:
       - Hatch breakers grade 5 (Marsha Hicks, The Sarge, Tiana Fortune), manifest scanner (Tiana Fortune, Etienne Dorn), interdictor (Mel Brandon).
     bring: [Hatch breaker and collector limpets at 101 Cr each, 100 to 200 t of empty cargo, A Criminal-system home dock, Heat sinks for the sell run]
@@ -816,19 +816,19 @@ activities:
     roles: [onfoot, explore, multirole]
     engineering_role: explorer
     modules:
-      - {name: SRV bay, any: [int_buggybay], why: Approach quietly, keep a way out when Apex cannot come during an alarm.}
+      - {name: SRV bay, any: [int_buggybay], why: "Approach quietly, keep a way out when Apex cannot come during an alarm."}
       - {name: Shield generator, any: [int_shieldgenerator], why: Base turrets shoot parked ships.}
     suits:
-      - {symbol: utilitysuit, name: Maverick suit, why: Arc Cutter, Energylink, Profile Analyser and the largest backpack. The one must-have for raiding and looting.}
+      - {symbol: utilitysuit, name: Maverick suit, why: "Arc Cutter, Energylink, Profile Analyser and the largest backpack. The one must-have for raiding and looting."}
       - {symbol: tacticalsuit, name: Dominator suit, why: Two primary weapons for fights.}
       - {symbol: explorationsuit, name: Artemis suit, why: Genetic Sampler for exobiology on the side.}
     comfort: [sca, adc, shield, sco]
     ships:
-      - {tier: budget, symbol: cobramkv, note: Cheap, SCO, lands anywhere., build: [5000000, 10000000]}
-      - {tier: budget, symbol: dolphin, note: Lands anywhere, quiet., build: [5000000, 10000000]}
-      - {tier: mid, symbol: mandalay, note: SCO-optimised, an SRV bay and a planetary approach suite., build: [40000000, 60000000]}
+      - {tier: budget, symbol: cobramkv, note: "Cheap, SCO, lands anywhere.", build: [5000000, 10000000]}
+      - {tier: budget, symbol: dolphin, note: "Lands anywhere, quiet.", build: [5000000, 10000000]}
+      - {tier: mid, symbol: mandalay, note: "SCO-optimised, an SRV bay and a planetary approach suite.", build: [40000000, 60000000]}
       - {tier: meta, symbol: mandalay, note: The same hull with the explorer engineering so the settlement is two jumps closer., build: [60000000, 70000000]}
-      - {tier: comfort, symbol: krait_light, note: Docking computer, Supercruise Assist, shields, SRV bay., build: [60000000, 90000000]}
+      - {tier: comfort, symbol: krait_light, note: "Docking computer, Supercruise Assist, shields, SRV bay.", build: [60000000, 90000000]}
     engineering:
       - Suit mods - Improved Battery Capacity (Artemis and Dominator), Night Vision, Damage Resistance and Faster Shield Regen (Dominator only).
       - Weapon grades 1 to 5 each add a mod slot; mods are permanent, so buy a second copy for a different build.
@@ -874,7 +874,7 @@ activities:
       - {tier: budget, symbol: cobramkv, note: Courier for the weekly assignments., build: [5000000, 10000000]}
       - {tier: mid, symbol: type8, note: Medium pad hauler for rares and commodities., build: [50000000, 60000000]}
       - {tier: meta, symbol: panthermkii, note: Commodities by the thousand tonnes into an Acquisition system., build: [400000000, 700000000]}
-      - {tier: comfort, symbol: type8, note: Supercruise Assist, docking computer, heat sinks for Stronghold approaches., build: [55000000, 75000000]}
+      - {tier: comfort, symbol: type8, note: "Supercruise Assist, docking computer, heat sinks for Stronghold approaches.", build: [55000000, 75000000]}
     engineering:
       - Whatever the underlying activity wants. Power modules take the ordinary engineer blueprints of their class.
     bring: [A clean ship for Stronghold visits, Heat sinks]
@@ -889,7 +889,7 @@ activities:
     dangers:
       - Opposing Power NPCs interdict pledged pilots in contested space. Submit, boost, jump.
       - Stronghold approach scans. The pledge cooldown makes switching a week-long decision.
-    income: {text: Merits, not credits. Platinum sold in own Fortified or Stronghold systems 40,000 to 75,000 merits per hour in player claims., verified: false}
+    income: {text: "Merits, not credits. Platinum sold in own Fortified or Stronghold systems 40,000 to 75,000 merits per hour in player claims.", verified: false}
     near: [powerplay, services]
     tables:
       - title: Powers and their perks in own territory
@@ -908,7 +908,7 @@ activities:
           - [Yuri Grom, Independent, +60 percent bounties, +15 percent exploration data and trade bond, -30 percent weapon cost]
           - [Zemina Torval, Empire, +45 percent mining profits, +50 percent Imperial Slaves profits, +20 percent trade bond]
     tools:
-      - {name: Powerplay guide (flcsheets), url: "https://flcsheets.azurewebsites.net/Guide", what: Ranks, modules and merit activities.}
+      - {name: Powerplay guide (flcsheets), url: "https://flcsheets.azurewebsites.net/Guide", what: "Ranks, modules and merit activities."}
       - {name: Inara Powerplay, url: "https://inara.cz/elite/powerplay/", what: System states and Power standings.}
     sources: ["https://elite-dangerous.fandom.com/wiki/Powerplay", "https://elite-dangerous.fandom.com/wiki/Merits", "https://flcsheets.azurewebsites.net/Guide", "https://www.elitedangerous.com/news/updates/4-5-0-1"]
 
@@ -932,7 +932,7 @@ activities:
       - {tier: budget, symbol: type6, note: A token tonne., build: [3000000, 5000000]}
       - {tier: mid, symbol: type8, note: 22 to 24 million per two-jump trip in May 2025 reports., build: [50000000, 60000000]}
       - {tier: meta, symbol: type9, note: 43 to 44 million per trip., build: [110000000, 170000000]}
-      - {tier: comfort, symbol: type8, note: Supercruise Assist, docking computer, shields on., build: [55000000, 75000000]}
+      - {tier: comfort, symbol: type8, note: "Supercruise Assist, docking computer, shields on.", build: [55000000, 75000000]}
     engineering: [Whatever the goal's activity wants.]
     bring: [Sign up at a Mission Board before the first hand-in or nothing counts]
     steps:

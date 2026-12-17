@@ -703,3 +703,90 @@ export interface SyncStatus {
   capi: CapiStatus
   live_only: boolean
 }
+
+export interface BuilderSlot {
+  slot: string
+  section: 'core' | 'weapon' | 'utility' | 'internal' | 'pas'
+  size: number
+  label: string
+  groups: string[] | null
+  restricted?: string
+}
+
+export interface BuilderModule {
+  symbol: string
+  grp: string
+  section: 'core' | 'weapon' | 'utility' | 'internal'
+  class: number
+  rating: string
+  mount: string
+  name: string
+  cost: number
+  mass: number
+  power: number
+  stats: Record<string, number>
+}
+
+export interface BuilderCatalog {
+  modules: BuilderModule[]
+  groups: { grp: string; label: string; section: string; count: number }[]
+}
+
+export interface FitModule {
+  slot: string
+  item: string
+  engineering?: (Record<string, unknown> & { BlueprintName?: string; Level?: number; ExperimentalEffect?: string; ExperimentalEffect_Localised?: string }) | null
+}
+
+export interface BuilderStats {
+  known: boolean
+  ship: string
+  ship_display: string
+  hull?: { cost: number; mass: number; shield: number; armour: number; speed: number; boost: number; reserve: number; pad: string; sco: boolean; maker: string }
+  cost?: { hull: number; modules: number; total: number; rebuy: number; unpriced: string[] }
+  mass?: { unladen: number; fuel: number; cargo: number; laden: number; offset: number }
+  fuel?: { main: number; total: number; reserve: number }
+  cargo?: number
+  passengers?: number
+  power?: { available: number; retracted: number; deployed: number }
+  jump?: { unladen: number; laden: number; full_tank: number; fuel_per_jump: number }
+  jump_boost?: number
+  shield?: number
+  armour?: number
+  speed?: { top: number; boost: number; can_boost: boolean }
+  warnings: { tone: 'warn' | 'bad'; text: string }[]
+  comfort?: { key: string; name: string; have: boolean; what: string; slot: string; add: { slot: string; item: string; label: string } | null }[]
+  unknown?: string[]
+}
+
+export interface BuilderExport {
+  loadout: Record<string, unknown>
+  slef: unknown[]
+  coriolis_url: string
+  edsy_url: string
+}
+
+export interface BuilderStart {
+  ship: string
+  ship_display: string
+  name: string
+  source: { kind: 'ship' | 'hull' | 'build'; label: string; ship_id?: number }
+  layout: BuilderSlot[]
+  armour: { symbol: string; name: string; cost: number; mass: number; hullboost: number }[]
+  modules: FitModule[]
+  stats: BuilderStats
+  calibration: { mass_offset: number; journal_mass?: number; journal_jump?: number; journal_rebuy?: number }
+  export: BuilderExport
+}
+
+export interface BuilderHull {
+  symbol: string
+  name: string
+  maker: string
+  size: string
+  cost: number
+  owned: number
+  sco: boolean
+  roles: string[]
+  available: string
+}
