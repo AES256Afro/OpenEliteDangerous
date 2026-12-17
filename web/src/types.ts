@@ -625,3 +625,25 @@ export interface BuildCompare {
   saved?: SavedBuild
   links?: { coriolis: string; edsy: string }
 }
+
+export interface Tip {
+  id: string
+  title: string
+  text: string
+  trigger: string
+  watched: string[]
+  live: boolean
+  fired: number
+  last: number | null
+  activities: string[]
+  sources: string[]
+}
+
+export interface TipsView {
+  now: { id: string; severity: 'info' | 'warn' | 'danger'; title: string; detail: string; view?: string }[]
+  topics: { key: string; title: string; tips: Tip[] }[]
+  comfort: { kit: { key: string; name: string; slot: string; cost: number; what: string }[]; examples: { hull: string; items: string; extra: string; note: string }[] }
+  tip_count: number
+  watched_count: number
+  alerts_total: number
+}

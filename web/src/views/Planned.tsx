@@ -19,13 +19,6 @@ const PLANNED: Record<string, { title: string; lines: string[] }> = {
       'Search any system by name; distance and jumps from where you are.',
     ],
   },
-  tips: {
-    title: 'Tips and dangers',
-    lines: [
-      'Short warnings that surface when they apply: neutron and white dwarf cones, black holes, high-gravity landings, heat on scooping, Thargoid systems, notoriety.',
-      'How to scan the special bodies correctly for first-footfall and mapping bonuses.',
-    ],
-  },
 }
 
 export function Planned({ view, state }: { view: string; state: CommanderState }) {

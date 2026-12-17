@@ -13,6 +13,7 @@ from datetime import UTC
 from typing import Any
 
 from openelite.journal.state import CommanderState
+from openelite.kb.loader import load as kb_load
 from openelite.kb.loader import materials_by_symbol
 
 SEVERITY = {"info": 0, "warn": 1, "danger": 2}
@@ -22,6 +23,7 @@ F_SHIELDS_UP = 1 << 3
 F_SUPERCRUISE = 1 << 4
 F_DOCKED = 1 << 0
 F_LANDED = 1 << 1
+F_SCOOPING = 1 << 11
 F_LOW_FUEL = 1 << 19
 F_OVERHEATING = 1 << 20
 F_IN_DANGER = 1 << 22
@@ -37,6 +39,10 @@ F2_COLD = 1 << 8
 F2_HOT = 1 << 9
 F2_VERY_COLD = 1 << 10
 F2_VERY_HOT = 1 << 11
+F2_GLIDE = 1 << 12
+F2_SCO = 1 << 20
+SCO_LONG_BURST_S = 20.0
+G = 9.80665
 
 NEUTRON = {"N"}
 WHITE_DWARF = {"D", "DA", "DAB", "DAO", "DAZ", "DAV", "DB", "DBZ", "DBV", "DO", "DOV", "DQ", "DC", "DCV", "DX"}
@@ -79,6 +85,7 @@ class AlertEngine:
         self._legal = ""
         self._fuel_warned = False
         self._seen_flags = False
+        self._sco_since = 0.0
 
     # ------------------------------------------------------------------ helpers
     def _emit(self, out: list[Alert], key: str, severity: str, title: str, detail: str = "", speak: str = "",
@@ -99,7 +106,9 @@ class AlertEngine:
         name = ev.get("event", "")
         loc = lambda k: ev.get(f"{k}_Localised") or ev.get(k) or ""  # noqa: E731
 
-        if name == "Interdicted":
+        if name == "Interdicted" and ev.get("IsThargoid"):
+            self._emit(out, "hyperdiction", "danger", "Hyperdiction", "Thargoids pulled you out. Stay still and drop any Thargoid cargo; they leave unless you shoot.", speak="Hyperdiction", cooldown=30, event=name)
+        elif name == "Interdicted":
             who = loc("Interdictor") or ("a Thargoid" if ev.get("IsThargoid") else "an unknown ship")
             if ev.get("Submitted"):
                 self._emit(out, "interdicted", "warn", f"Pulled out of supercruise by {who}", "You submitted; the FSD cools down fast. Fight or jump.", event=name)
@@ -199,6 +208,31 @@ class AlertEngine:
             genuses = ev.get("Genuses") or []
             if genuses:
                 self._emit(out, f"bio:{ev.get('BodyName')}", "info", f"{len(genuses)} biological {'signal' if len(genuses) == 1 else 'signals'} on {ev.get('BodyName')}", ", ".join(g.get("Genus_Localised") or g.get("Genus", "") for g in genuses), cooldown=5, event=name)
+
+        # Tips with a trigger of their own (kb/tips.yaml names these keys).
+        if name == "FSDJump":
+            if ev.get("BoostUsed"):
+                self._emit(out, "boosted", "info", "Boosted jump done", "Each boost wears the frame shift drive about 1%. Check its integrity in the modules panel; repair with the AFMU before it nears 80%.", cooldown=60, event=name)
+            n_sys = len(state.unsold_exploration_systems)
+            n_org = len(state.unsold_organic)
+            if n_sys >= 20 or n_org >= 5:
+                self._emit(out, "unsold", "info", f"Unsold data aboard: {n_sys} systems, {n_org} organic samples", "It dies with the ship. Sell at the next Universal Cartographics or Vista Genomics.", cooldown=3600, event=name)
+        elif name == "Undocked":
+            ship = state.current_ship
+            if ship and ship.rebuy:
+                if state.credits < ship.rebuy:
+                    self._emit(out, "rebuy", "danger", "Credits below the rebuy", f"{state.credits:,} Cr against {ship.rebuy:,} Cr. One death and the ship is gone or on loan.", speak="Credits below rebuy", cooldown=1800, event=name)
+                elif state.credits < 2 * ship.rebuy:
+                    self._emit(out, "rebuy", "info", "Less than two rebuys in the bank", f"{state.credits:,} Cr against a rebuy of {ship.rebuy:,} Cr.", cooldown=1800, event=name)
+        elif name == "Resurrect":
+            cost = int(ev.get("Cost") or 0)
+            self._emit(out, "resurrect", "info", f"Rebuy paid: {cost:,} Cr" if cost else "Back at the station", "Cargo, unsold data and bonds are gone. Courier missions survive if you wore an Odyssey suit.", cooldown=5, event=name)
+        elif name == "ApproachBody":
+            body = next((b for b in state.bodies.values() if b.body_name == ev.get("Body")), None)
+            if body and body.surface_gravity > G:
+                g = body.surface_gravity / G
+                sev = "danger" if g >= 2.5 else "warn"
+                self._emit(out, f"gravity:{body.body_name}", sev, f"High gravity: {g:.1f} g on {body.body_name}", "Descend slowly and level, gear down early, never boost toward the ground.", speak=f"High gravity, {g:.1f} g", cooldown=600, event=name)
         return out
 
     # ------------------------------------------------------------------ status file
@@ -230,6 +264,19 @@ class AlertEngine:
         if rising & F_IN_DANGER and in_ship:
             self._emit(out, "danger", "warn", "Hostile contact", "Something is attacking or about to. Check the radar.", speak="Hostile contact", cooldown=45)
         rising2 = flags2 & ~prev2
+        if rising2 & F2_GLIDE:
+            self._emit(out, "glide", "info", "In glide", "Keep the descent angle out of the red zone; glide ends at 3 km.", speak="Glide", cooldown=60)
+        if flags2 & F2_SCO:
+            if not self._sco_since:
+                self._sco_since = time.time()
+            elif time.time() - self._sco_since > SCO_LONG_BURST_S and not _sco_hull(state):
+                self._emit(out, "sco", "warn", "Long overcharge on a hull not built for it", "Heat and fuel climb fast on this hull. Pulse the overcharge in short bursts.", speak="Overcharge running long", cooldown=120)
+        else:
+            self._sco_since = 0.0
+        fuel = status.get("Fuel") or {}
+        main = fuel.get("FuelMain") if isinstance(fuel, dict) else None
+        if main is not None and in_ship and float(main) < 0.3 and not (flags & F_SCOOPING) and state.fuel_capacity:
+            self._emit(out, "nofuel", "danger", "Out of fuel", "Quit to the main menu to stop the oxygen timer, then call the Fuel Rats at fuelrats.com/i-need-fuel.", speak="Out of fuel. Quit to the menu and call the Fuel Rats.", cooldown=600)
         if flags2 & F2_ON_FOOT:
             if rising2 & F2_LOW_OXYGEN:
                 self._emit(out, "oxygen", "danger", "Suit oxygen low", "Get to your ship, a settlement with air, or an SRV.", speak="Oxygen low", cooldown=60)
@@ -259,6 +306,15 @@ class AlertEngine:
                 mins = int(left // 60)
                 self._emit(out, f"mission:{m.mission_id}", "warn", f"Mission expires in {mins} min", m.name_localised or m.name, speak=f"Mission expires in {mins} minutes", cooldown=1800)
         return out
+
+
+def _sco_hulls() -> set[str]:
+    return {str(r.get("symbol", "")).lower() for r in kb_load("ships").get("ships", []) if r.get("sco")}
+
+
+def _sco_hull(state: CommanderState) -> bool:
+    ship = state.current_ship
+    return bool(ship) and (ship.ship_type or "").lower() in _sco_hulls()
 
 
 def _parse_iso(s: str) -> float:

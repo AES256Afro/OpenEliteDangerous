@@ -25,6 +25,7 @@ from openelite.advisor import loadouts as lo
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.engineering import engineers as engineers_view
 from openelite.advisor.system_story import from_journal, story
+from openelite.advisor.tips import tips_view
 from openelite.advisor.tonight import tonight
 from openelite.advisor.wishlist import Wishlist, ship_plan, wishlist_plan
 from openelite.advisor.worth_doing import worth_doing
@@ -276,6 +277,10 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/engineers")
     async def engineers_api():
         return engineers_view(runtime.snapshot())
+
+    @app.get("/api/tips")
+    async def tips_api():
+        return tips_view(runtime.snapshot(), runtime.alerts)
 
     wishlist = Wishlist(runtime.store.home / "wishlist.json")
     builds = lo.Builds(runtime.store.builds_path)

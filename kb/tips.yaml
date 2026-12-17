@@ -1,0 +1,380 @@
+# Danger and etiquette tips, each tied to what the app can watch for it.
+# "watched" lists the live alert keys (a trailing colon means a prefix) the alert engine raises for
+# the situation; an empty list means the app cannot see it coming yet and the tip is for reading.
+# Field names and bit values: Journal Manual v38 and the Status File page (read 2026-12-17).
+# Sources are in docs/research/activities-metas-loadouts.md, section A.
+
+topics:
+  - key: stars
+    title: Jumping and stars
+    tips:
+      - id: neutron_approach
+        title: Arriving at a neutron star
+        text: >-
+          Throttle to zero on arrival. To supercharge the drive (+300% on the next jump) fly into the jet cone in
+          supercruise with a fuel scoop fitted and ride the shaking until the message says the drive is charged.
+          Never drop to normal space inside the cone.
+        trigger: The next jump's star class is N (FSDTarget or StartJump).
+        watched: ["star:"]
+        activities: [exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/FSD_Supercharging"]
+      - id: white_dwarf_approach
+        title: White dwarf ahead
+        text: >-
+          A white dwarf gives only +50% and has a much larger exclusion zone with short cones. In a small or
+          fragile ship do not try to boost here; the cone is close to the star and the heat climbs fast.
+        trigger: The next star class is a D type (DA, DAB, DAZ, DB, DC, DQ and the rest).
+        watched: ["star:"]
+        activities: [exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/FSD_Supercharging"]
+      - id: neutron_exit
+        title: After a boosted jump
+        text: >-
+          Each boosted jump wears the frame shift drive by about one percent. Watch its integrity in the modules
+          panel and repair with the AFMU before it falls near 80%, when malfunctions start.
+        trigger: FSDJump with BoostUsed true.
+        watched: ["boosted"]
+        activities: [exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/FSD_Supercharging"]
+      - id: black_hole
+        title: Black hole system
+        text: >-
+          The primary cannot be scooped and the lensing hides the exclusion zone. Throttle down on arrival and
+          plan fuel for the next scoopable star before you jump in.
+        trigger: The next star class is H.
+        watched: ["star:"]
+        activities: [exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Explorer"]
+      - id: not_scoopable_route
+        title: The next star cannot be scooped
+        text: >-
+          Scoopable stars are K, G, B, F, O, A and M ("KGB FOAM"). If the tank will not cover another jump after
+          the next star, stop here and re-plot through a scoopable class; the galaxy map route filter does it.
+        trigger: The next star class is outside KGB FOAM while the tank is under half.
+        watched: ["star:"]
+        activities: [exploration, exobiology, passengers]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Stars"]
+      - id: scooping
+        title: Scooping too deep
+        text: >-
+          Approach the star at a shallow angle and pull away as the heat passes 70%. F class and hotter stars
+          heat you fastest; a bigger scoop finishes sooner, which is the real fix.
+        trigger: Heat warning while the scoop is running.
+        watched: ["heat"]
+        activities: [exploration, exobiology]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Explorer", "https://elite-dangerous.fandom.com/wiki/Stars"]
+
+  - key: heat_fuel
+    title: Heat and fuel
+    tips:
+      - id: overheating
+        title: Heat over 100%
+        text: >-
+          Throttle down, pitch away from the star, fire a heat sink, retract hardpoints and stop the overcharge.
+          Modules take damage above 100%, the hull above about 150%.
+        trigger: Status Flags bit 20 (Overheating) or a HeatWarning or HeatDamage event.
+        watched: [overheat, heat, heatdamage]
+        activities: [exploration, smuggling, combat]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Silent_Running", "https://elite-journal.readthedocs.io/en/latest/Status%20File.html"]
+      - id: sco_heat
+        title: Long overcharge on an older hull
+        text: >-
+          Supercruise Overcharge on a hull not built for it burns heat and fuel fast (a Krait Mk II drinks about
+          1,800 t/h under SCO against 93 t/h for a Mandalay). Pulse it in short bursts and watch the tank.
+        trigger: Status Flags2 bit 20 (SCO active) for more than about 20 seconds on a hull the catalog does not list as SCO.
+        watched: [sco]
+        activities: [trading, missions, colonization]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Frame_Shift_Drive_(SCO)"]
+      - id: low_fuel
+        title: Fuel low
+        text: >-
+          Under 25% in the main tank. Route only through scoopable stars (K, G, B, F, O, A, M); set the galaxy
+          map route filter to those classes and scoop at the next one.
+        trigger: Status Flags bit 19 (Low Fuel).
+        watched: [lowfuel]
+        activities: [exploration, exobiology, trading]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Explorer"]
+      - id: out_of_fuel
+        title: Out of fuel
+        text: >-
+          Quit to the main menu to stop the life support timer, then call the Fuel Rats at
+          https://fuelrats.com/i-need-fuel (free, fast). Do not log back in until they tell you to. Unsold
+          exploration and exobiology data is lost on respawn, so ask for a rescue rather than self destruct.
+        trigger: Main tank near zero while not scooping or docked.
+        watched: [nofuel]
+        activities: [exploration, exobiology]
+        sources: ["https://fuelrats.com/i-need-fuel"]
+
+  - key: interdiction
+    title: Interdiction and pirates
+    tips:
+      - id: interdiction
+        title: Interdiction in progress
+        text: >-
+          Throttle to zero to submit: short FSD cooldown, no heat damage. Then target another system and
+          high-wake jump; do not re-enter supercruise while mass locked. Submitting is the safe default in a
+          trader; the minigame needs the escape vector. The menu exit with its 15 second timer is allowed;
+          closing the game is an exploit.
+        trigger: Status Flags bit 23 (Being Interdicted), then the Interdicted event.
+        watched: [interdiction, interdicted]
+        activities: [trading, smuggling, passengers, missions]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Interdiction"]
+      - id: interdiction_thargoid
+        title: Hyperdiction
+        text: >-
+          Your systems shut down and you are scanned. Stay still and jettison any Thargoid commodity; they
+          leave unless you shoot or carry Thargoid items. About one jump in five in the Pleiades, Coalsack and
+          Witch Head if you ever carried a Thargoid sensor.
+        trigger: Interdicted with IsThargoid true, or a SystemsShutdown event.
+        watched: [hyperdiction, shutdown]
+        activities: [ax, exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Hyperdiction"]
+      - id: cargo_scanned
+        title: A ship is scanning your cargo
+        text: >-
+          Pirates scan and then demand; security scans for illegal and stolen goods. A clean hold means
+          nothing happens. If it is not clean, boost and jump before the scan completes.
+        trigger: Scanned event with ScanType Cargo.
+        watched: [scanned]
+        activities: [trading, smuggling, piracy]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Interdiction"]
+      - id: pirate_hail
+        title: A pirate talks to you
+        text: >-
+          A pirate's message means an interdiction attempt follows. In a trader, submit and jump; in a fighter,
+          scan them first (the bounty is often worth it).
+        trigger: Pirate text on the NPC channel.
+        watched: [pirate]
+        activities: [trading, combat]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Interdiction"]
+
+  - key: crime
+    title: Crime and the law (4.5 Law and Disorder)
+    tips:
+      - id: caught_illegal
+        title: Illegal cargo detected
+        text: >-
+          A Tier 1 or 2 crime. Pay the fine or bounty when scanned or at any Administrative Contact. Running
+          from the scan adds a fleeing-authority crime on top.
+        trigger: CommitCrime for illegal cargo, Docked with ActiveFine, or LegalState Wanted after a scan.
+        watched: ["crime:", "legal:"]
+        activities: [smuggling, trading]
+        sources: ["https://www.elitedangerous.com/news/updates/4-5-0-0"]
+      - id: wanted_status
+        title: You are wanted here
+        text: >-
+          Tier 1 and 2 are paid at an Administrative Contact. Tier 3 means surrender to a prison ship (no
+          rebuy) or be attacked. Tier 4 and 5 need a Record Cleaner in a Medium or High Criminal system.
+          Notoriety stays with this ship; switch to a clean hull to lose the scrutiny. The galaxy map's
+          wanted-level filter shows where you are safe.
+        trigger: LegalState Wanted, Hostile or Warrant; Docked with Wanted; DockingDenied for Hostile or Offences.
+        watched: ["legal:", wanted-system, docking]
+        activities: [smuggling, piracy, combat]
+        sources: ["https://www.elitedangerous.com/news/updates/4-5-0-0"]
+      - id: unconfirmed_bounty
+        title: Unconfirmed bounty
+        text: >-
+          Leave the instance before an authority scan and it clears. While it stands other ships may attack
+          you legally.
+        trigger: CommitCrime without a confirming crime scan in the same instance.
+        watched: ["crime:"]
+        activities: [combat, piracy]
+        sources: ["https://www.elitedangerous.com/news/updates/4-5-0-0"]
+      - id: scan_before_fire
+        title: Scan before you shoot
+        text: >-
+          At a resource extraction site a kill on a clean ship is a murder bounty and a hit on one is a fine.
+          Wait for the scan to finish and the Wanted tag to show, then open fire.
+        trigger: Hardpoints out at a resource site with an unscanned target. Not watched yet.
+        watched: []
+        activities: [combat]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Resource_Extraction_Site"]
+      - id: cz_side
+        title: Pick a side in a conflict zone
+        text: >-
+          Choose a faction in the comms panel before you fight, or the kills count for nothing and may be
+          crimes. Combat bonds pay out at that faction's stations.
+        trigger: Combat music after a conflict zone drop with no side chosen. Not watched yet.
+        watched: []
+        activities: [conflict]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Conflict_Zone_(Signal_Source)"]
+      - id: docking_denied
+        title: Docking denied
+        text: >-
+          NoSpace means wait or pick another pad class. TooLarge means outposts have no large pads. Hostile or
+          Offences means you are wanted here. Distance means get within 7.5 km before you ask.
+        trigger: DockingDenied with its Reason.
+        watched: [docking]
+        activities: [trading, passengers, missions]
+        sources: ["https://elite-journal.readthedocs.io/en/latest/Travel.html"]
+      - id: pad_loiter
+        title: Loitering on a pad
+        text: >-
+          Since 4.5 you are no longer shot for sitting on a pad after services; traffic control flies you out.
+          Still, in a busy station the pad belongs to the next ship.
+        trigger: Information only.
+        watched: []
+        activities: []
+        sources: ["https://www.elitedangerous.com/news/updates/4-5-0-0"]
+      - id: smuggling_heat
+        title: Silent running with illegal cargo
+        text: >-
+          Shields are down (unless you fit the Emissions Sink Stabiliser) and heat climbs. Keep hull heat under
+          20% before the slot, fire one heat sink per approach, request docking at about 7.5 km and do not
+          scoop fuel on the way in.
+        trigger: Status Flags bit 10 (Silent Running) with LegalState IllegalCargo. Heat is not in the status file, so this is not watched.
+        watched: []
+        activities: [smuggling]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Smuggler", "https://elite-dangerous.fandom.com/wiki/Silent_Running"]
+
+  - key: money
+    title: Money and what you can lose
+    tips:
+      - id: rebuy_check
+        title: Credits below the rebuy
+        text: >-
+          Dying means losing the ship or taking a loan. Rebuy is 5% of ship plus modules; keep at least one
+          rebuy in the bank, two for combat. Pre-built ARX ships have a 0 rebuy until the loadout changes.
+        trigger: Balance below the current ship's rebuy when you undock.
+        watched: [rebuy]
+        activities: [combat, conflict, ax, piracy]
+        sources: ["https://newp.io/gettingstarted", "https://elite-dangerous.fandom.com/wiki/Redeployment"]
+      - id: rebuy_after_death
+        title: After a rebuy
+        text: >-
+          Cargo, unsold exploration and exobiology data and combat bonds are gone. Courier missions survived
+          if you wore an Odyssey suit; everything else needs a fresh start from the station.
+        trigger: Resurrect event.
+        watched: [died, resurrect]
+        activities: []
+        sources: ["https://elite-dangerous.fandom.com/wiki/Redeployment"]
+      - id: data_unsold
+        title: A lot of unsold data on board
+        text: >-
+          Sell at a station, a DSSA carrier or your own carrier before risky flying; data dies with the ship.
+          Cartography cannot be sold within 20 ly of its source system. Vista Genomics takes the exobiology.
+        trigger: Many systems or organic samples unsold since the last sale, checked at each jump.
+        watched: [unsold]
+        activities: [exploration, exobiology]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Explorer", "https://elite-dangerous.fandom.com/wiki/Exobiologist"]
+      - id: open_mode
+        title: Open play with cargo or data aboard
+        text: >-
+          Other Commanders can interdict you in Open. Solo and a private group have the same NPCs and the
+          same rewards; most haulers and explorers play there.
+        trigger: LoadGame with GameMode Open.
+        watched: []
+        activities: [trading, exploration, exobiology, colonization]
+        sources: ["https://elite-journal.readthedocs.io/en/latest/Startup.html"]
+      - id: power_pledge_cooldown
+        title: Changing power
+        text: >-
+          A pledge change now carries a cooldown: three days the first time, then a week. Decide before you
+          pledge, and remember the merits you hold do not follow you.
+        trigger: Information only.
+        watched: []
+        activities: [powerplay]
+        sources: ["https://www.elitedangerous.com/news/updates/4-5-0-1"]
+
+  - key: planets
+    title: Planets and landing
+    tips:
+      - id: high_gravity
+        title: High gravity body
+        text: >-
+          Above 1 g your thrusters fight the planet. Descend slowly with the ship level, lower the gear early,
+          never boost toward the ground. Above about 2 g only with strong thrusters and a light ship; the
+          Sidewinder and Eagle struggle, an Anaconda needs a long slow approach.
+        trigger: ApproachBody for a body whose scanned surface gravity is above 9.81 m/s².
+        watched: ["gravity:"]
+        activities: [exobiology, exploration, onfoot]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Planetary_Landing"]
+      - id: landing_glide
+        title: In glide
+        text: >-
+          Glide runs at 2.5 km/s down to 3 km altitude. Keep the descent angle out of the red zone: too shallow
+          drops you back to supercruise, too steep flies you into the ground.
+        trigger: Status Flags2 bit 12 (Glide Mode).
+        watched: [glide]
+        activities: [exobiology, onfoot, exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Planetary_Landing"]
+      - id: low_altitude
+        title: Low and fast over terrain
+        text: >-
+          Ridges hide in shadow. Slow down or pull up, and switch on night vision on the dark side. The
+          altimeter reads from the average radius, so a mountain can be above you at a positive altitude.
+        trigger: Altitude under 500 m while not landed, at speed. The status file carries no speed, so this is not watched.
+        watched: []
+        activities: [exobiology, exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Planetary_Landing"]
+      - id: atmosphere_type
+        title: Which bodies you can land on
+        text: >-
+          Airless bodies land fine but hold no biology. Thin atmospheres (up to 0.1 atm) land the same way and
+          can carry biological signals. Nothing above 0.1 atm is landable, whatever the surface scan says.
+        trigger: Scan with Atmosphere and Landable.
+        watched: []
+        activities: [exobiology]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Planetary_Landing", "https://elite-dangerous.fandom.com/wiki/Exobiologist"]
+      - id: nomad_altitude
+        title: Nomad launch rules
+        text: >-
+          The Nomad ship-launched vessel launches and docks only above 500 m and never while the mothership is
+          landed. Hover, launch, then land the mothership if you want to.
+        trigger: Information only.
+        watched: []
+        activities: [exobiology, exploration]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Nomad"]
+      - id: srv_range
+        title: Far from the ship in the SRV
+        text: >-
+          Fuel and hull are finite. Recall the ship if the terrain allows or turn back; a refuel synthesis
+          needs sulphur and phosphorus, which the SRV scoops from most rocks.
+        trigger: SRV more than about 5 km from the touchdown point, or half an hour out. Not watched yet.
+        watched: []
+        activities: [exobiology, exploration, onfoot]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Explorer"]
+
+  - key: onfoot
+    title: On foot
+    tips:
+      - id: onfoot_oxygen
+        title: Suit oxygen, health or temperature
+        text: >-
+          Get back to the ship or SRV, or into a settlement with air. A medkit restores health, an energy cell
+          the suit battery; the Artemis suit holds the most oxygen, the Maverick the most tools.
+        trigger: Status Flags2 bits 6 and 7 (Low Oxygen, Low Health) or bits 10 and 11 (Very Cold, Very Hot).
+        watched: [oxygen, health, temp]
+        activities: [onfoot, exobiology]
+        sources: ["https://elite-journal.readthedocs.io/en/latest/Status%20File.html"]
+      - id: settlement_alarm
+        title: Settlement alarms
+        text: >-
+          A raised alarm in a settlement you are not cleared for marks you to every guard; clone a higher
+          profile first, or cut the alarm at the panel in the security building before you take anything.
+        trigger: Information only.
+        watched: []
+        activities: [onfoot]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Settlement"]
+
+comfort_examples:
+  - hull: Mandalay (explorer)
+    items: Supercruise Assist, Advanced Docking Computer, 6A scoop (or 6C), 4A shield, 2A AFMU, heat sink
+    extra: about 30 M Cr with the 6A scoop, about 3.1 M Cr with the 6C
+    note: The SCO drive is already in the meta build.
+  - hull: Type-8 Transporter (hauler)
+    items: Supercruise Assist, Advanced Docking Computer, 5A scoop, 5A shield
+    extra: about 14.2 M Cr
+    note: One class 5 slot lost to the scoop, about 32 t of cargo.
+  - hull: Python Mk II or Corsair (combat)
+    items: Supercruise Assist, Advanced Docking Computer, 4A scoop, heat sink
+    extra: about 2.9 M Cr
+    note: The shield is already in the meta build; two class 1 slots are needed.
+  - hull: Type-11 Prospector (miner)
+    items: Supercruise Assist, Advanced Docking Computer, 5A shield
+    extra: about 5.1 M Cr
+    note: ""
+  - hull: Panther Clipper Mk II (hauler)
+    items: Supercruise Assist, Advanced Docking Computer, 7A scoop (or 7C), 6A shield
+    extra: about 107 M Cr with the 7A, about 22 M Cr with the 7C
+    note: ""
