@@ -412,7 +412,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def galaxy_map(center: str = "", radius: float = 50):
         radius = max(5.0, min(float(radius), 100.0))
         snap = runtime.snapshot()
-        data = await asyncio.to_thread(map_data, snap, EdsmLookup(cache), center or None, radius)
+        data = await asyncio.to_thread(map_data, snap, EdsmLookup(cache), center or None, radius, runtime.edsm_history.older_visits())
         data["plotted"] = route_plan.map_path(route_store)
         return data
 
@@ -514,6 +514,27 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def edsm_test():
         snap = runtime.snapshot()
         return runtime.edsm.test(runtime.store.settings.edsm.commander_name.strip() or snap.commander, runtime.store.secrets.edsm_api_key.strip())
+
+    @app.get("/api/edsm/history")
+    async def edsm_history_status():
+        return runtime.edsm_history.status()
+
+    @app.post("/api/edsm/history")
+    async def edsm_history_start():
+        try:
+            return runtime.edsm_history.start(runtime.snapshot().journal_since)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/edsm/history/stop")
+    async def edsm_history_stop():
+        runtime.edsm_history.stop()
+        return runtime.edsm_history.status()
+
+    @app.delete("/api/edsm/history")
+    async def edsm_history_reset():
+        await asyncio.to_thread(runtime.edsm_history.reset)
+        return runtime.edsm_history.status()
 
     @app.post("/api/inara/test")
     async def inara_test():

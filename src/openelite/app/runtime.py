@@ -24,6 +24,7 @@ from openelite.journal.reader import (
 from openelite.journal.state import CommanderState
 from openelite.sources.capi import Capi
 from openelite.sources.eddn import EddnBuilder, EddnSender
+from openelite.sources.edsm_history import EdsmHistory
 from openelite.sources.edsm_sync import EdsmUploader
 from openelite.sources.http import Cache
 from openelite.sources.inara import InaraBuilder, InaraSender
@@ -68,6 +69,10 @@ class Runtime:
             cache=self.http,
             enabled=lambda: self.store.settings.edsm.enabled,
         )
+        self.edsm_history = EdsmHistory(
+            self.store.home / "edsm_history.json",
+            credentials=lambda: (self.store.settings.edsm.commander_name.strip() or self.state.commander, self.store.secrets.edsm_api_key.strip()),
+        )
         self.inara_builder = InaraBuilder()
         self.inara = InaraSender(
             credentials=lambda: (self.store.settings.inara.commander_name.strip() or self.state.commander, self.store.secrets.inara_api_key.strip(), self.state.fid),
@@ -90,6 +95,7 @@ class Runtime:
         self._stop.set()
         self.eddn_sender.stop()
         self.edsm.stop()
+        self.edsm_history.stop()
         self.inara.stop()
         self.ticks.stop()
 

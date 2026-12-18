@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ago, num } from '../format'
-import type { CommanderState, EddnStatus, JournalStatus, SenderStatus, SettingsResponse, SyncStatus } from '../types'
-import { Badge, KV, Panel, useFetch } from '../ui'
+import type { CommanderState, EddnStatus, EdsmHistoryStatus, JournalStatus, SenderStatus, SettingsResponse, SyncStatus } from '../types'
+import { Badge, Bar, ErrorLine, Ext, KV, Panel, useFetch } from '../ui'
 
 export function Sync({ state, settings, nav }: { state: CommanderState; settings: SettingsResponse | null; nav: (to: string) => void }) {
   const j = useFetch<JournalStatus>('/api/journal', state.version)
@@ -183,6 +183,8 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
           />
         </div>
       )}
+
+      <TravelHistory hasKey={!!present.edsm_api_key} nav={nav} />
       {sy.data && (
         <Panel
           title="Frontier Companion API"
@@ -298,6 +300,86 @@ function SenderPanel({ title, st, nav, settingsKey, idle, note }: { title: strin
         st.enabled && <p className="muted small" style={{ marginTop: 10 }}>{idle}</p>
       )}
       <p className="muted small" style={{ marginTop: 10 }}>{note}</p>
+    </Panel>
+  )
+}
+
+function TravelHistory({ hasKey, nav }: { hasKey: boolean; nav: (to: string) => void }) {
+  const [tick, setTick] = useState(0)
+  const [err, setErr] = useState('')
+  const h = useFetch<EdsmHistoryStatus>('/api/edsm/history', tick)
+  const d = h.data
+  useEffect(() => {
+    if (!d?.running) return
+    const t = window.setInterval(() => setTick((n) => n + 1), 5000)
+    return () => window.clearInterval(t)
+  }, [d?.running])
+  const act = async (fn: () => Promise<unknown>) => {
+    setErr('')
+    try {
+      await fn()
+    } catch (e) {
+      setErr(String(e instanceof Error ? e.message : e))
+    }
+    setTick((n) => n + 1)
+  }
+  const day = (iso: string) => (iso ? iso.slice(0, 10) : '')
+  return (
+    <Panel
+      title="Travel history from EDSM"
+      actions={
+        d &&
+        (d.running ? (
+          <Badge tone="accent">{d.phase === 'coords' ? 'finding coordinates' : 'reading'}</Badge>
+        ) : d.phase === 'done' ? (
+          <Badge tone="ok">done</Badge>
+        ) : null)
+      }
+    >
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Reads the flight log on your EDSM account for the years before the journals on this PC, so the map marks every system you have been to and counts the visits. EDSM hands
+        out one week per request and allows 360 requests an hour, so the app asks every 11 seconds: about an hour and three quarters to reach the game's launch in December
+        2014, in the background, picking up where it stopped after a restart. It only reads; nothing is sent to EDSM.
+      </p>
+      {!hasKey && (
+        <p className="tip">
+          Needs your EDSM API key: get it at <Ext href="https://www.edsm.net/settings/api">edsm.net/settings/api</Ext> (log in, the key is under "My API Key"), then paste it in{' '}
+          <a href="#/settings" onClick={(e) => (e.preventDefault(), nav('settings'))}>
+            Settings
+          </a>{' '}
+          with your EDSM commander name.
+        </p>
+      )}
+      <ErrorLine error={err || h.error || d?.error || ''} />
+      {d && d.phase !== 'idle' && (
+        <>
+          <KV
+            rows={[
+              ['Read back to', d.back_to ? `${day(d.back_to)} (from ${day(d.until)})` : 'not started'],
+              ['Systems found', `${num(d.systems)}, ${num(d.visits)} visits${d.with_coords ? `, ${num(d.with_coords)} placed on the map` : ''}`],
+              ['Requests', `${num(d.requests)}${d.running && d.minutes_left ? `, about ${num(d.minutes_left)} minutes left` : ''}`],
+            ]}
+          />
+          {d.days_total > 0 && d.phase === 'logs' && <Bar value={d.days_done} max={d.days_total} />}
+        </>
+      )}
+      <div className="btn-row" style={{ marginTop: 10 }}>
+        {d && !d.running && d.phase !== 'done' && (
+          <button className="btn primary" disabled={!hasKey} onClick={() => act(() => api.post('/api/edsm/history', {}))}>
+            {d.phase === 'idle' ? 'Import my travel history' : 'Continue'}
+          </button>
+        )}
+        {d?.running && (
+          <button className="btn" onClick={() => act(() => api.post('/api/edsm/history/stop', {}))}>
+            Pause
+          </button>
+        )}
+        {d && d.phase !== 'idle' && !d.running && (
+          <button className="btn" onClick={() => window.confirm('Forget the imported travel history? The journals on this PC are not touched.') && act(() => api.del('/api/edsm/history'))}>
+            Forget the import
+          </button>
+        )}
+      </div>
     </Panel>
   )
 }

@@ -1351,3 +1351,19 @@ export interface SightsView {
   rows: Sight[]
   attribution: string
 }
+
+export interface EdsmHistoryStatus {
+  phase: 'idle' | 'logs' | 'coords' | 'done'
+  running: boolean
+  error: string
+  until: string
+  back_to: string
+  days_done: number
+  days_total: number
+  systems: number
+  with_coords: number
+  visits: number
+  requests: number
+  updated: string
+  minutes_left: number
+}

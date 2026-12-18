@@ -83,7 +83,8 @@ def kb_places() -> list[dict[str, Any]]:
     return out
 
 
-def map_data(state: CommanderState, lookup: Lookup, center: str | None, radius: float) -> dict[str, Any]:
+def map_data(state: CommanderState, lookup: Lookup, center: str | None, radius: float, older: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
+    """`older` adds visits from before the journals on this PC (the EDSM travel-history import), keyed by lower-case name."""
     here = state.location.system
     center_name = center or here
     if not center_name:
@@ -102,6 +103,8 @@ def map_data(state: CommanderState, lookup: Lookup, center: str | None, radius: 
             center_coords = list(state.location.star_pos)
         elif center_name.lower() in visited:
             center_coords = list(visited[center_name.lower()].star_pos)
+        elif older and center_name.lower() in older:
+            center_coords = list(older[center_name.lower()]["coords"])
         else:
             got = lookup.coords([center_name])
             center_coords = got.get(center_name.lower())
@@ -119,6 +122,7 @@ def map_data(state: CommanderState, lookup: Lookup, center: str | None, radius: 
         star = s.get("primaryStar") or {}
         name = s.get("name", "")
         v = visited.get(name.lower())
+        o = (older or {}).get(name.lower())
         systems.append({
             "name": name,
             "coords": pos,
@@ -133,16 +137,17 @@ def map_data(state: CommanderState, lookup: Lookup, center: str | None, radius: 
             "population": int(info.get("population") or 0),
             "security": info.get("security", ""),
             "economy": info.get("economy", ""),
-            "visits": v.visits if v else 0,
-            "last_visit": v.last_visit if v else "",
+            "visits": (v.visits if v else 0) + (o["visits"] if o else 0),
+            "last_visit": v.last_visit if v else (o["last_visit"] if o else ""),
         })
         seen.add(name.lower())
     systems.sort(key=lambda s: s["distance"])
 
     visited_out = [
-        {"name": v.name, "coords": list(v.star_pos), "visits": v.visits, "last_visit": v.last_visit}
-        for v in visited.values()
+        {"name": v.name, "coords": list(v.star_pos), "visits": v.visits + ((older or {}).get(k) or {}).get("visits", 0), "last_visit": v.last_visit}
+        for k, v in visited.items()
     ]
+    visited_out += [dict(o) for k, o in (older or {}).items() if k not in visited]
     visited_out.sort(key=lambda v: v["last_visit"], reverse=True)
     visited_out = visited_out[:5000]
 
