@@ -60,7 +60,7 @@ def _has(ship: Ship | None, needle: str) -> bool:
     return bool(ship and any(needle in m.item for m in ship.modules))
 
 
-def tonight(state: CommanderState, trade_line: str = "") -> list[dict[str, Any]]:
+def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     cur = state.current_ship
     cur_name = (cur.name or ship_name(cur.ship_type, cur.ship_type_localised)) if cur else "no ship"
     here = state.location.system or "unknown system"
@@ -89,6 +89,10 @@ def tonight(state: CommanderState, trade_line: str = "") -> list[dict[str, Any]]
 
                 u = unsold(state)
                 lines.append(f"Data aboard from {len(u['systems'])} system{'s' if len(u['systems']) != 1 else ''} worth {u['value'] / 1e6:.1f}M Cr.")
+            if sight and sight.get("system"):
+                gist = sight["summary"].split(". ")[0].rstrip(".")
+                lines.append(f"Nearest sight: {sight['name']}, {sight['distance_ly']:,.0f} ly. {gist[:140]}.")
+                c["plot"] = [sight["system"]]
             ready = "What each body pays, which to map, a Road to Riches loop"
         elif key == "mine":
             miners = _owned_for(state, "mine")

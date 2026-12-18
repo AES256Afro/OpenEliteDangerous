@@ -32,7 +32,7 @@ from openelite.advisor import exobiology as exo
 from openelite.advisor import exploration as explo
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
-from openelite.advisor import mining
+from openelite.advisor import mining, sights
 from openelite.advisor import routes as route_plan
 from openelite.advisor import trade as trade_plan
 from openelite.advisor.activities import activities_index, activity_detail
@@ -265,7 +265,8 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/advisor/tonight")
     async def advisor_tonight():
         snap = runtime.snapshot()
-        return tonight(snap, trade_plan.tonight_line(snap, trade_store))
+        sight = await asyncio.to_thread(sights.tonight_sight, cache, snap)
+        return tonight(snap, trade_plan.tonight_line(snap, trade_store), sight)
 
     @app.get("/api/advisor/worth-doing")
     async def advisor_worth_doing():
@@ -774,6 +775,14 @@ def create_app(runtime: Runtime) -> FastAPI:
             raise HTTPException(422, str(e)) from e
         except Exception as e:  # network or a Spansh error page
             raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute.") from e
+
+    @app.get("/api/sights")
+    async def sights_view(category: str = "", min_rating: float = 0, max_ly: float = 0):
+        snap = runtime.snapshot()
+        try:
+            return await asyncio.to_thread(sights.view, cache, snap, category=category, min_rating=min_rating, max_ly=max_ly)
+        except Exception as e:  # network, or EDAstro's limit page
+            raise HTTPException(502, f"EDAstro did not answer ({type(e).__name__}). Try again in a few minutes.") from e
 
     @app.get("/api/mining")
     async def mining_view():

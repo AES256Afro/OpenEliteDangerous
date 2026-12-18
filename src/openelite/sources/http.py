@@ -54,6 +54,15 @@ class Cache:
                 return rec["body"], rec["at"]
             raise
 
+    def peek_text(self, url: str) -> tuple[str, float] | None:
+        """The cached (body, fetched_at) for a GET, whatever its age, or None. Never touches the network."""
+        p = self._path(url)
+        try:
+            rec = json.loads(p.read_text(encoding="utf-8"))
+            return rec["body"], rec["at"]
+        except (OSError, ValueError, KeyError):
+            return None
+
     def get_json(self, url: str, ttl: float, params: dict[str, Any] | None = None) -> tuple[Any, float]:
         body, at = self.get_text(url, ttl, params)
         return json.loads(body), at

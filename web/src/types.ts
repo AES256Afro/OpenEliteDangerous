@@ -1325,3 +1325,29 @@ export interface ExoNearest {
   rows: { body: string; system: string; distance_ly: number; distance_ls: number; gravity_g: number; variants: string[]; where: { lat: number; lon: number }[] }[]
   spansh_url: string
 }
+
+export interface Sight {
+  id: number
+  name: string
+  type: string
+  type2: string
+  region: string
+  system: string
+  summary: string
+  rating: number | null
+  votes: number
+  rare: boolean
+  url: string
+  distance_ly: number | null
+  permit: string
+}
+
+export interface SightsView {
+  here: string
+  has_position: boolean
+  fetched_at: number
+  total: number
+  categories: string[]
+  rows: Sight[]
+  attribution: string
+}

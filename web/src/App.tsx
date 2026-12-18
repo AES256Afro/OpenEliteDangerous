@@ -24,6 +24,7 @@ import { Route } from './views/Route'
 import { Colonisation } from './views/Colonisation'
 import { Trade } from './views/Trade'
 import { Mining } from './views/Mining'
+import { Sights } from './views/Sights'
 import { Exobiology } from './views/Exobiology'
 import { Exploration } from './views/Exploration'
 
@@ -51,6 +52,7 @@ const NAV: { group: string; items: { key: string; label: string }[] }[] = [
       { key: 'mining', label: 'Mining' },
       { key: 'activities', label: 'Activities' },
       { key: 'exploration', label: 'Exploration' },
+      { key: 'sights', label: 'Sights' },
       { key: 'exobiology', label: 'Exobiology' },
       { key: 'colonisation', label: 'Colonisation' },
       { key: 'loadouts', label: 'Loadouts' },
@@ -250,6 +252,8 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
       return <Trade state={state} />
     case 'mining':
       return <Mining state={state} />
+    case 'sights':
+      return <Sights state={state} />
     case 'route':
       return <Route state={state} route={route} nav={nav} />
     case 'finders':
