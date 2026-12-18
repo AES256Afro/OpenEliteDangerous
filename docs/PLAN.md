@@ -29,13 +29,13 @@ An experienced but inattentive commander: hundreds of hours, 15 ships, engineers
 
 Eight cards (relax, mine, exobiology, fight, engineer, trade and haul, on foot, missions), each written from the player's own ships, ranks and materials, each leading to a guide. A "worth doing" list of account-wide chores with a reason and a next step: unclaimed vouchers, unsold data, promotions waiting, invitations, engineers below grade 5, rebuy risk, missing SCO drive, comfort modules, fuel, hot ships, stolen cargo, loans, expiring missions, ships in transit, engineered modules in storage.
 
-### 3.3 Engineering (partial: remote workshop left)
+### 3.3 Engineering (done)
 
 Done: every ship and on-foot engineer with location, discovery path, invite requirement evaluated from the journal where it can be, unlock hand-in against what is on board, access grade, the one next action; a coverage table of the best grade per module now versus anywhere; blueprint and experimental costs from the vendored coriolis-data, normalised to journal symbols; material sources with coordinates and the HGE faction table.
 
 Also done: the wishlist (module and target grade, materials summed for the rolls left against the inventory, each shortfall linked to the material finder), "Finish this ship", and Technology brokers (Engineering, `#/engineering/brokers`): every Guardian, human and rescue megaship broker item from `kb/brokers.yaml` with each variant's cost against materials and cargo, unlocked when the journal's TechnologyBroker event or an owned module (fitted or stored) proves it, and the pre-engineered V1 SCO drive per ship (from the journal loadout, or the hull's FSD slot size for ships not boarded since the oldest journal). Every ingredient links to the material finder or a commodity buy search. Powerplay modules (Engineering, `#/engineering/powerplay`): the rank at which each of the twelve Powers unlocks each of the twelve Power modules (`kb/powerplay.yaml`, from the community matrix), the pledged commander's rank, merits to the next rank and next module and rebuy discount from the journal, and a picker that ranks the Powers by merits to the chosen modules, with switching advice that counts the merit reset and the pledge cooldown.
 
-Next: pinned blueprints and remote workshop: say when a trip is unnecessary.
+Remote workshop advice: every job on Finish this ship and the wishlist says whether the Remote Workshop (Outfitting at any station) covers it, how far it gets within the commander's rank with an unlocked engineer, or which workshop to visit and how far it is; the wishlist groups the trips by engineer, nearest first. Pinned blueprints are set on the wishlist tab (the journal has no pin event) and count as remote. Engineer systems carry coordinates in `kb/engineers.yaml` so distances work offline.
 
 ### 3.4 This system (done for the current system, EDSM for any other)
 
@@ -90,7 +90,7 @@ Left: code signing (SmartScreen warns on first run; the README walks through it)
 | M1 Story and alerts | This system, Galnet, alert engine, voice | done |
 | M2 Knowledge | Activities, tips, loadout tiers, Powerplay and broker tables from the research reports | done |
 | M3 Map | Three.js map, EDSM and Spansh lookups, markers, system selection into the story | done |
-| M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, material target finder, Powerplay matrix, remote-workshop advice | in progress: all done but remote-workshop advice |
+| M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, material target finder, Powerplay matrix, remote-workshop advice | done |
 | M5 Sync | EDDN, Inara, EDSM, cAPI | done |
 | M6 Loadouts | Builder, SLEF import and export, suggested fits | done |
 | M7 Release | Installer, CI, first tagged release | done: installer, release workflow, `doctor`, v0.1.0 |

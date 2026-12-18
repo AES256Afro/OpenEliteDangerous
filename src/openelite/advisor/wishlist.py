@@ -12,12 +12,14 @@ import time
 from pathlib import Path
 from typing import Any
 
+from openelite.advisor.workshop import advise, trips
 from openelite.config import atomic_write_text
 from openelite.journal.state import CommanderState, Ship, ShipModule
 from openelite.kb import blueprints as bp
 from openelite.kb.loader import load, materials_by_symbol
 from openelite.kb.modules import engineer_module_name, group_for, group_label
 from openelite.kb.modules import groups as module_groups
+from openelite.kb.names import ship_name
 
 # Rolls per grade at full access since the 18.08 rebalance (1 + 2 + 3 + 4 + 5 = 15 for grade 5).
 ROLLS = {1: 1, 2: 2, 3: 3, 4: 4, 5: 5}
@@ -82,7 +84,14 @@ def _special_cost(edname: str, have: dict[str, int]) -> list[dict[str, Any]]:
     return rows
 
 
-def _module_entry(state: CommanderState, ship: Ship, m: ShipModule, have: dict[str, int], names: dict[str, str]) -> dict[str, Any] | None:
+def _here(state: CommanderState) -> list[float] | None:
+    pos = state.location.star_pos
+    return list(pos) if len(pos) == 3 else None
+
+
+def _module_entry(
+    state: CommanderState, ship: Ship, m: ShipModule, have: dict[str, int], names: dict[str, str], pins: dict[str, str] | None = None
+) -> dict[str, Any] | None:
     grp = group_for(m.item)
     if not grp:
         return None
@@ -96,6 +105,7 @@ def _module_entry(state: CommanderState, ship: Ship, m: ShipModule, have: dict[s
     max_grade = max((max(g.keys()) for g in bps.values() if g), default=5)
     engineers = _engineer_grades(state, module_name)
     best_now = max((r["now"] for r in engineers), default=0)
+    here = _here(state)
     picks = []
     for p in (load("blueprint_picks").get("picks") or {}).get(grp, []) or []:
         sp = bp.specials().get(p.get("experimental") or "")
@@ -106,6 +116,10 @@ def _module_entry(state: CommanderState, ship: Ship, m: ShipModule, have: dict[s
             "roles": p.get("roles") or [],
             "why": p.get("why", ""),
             "optional": bool(p.get("optional")),
+            "workshop": advise(
+                engineers, here, current_bp=current_bp, current_grade=level, target_bp=_norm_bp(p["blueprint"]), target_grade=max_grade,
+                experimental=p.get("experimental") or "", experimental_done=bool(eng) and eng.experimental_effect == (p.get("experimental") or ""), pins=pins,
+            ),
         })
     finish = None
     if current_bp and level < max_grade:
@@ -128,14 +142,15 @@ def _module_entry(state: CommanderState, ship: Ship, m: ShipModule, have: dict[s
         "picks": picks,
         "finish": finish,
         "done": bool(current_bp) and level >= max_grade,
+        "workshop": advise(engineers, here, current_bp=current_bp, current_grade=level, target_bp=current_bp, target_grade=max_grade, pins=pins) if current_bp else None,
     }
 
 
-def ship_plan(state: CommanderState, ship: Ship, names: dict[str, str]) -> dict[str, Any]:
+def ship_plan(state: CommanderState, ship: Ship, names: dict[str, str], pins: dict[str, str] | None = None) -> dict[str, Any]:
     have = _have(state)
     rows = []
     for m in ship.modules:
-        e = _module_entry(state, ship, m, have, names)
+        e = _module_entry(state, ship, m, have, names, pins)
         if e:
             rows.append(e)
     order = {"standard": 0, "internal": 1, "hardpoints": 2}
@@ -146,7 +161,7 @@ def ship_plan(state: CommanderState, ship: Ship, names: dict[str, str]) -> dict[
     short = sum(1 for r in rows if r["finish"] and any(x["short"] for x in r["finish"]["need"]))
     return {
         "ship_id": ship.ship_id,
-        "ship_name": ship.name or ship.ship_type_localised or ship.ship_type,
+        "ship_name": ship.name or ship_name(ship.ship_type, ship.ship_type_localised),
         "ship_type": ship.ship_type,
         "modules": rows,
         "summary": {"engineerable": len(rows), "engineered": engineered, "grade_max": done, "short_of_materials": short},
@@ -247,8 +262,9 @@ def trade_hints(symbol: str, short: int, have: dict[str, int]) -> list[dict[str,
     return hints[:3]
 
 
-def wishlist_plan(state: CommanderState, wl: Wishlist, names: dict[str, str]) -> dict[str, Any]:
+def wishlist_plan(state: CommanderState, wl: Wishlist, names: dict[str, str], pins: dict[str, str] | None = None) -> dict[str, Any]:
     have = _have(state)
+    here = _here(state)
     mats = materials_by_symbol()
     entries = []
     totals: dict[str, dict[str, Any]] = {}
@@ -271,17 +287,29 @@ def wishlist_plan(state: CommanderState, wl: Wishlist, names: dict[str, str]) ->
             t = totals.setdefault(key, {"symbol": r["symbol"], "name": r["name"], "count": 0})
             t["count"] += r["count"]
         sp = bp.specials().get(e.get("experimental") or "")
+        done = current >= target and (has_special or not e.get("experimental"))
+        current_bp = _norm_bp(module.engineering.blueprint_name) if module and module.engineering else ""
+        workshop = None
+        if module and not done:
+            workshop = advise(
+                _engineer_grades(state, engineer_module_name(module.item, e.get("group") or group_for(module.item))), here,
+                current_bp=current_bp, current_grade=int(module.engineering.level) if module.engineering else 0,
+                target_bp=e.get("blueprint", ""), target_grade=target, experimental=e.get("experimental") or "",
+                experimental_done=has_special, pins=pins,
+            )
         entries.append({
             **e,
             "item_name": names.get(str(e.get("item", "")).lower(), e.get("item_name") or e.get("item")),
             "group_label": group_label(e.get("group", "")),
-            "ship_name": (ship.name or ship.ship_type_localised or ship.ship_type) if ship else e.get("ship_name", ""),
+            "ship_name": (ship.name or ship_name(ship.ship_type, ship.ship_type_localised)) if ship else e.get("ship_name", ""),
             "present": module is not None,
             "current_grade": current,
             "target_grade": target,
             "experimental_name": sp["name"] if sp else "",
             "experimental_done": has_special,
-            "done": current >= target and (has_special or not e.get("experimental")),
+            "done": done,
+            "workshop": workshop,
+            "label": f"{group_label(e.get('group', ''))} on {(ship.name or ship_name(ship.ship_type, ship.ship_type_localised)) if ship else e.get('ship_name', '')}",
             "need": rows,
             "rolls_left": sum(ROLLS.get(g, 1) for g in range(current + 1, target + 1)),
         })
@@ -306,5 +334,8 @@ def wishlist_plan(state: CommanderState, wl: Wishlist, names: dict[str, str]) ->
             "done": sum(1 for e in entries if e["done"]),
             "materials_short": sum(1 for s in shopping if s["short"]),
             "rolls_left": sum(e["rolls_left"] for e in entries),
+            "remote": sum(1 for e in entries if (e["workshop"] or {}).get("where") in ("remote", "pinned")),
+            "trips": sum(1 for e in entries if (e["workshop"] or {}).get("where") in ("trip", "unlock")),
         },
+        "trips": trips(entries),
     }

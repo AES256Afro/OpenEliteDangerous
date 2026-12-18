@@ -33,6 +33,7 @@ from openelite.advisor.system_story import from_journal, story
 from openelite.advisor.tips import tips_view
 from openelite.advisor.tonight import tonight
 from openelite.advisor.wishlist import Wishlist, ship_plan, wishlist_plan
+from openelite.advisor.workshop import Pins, engineer_blueprints
 from openelite.advisor.worth_doing import worth_doing
 from openelite.app.runtime import Runtime
 from openelite.config import Secrets, Settings
@@ -94,6 +95,11 @@ class BuilderFit(BaseModel):
     name: str = ""
     note: str = ""
     mass_offset: float = 0.0
+
+
+class PinSet(BaseModel):
+    engineer_id: int
+    blueprint: str = ""
 
 
 class WishlistAdd(BaseModel):
@@ -437,6 +443,7 @@ def create_app(runtime: Runtime) -> FastAPI:
         return tips_view(runtime.snapshot(), runtime.alerts)
 
     wishlist = Wishlist(runtime.store.home / "wishlist.json")
+    pins = Pins(runtime.store.home / "pins.json")
     builds = lo.Builds(runtime.store.builds_path)
 
     @app.get("/api/loadouts")
@@ -564,14 +571,14 @@ def create_app(runtime: Runtime) -> FastAPI:
         snap, ship = _ship_for(None)
         if not ship:
             raise HTTPException(404, "No current ship in the journal yet")
-        return ship_plan(snap, ship, outfitting_names())
+        return ship_plan(snap, ship, outfitting_names(), pins.pins)
 
     @app.get("/api/engineering/ship/{ship_id}")
     async def engineering_ship(ship_id: int):
         snap, ship = _ship_for(ship_id)
         if not ship:
             raise HTTPException(404, f"No ship with id {ship_id}")
-        return ship_plan(snap, ship, outfitting_names())
+        return ship_plan(snap, ship, outfitting_names(), pins.pins)
 
     @app.get("/api/engineering/brokers")
     async def engineering_brokers():
@@ -583,7 +590,7 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/engineering/wishlist")
     async def engineering_wishlist():
-        return wishlist_plan(runtime.snapshot(), wishlist, outfitting_names())
+        return wishlist_plan(runtime.snapshot(), wishlist, outfitting_names(), pins.pins)
 
     @app.post("/api/engineering/wishlist")
     async def engineering_wishlist_add(body: WishlistAdd):
@@ -592,12 +599,27 @@ def create_app(runtime: Runtime) -> FastAPI:
         entry = body.model_dump()
         entry["ship_name"] = (ship.name or ship.ship_type_localised or ship.ship_type) if ship else ""
         wishlist.add(entry)
-        return wishlist_plan(snap, wishlist, outfitting_names())
+        return wishlist_plan(snap, wishlist, outfitting_names(), pins.pins)
 
     @app.delete("/api/engineering/wishlist/{entry_id}")
     async def engineering_wishlist_remove(entry_id: int):
         wishlist.remove(entry_id)
-        return wishlist_plan(runtime.snapshot(), wishlist, outfitting_names())
+        return wishlist_plan(runtime.snapshot(), wishlist, outfitting_names(), pins.pins)
+
+    @app.get("/api/engineering/pins")
+    async def engineering_pins():
+        snap = runtime.snapshot()
+        rows = []
+        for st in snap.engineers.values():
+            opts = engineer_blueprints(st.engineer_id) if st.progress == "Unlocked" else []
+            if opts:
+                rows.append({"engineer_id": st.engineer_id, "name": st.engineer, "pinned": pins.pins.get(str(st.engineer_id), ""), "options": opts})
+        return sorted(rows, key=lambda r: r["name"])
+
+    @app.post("/api/engineering/pins")
+    async def engineering_pin(body: PinSet):
+        pins.set(body.engineer_id, body.blueprint)
+        return await engineering_pins()
 
     @app.get("/api/kb/material-sources")
     async def kb_material_sources():

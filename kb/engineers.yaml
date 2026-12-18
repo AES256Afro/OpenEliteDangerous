@@ -5,6 +5,7 @@
 # (Reputation event, superpower), distance (Statistics Exploration.Greatest_Distance_From_Start),
 # or none (needs the player's own check). Grades are the ceiling per module at that workshop.
 # Sources: docs/research/engineering-and-materials.md (Fandom Engineers page, Inara, FDevIDs).
+# `coords` are the workshop system's galactic coordinates from EDSM (api-v1/systems), fetched 2026-12-17.
 
 access_rolls:
   # 18.08 rebalance: progress per roll by module grade (row) and access grade (column 1..5).
@@ -26,6 +27,7 @@ ship_engineers:
     name: Felicity Farseer
     workshop: Farseer Inc
     system: Deciat
+    coords: [122.625, -0.8125, -47.2812]
     body: 6 a
     region: bubble
     discovered: public
@@ -43,6 +45,7 @@ ship_engineers:
     name: Elvira Martuuk
     workshop: Long Sight Base
     system: Khun
+    coords: [-171.594, 19.9688, -56.9688]
     body: "5"
     region: bubble
     discovered: public
@@ -59,6 +62,7 @@ ship_engineers:
     name: Tod "The Blaster" McQuinn
     workshop: Trophy Camp
     system: Wolf 397
+    coords: [40, 79.2188, -10.4062]
     body: Trus Madi
     region: bubble
     discovered: public
@@ -74,6 +78,7 @@ ship_engineers:
     name: Liz Ryder
     workshop: Demolition Unlimited
     system: Eurybia
+    coords: [51.4062, -54.4062, -30.5]
     body: Makalu
     region: bubble
     discovered: public
@@ -90,6 +95,7 @@ ship_engineers:
     name: The Dweller
     workshop: Black Hide
     system: Wyrd
+    coords: [-11.625, 31.5312, -3.9375]
     body: A 2
     region: bubble
     discovered: public
@@ -107,6 +113,7 @@ ship_engineers:
     name: Lei Cheung
     workshop: Trader's Rest
     system: Laksak
+    coords: [-21.5312, -6.3125, 116.031]
     body: A 1
     region: bubble
     discovered: {referral: The Dweller}
@@ -122,6 +129,7 @@ ship_engineers:
     name: Selene Jean
     workshop: Prospector's Rest
     system: Kuk
+    coords: [-21.2812, 69.0938, -16.3125]
     body: B 3
     region: bubble
     discovered: {referral: Tod "The Blaster" McQuinn}
@@ -137,6 +145,7 @@ ship_engineers:
     name: Hera Tani
     workshop: The Jet's Hole
     system: Kuwemaki
+    coords: [134.656, -226.906, -7.8125]
     body: A 3 a
     region: bubble
     discovered: {referral: Liz Ryder}
@@ -153,6 +162,7 @@ ship_engineers:
     name: Broo Tarquin
     workshop: Broo's Legacy
     system: Muang
+    coords: [17.0312, -172.781, -3.46875]
     body: 5 a
     region: bubble
     discovered: {referral: Hera Tani}
@@ -168,6 +178,7 @@ ship_engineers:
     name: Marco Qwent
     workshop: Qwent Research Base
     system: Sirius
+    coords: [6.25, -1.28125, -5.75]
     body: Lucifer
     region: bubble
     permit: Sirius (earn it through Sirius Corporation reputation)
@@ -186,6 +197,7 @@ ship_engineers:
     name: Zacariah Nemo
     workshop: Nemo Cyber Party Base
     system: Yoru
+    coords: [97.875, -86.9062, 64.125]
     body: "4"
     region: bubble
     discovered: {referral: Elvira Martuuk}
@@ -201,6 +213,7 @@ ship_engineers:
     name: Didi Vatermann
     workshop: Vatermann LLC
     system: Leesti
+    coords: [72.75, 48.75, 68.25]
     body: 1 a
     region: bubble
     discovered: {referral: Selene Jean}
@@ -216,6 +229,7 @@ ship_engineers:
     name: Colonel Bris Dekker
     workshop: Dekker's Yard
     system: Sol
+    coords: [0, 0, 0]
     body: Iapetus
     region: bubble
     permit: Sol (Federal Navy rank Petty Officer)
@@ -231,6 +245,7 @@ ship_engineers:
     name: Juri Ishmaak
     workshop: Pater's Memorial
     system: Giryak
+    coords: [14.6875, 27.6562, 108.656]
     body: 2 a
     region: bubble
     discovered: {referral: Felicity Farseer}
@@ -246,6 +261,7 @@ ship_engineers:
     name: Professor Palin
     workshop: Abel Laboratory
     system: Arque
+    coords: [66.5, 38.0625, 61.125]
     body: 4 e
     region: bubble
     discovered: {referral: Marco Qwent}
@@ -261,6 +277,7 @@ ship_engineers:
     name: Chloe Sedesi
     workshop: Cinder Dock
     system: Shenve
+    coords: [351.969, -373.469, -711.094]
     body: A 6
     region: witch head
     discovered: {referral: Marco Qwent}
@@ -277,6 +294,7 @@ ship_engineers:
     name: Bill Turner
     workshop: Turner Metallics Inc
     system: Alioth
+    coords: [-33.6562, 72.4688, -20.6562]
     body: 4 a
     region: bubble
     permit: Alioth (Alliance reputation)
@@ -292,6 +310,7 @@ ship_engineers:
     name: Lori Jameson
     workshop: Jameson Base
     system: Shinrarta Dezhra
+    coords: [55.7188, 17.5938, 27.1562]
     body: A 1
     region: bubble
     permit: Founders World (any Elite rank)
@@ -308,6 +327,7 @@ ship_engineers:
     name: Ram Tah
     workshop: Phoenix Base
     system: Meene
+    coords: [118.781, -56.4375, -97.1875]
     body: AB 5 d
     region: bubble
     discovered: {referral: Lei Cheung}
@@ -323,6 +343,7 @@ ship_engineers:
     name: Tiana Fortune
     workshop: Fortune's Loss
     system: Achenar
+    coords: [67.5, -119.469, 24.8438]
     body: 4 a
     region: bubble
     permit: Achenar (Imperial Navy rank Squire)
@@ -338,6 +359,7 @@ ship_engineers:
     name: The Sarge
     workshop: The Beach
     system: Beta-3 Tucani
+    coords: [32.25, -55.1875, 23.875]
     body: 2 b a
     region: bubble
     discovered: {referral: Juri Ishmaak}
@@ -352,6 +374,7 @@ ship_engineers:
     name: Etienne Dorn
     workshop: Kraken's Retreat
     system: Los
+    coords: [-9509.34, -886.312, 19820.1]
     body: A 2 b
     region: colonia
     discovered: {referral: Liz Ryder}
@@ -367,6 +390,7 @@ ship_engineers:
     name: Marsha Hicks
     workshop: The Watchtower
     system: Tir
+    coords: [-9532.94, -923.438, 19799.1]
     body: A 2
     region: colonia
     discovered: {referral: The Dweller}
@@ -382,6 +406,7 @@ ship_engineers:
     name: Mel Brandon
     workshop: The Brig
     system: Luchtaine
+    coords: [-9523.31, -914.469, 19825.9]
     body: A 1 c
     region: colonia
     discovered: {referral: Elvira Martuuk}
@@ -397,6 +422,7 @@ ship_engineers:
     name: Petra Olmanova
     workshop: Sanctuary
     system: Asura
+    coords: [-9550.28, -916.656, 19816.2]
     body: 1 a
     region: colonia
     discovered: {referral: Tod "The Blaster" McQuinn}
@@ -413,6 +439,7 @@ odyssey_engineers:
     name: Domino Green
     workshop: The Jackrabbit
     system: Orishis
+    coords: [-31, 93.9688, -3.5625]
     body: "4"
     region: bubble
     discovered: public
@@ -428,6 +455,7 @@ odyssey_engineers:
     name: Hero Ferrari
     workshop: Nevermore Terrace
     system: Siris
+    coords: [131.062, -73.5938, -11.25]
     body: 5 c
     region: bubble
     discovered: public
@@ -442,6 +470,7 @@ odyssey_engineers:
     name: Jude Navarro
     workshop: Marshall's Drift
     system: Aurai
+    coords: [0.9375, -47.8125, 46.2812]
     body: 1 a
     region: bubble
     discovered: public
@@ -455,6 +484,7 @@ odyssey_engineers:
     name: Kit Fowler
     workshop: The Last Call
     system: Capoya
+    coords: [-60.6562, 82.4375, -45.0625]
     body: "2"
     region: bubble
     discovered: {referral: Domino Green}
@@ -468,6 +498,7 @@ odyssey_engineers:
     name: Wellington Beck
     workshop: Beck Facility
     system: Jolapa
+    coords: [100.188, -41.3438, -78]
     body: 6 a
     region: bubble
     discovered: {referral: Hero Ferrari}
@@ -482,6 +513,7 @@ odyssey_engineers:
     name: Terra Velasquez
     workshop: Rascal's Choice
     system: Shou Xing
+    coords: [-16.2812, -44.5312, 94.375]
     body: "1"
     region: bubble
     discovered: {referral: Jude Navarro}
@@ -495,6 +527,7 @@ odyssey_engineers:
     name: Yarden Bond
     workshop: Salamander Bank
     system: Bayan
+    coords: [-19.9688, 117.625, -90.4688]
     body: 7 b
     region: bubble
     discovered: {referral: Kit Fowler}
@@ -508,6 +541,7 @@ odyssey_engineers:
     name: Uma Laszlo
     workshop: Laszlo's Resolve
     system: Xuane
+    coords: [93.875, -9.25, -32.5312]
     body: A 3
     region: bubble
     discovered: {referral: Wellington Beck}
@@ -522,6 +556,7 @@ odyssey_engineers:
     name: Oden Geiger
     workshop: Ankh's Promise
     system: Candiaei
+    coords: [-113.5, -4.9375, 66.8438]
     body: 9 c
     region: bubble
     discovered: {referral: Terra Velasquez}
@@ -534,6 +569,7 @@ odyssey_engineers:
     name: Baltanos
     workshop: The Divine Apparatus
     system: Deriso
+    coords: [-9520.31, -909.5, 19808.8]
     body: 3 a
     region: colonia
     discovered: public
@@ -548,6 +584,7 @@ odyssey_engineers:
     name: Eleanor Bresa
     workshop: Bresa Modifications
     system: Desy
+    coords: [-9534.22, -912.219, 19792.4]
     body: 7 a
     region: colonia
     discovered: public
@@ -561,6 +598,7 @@ odyssey_engineers:
     name: Rosa Dayette
     workshop: Rosa's Shop
     system: Kojeara
+    coords: [-9513.09, -908.844, 19814.3]
     body: 4 b
     region: colonia
     discovered: public
@@ -574,6 +612,7 @@ odyssey_engineers:
     name: Yi Shen
     workshop: Eidolon Hold
     system: Einheriar
+    coords: [-9557.81, -880.188, 19801.6]
     body: 1 a
     region: colonia
     discovered: {referral: [Baltanos, Eleanor Bresa, Rosa Dayette]}

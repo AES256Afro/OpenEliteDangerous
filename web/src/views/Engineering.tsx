@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { num } from '../format'
+import { ly, num } from '../format'
 import type { CommanderState } from '../types'
 import { Badge, Bar, Empty, ErrorLine, Ext, Panel, Stat, Tabs, useFetch } from '../ui'
 import { Brokers } from './Brokers'
@@ -16,6 +16,29 @@ interface EngRow {
   rank: number
   now: number
 }
+interface Workshop {
+  where: 'done' | 'remote' | 'pinned' | 'rank' | 'trip' | 'unlock' | 'none'
+  text: string
+  upto: number | null
+  engineer: string
+  engineer_id: number | null
+  system: string
+  distance_ly: number | null
+}
+interface Trip {
+  engineer: string
+  engineer_id: number
+  system: string
+  distance_ly: number | null
+  unlock: boolean
+  jobs: string[]
+}
+interface PinRow {
+  engineer_id: number
+  name: string
+  pinned: string
+  options: { blueprint: string; module: string }[]
+}
 interface Pick {
   blueprint: string
   experimental: string
@@ -23,6 +46,7 @@ interface Pick {
   roles: string[]
   why: string
   optional: boolean
+  workshop: Workshop
 }
 interface NeedRow {
   symbol: string | null
@@ -49,6 +73,7 @@ interface ModRow {
   picks: Pick[]
   finish: { need: NeedRow[] } | null
   done: boolean
+  workshop: Workshop | null
 }
 interface ShipPlan {
   ship_id: number
@@ -76,6 +101,8 @@ interface Entry {
   done: boolean
   need: NeedRow[]
   rolls_left: number
+  workshop: Workshop | null
+  label: string
 }
 interface Source {
   key: string
@@ -96,7 +123,8 @@ interface Shopping extends NeedRow {
 interface Plan {
   entries: Entry[]
   shopping: Shopping[]
-  summary: { entries: number; done: number; materials_short: number; rolls_left: number }
+  summary: { entries: number; done: number; materials_short: number; rolls_left: number; remote: number; trips: number }
+  trips: Trip[]
 }
 
 const ROLES = ['general', 'combat', 'explorer', 'miner', 'hauler', 'ax'] as const
@@ -106,6 +134,25 @@ const STATUS_TONE: Record<string, 'ok' | 'warn' | 'accent' | undefined> = { Unlo
 
 function pickFor(row: ModRow, role: Role): Pick | null {
   return row.picks.find((p) => p.roles.includes(role)) || row.picks[0] || null
+}
+
+function whereLabel(w: Workshop): string {
+  if (w.where === 'remote') return 'from any station'
+  if (w.where === 'pinned') return 'from any station (pinned)'
+  if (w.where === 'rank') return w.upto ? `from any station to G${w.upto}` : `needs more rank with ${w.engineer}`
+  if (w.where === 'trip') return `trip to ${w.engineer}${w.distance_ly != null ? `, ${ly(w.distance_ly)}` : ''}`
+  if (w.where === 'unlock') return `unlock ${w.engineer} first`
+  return 'no engineer offers it'
+}
+
+function WhereLine({ w }: { w: Workshop | null | undefined }) {
+  if (!w || w.where === 'done' || !w.text) return null
+  const tone = w.where === 'remote' || w.where === 'pinned' ? 'ok' : w.where === 'rank' ? 'muted' : 'warn'
+  return (
+    <div className={`small ${tone}`} title={w.text}>
+      {whereLabel(w)}
+    </div>
+  )
 }
 
 function pickLabel(p: Pick): string {
@@ -230,6 +277,8 @@ function ShipTable({ plan, role, onAdded }: { plan: ShipPlan; role: Role; onAdde
             const top = row.engineers.filter((e) => e.max_grade >= row.max_grade)
             const def = pickFor(row, role)
             const defIdx = def ? row.picks.indexOf(def) : 0
+            const sel = row.picks[Number(choice[row.slot] ?? defIdx)] || def
+            const where = sel && sel.blueprint !== row.blueprint ? sel.workshop : row.workshop || sel?.workshop
             const isOpen = open === row.slot
             return (
               <>
@@ -258,6 +307,7 @@ function ShipTable({ plan, role, onAdded }: { plan: ShipPlan; role: Role; onAdde
                     ) : (
                       <span className="warn">no engineer unlocked</span>
                     )}
+                    {!row.done && <WhereLine w={where} />}
                   </td>
                   <td className="small">
                     {top.slice(0, 3).map((e) => (
@@ -361,6 +411,7 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
           <Stat value={num(plan.summary.materials_short)} label="Materials to collect" />
         </div>
       )}
+      {plan && plan.entries.some((e) => !e.done) && <TripsPanel plan={plan} />}
       <div className="cols">
         <Panel title="Shopping list" tight>
           {plan && plan.shopping.length === 0 && (
@@ -479,6 +530,11 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
                     {e.done && <span className="ok"> · done</span>}
                     {!e.done && <span className="faint"> · {e.rolls_left} rolls</span>}
                   </div>
+                  {e.workshop && e.workshop.text && (
+                    <div className={`small ${e.workshop.where === 'remote' || e.workshop.where === 'pinned' ? 'ok' : e.workshop.where === 'rank' ? 'muted' : 'warn'}`} style={{ marginTop: 2 }}>
+                      {e.workshop.text}
+                    </div>
+                  )}
                 </div>
                 <div className="go">
                   <button className="btn small" onClick={() => remove(e.id)}>
@@ -490,6 +546,89 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
           </ul>
         </Panel>
       </div>
+      <PinsPanel onChange={onChange} />
     </>
+  )
+}
+
+function TripsPanel({ plan }: { plan: Plan }) {
+  const open = plan.entries.filter((e) => !e.done && e.workshop)
+  const partly = open.filter((e) => e.workshop?.where === 'rank').length
+  const parts = [
+    `${plan.summary.remote} of ${open.length} can be done from any station's Remote Workshop`,
+    partly ? `${partly} part of the way` : '',
+    plan.summary.trips ? `${plan.summary.trips} need a trip` : 'none needs a trip',
+  ].filter(Boolean)
+  return (
+    <Panel title="Trip or Remote Workshop" tight>
+      <p className="small" style={{ padding: '10px 14px 0' }}>
+        {parts.join(', ')}. The Remote Workshop (Outfitting at any station) rolls a blueprint already on a module, raises its grade within your rank with an unlocked engineer, and applies experimental effects. Starting a new blueprint needs the engineer's workshop, unless that engineer has it pinned.
+      </p>
+      {plan.trips.length > 0 && (
+        <ul className="list">
+          {plan.trips.map((t) => (
+            <li key={t.engineer}>
+              <span className={`dot ${t.unlock ? 'off' : 'warn'}`} />
+              <div>
+                <div className="what">
+                  {t.unlock ? 'Unlock ' : ''}
+                  {t.engineer} <span className="muted small">{t.system}{t.distance_ly != null ? ` · ${ly(t.distance_ly)}` : ''}</span>
+                </div>
+                <div className="why">{t.jobs.join(', ')}</div>
+              </div>
+              <div className="go">
+                <a href={`#/engineers/ship/${t.engineer_id}`}>Engineer</a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  )
+}
+
+function PinsPanel({ onChange }: { onChange: () => void }) {
+  const [version, setVersion] = useState(0)
+  const pins = useFetch<PinRow[]>('/api/engineering/pins', version)
+  const [err, setErr] = useState('')
+  const set = async (engineer_id: number, blueprint: string) => {
+    try {
+      await api.post('/api/engineering/pins', { engineer_id, blueprint })
+      setErr('')
+      setVersion((v) => v + 1)
+      onChange()
+    } catch (e) {
+      setErr(`Could not save the pin: ${(e as Error).message}`)
+    }
+  }
+  if (!pins.data || pins.data.length === 0) return null
+  return (
+    <Panel title="Pinned blueprints" tight>
+      <p className="small muted" style={{ padding: '10px 14px 0' }}>
+        Each engineer can hold one pinned blueprint, which the Remote Workshop can then start on a fresh module from any station. You pin it in game at the engineer's workshop. The journal does not record pins, so set yours here and the trip advice above takes them into account.
+      </p>
+      <ErrorLine error={err || pins.error} />
+      <table className="grid">
+        <tbody>
+          {pins.data.map((r) => (
+            <tr key={r.engineer_id}>
+              <td style={{ width: 240 }}>
+                <a href={`#/engineers/ship/${r.engineer_id}`}>{r.name}</a>
+              </td>
+              <td>
+                <select value={r.pinned} onChange={(e) => set(r.engineer_id, e.target.value)}>
+                  <option value="">Nothing pinned</option>
+                  {r.options.map((o) => (
+                    <option key={o.blueprint} value={o.blueprint}>
+                      {o.module}: {blueprintName(o.blueprint)}
+                    </option>
+                  ))}
+                </select>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Panel>
   )
 }
