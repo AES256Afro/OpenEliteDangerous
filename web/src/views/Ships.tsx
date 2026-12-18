@@ -104,6 +104,7 @@ function ShipDetail({ ship, state }: { ship: Ship; state: CommanderState }) {
           ].filter(([, v]) => v) as [string, string][]}
         />
       </Panel>
+      {ship.ship_id === state.current_ship_id && <Hold state={state} capacity={ship.cargo_capacity} />}
       {groups
         .filter(([, list]) => list.length)
         .map(([name, list]) => (
@@ -131,6 +132,50 @@ function ShipDetail({ ship, state }: { ship: Ship; state: CommanderState }) {
           </Panel>
         ))}
     </div>
+  )
+}
+
+function Hold({ state, capacity }: { state: CommanderState; capacity: number }) {
+  const rows = Object.entries(state.cargo)
+    .filter(([key, n]) => n > 0 && key !== 'drones')
+    .map(([key, n]) => ({ key, n, name: state.cargo_names[key] || titleCase(key), stolen: state.cargo_stolen[key] || 0 }))
+    .sort((a, b) => b.n - a.n || a.name.localeCompare(b.name))
+  const used = Object.values(state.cargo).reduce((a, b) => a + b, 0)
+  return (
+    <Panel
+      title="In the hold"
+      actions={
+        <span className="small muted">
+          {num(used)}
+          {capacity ? ` of ${num(capacity)}` : ''} t
+        </span>
+      }
+      tight
+    >
+      {rows.length === 0 ? (
+        <Empty>
+          Empty.{' '}
+          <a href="#/finders/buy">Find something to buy</a>
+        </Empty>
+      ) : (
+        <table className="grid">
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <td>
+                  {r.name}
+                  {r.stolen > 0 && <span> <Badge tone="bad">{num(r.stolen)} stolen</Badge></span>}
+                </td>
+                <td className="num">{num(r.n)} t</td>
+                <td className="right small nowrap">
+                  <a href={`#/finders/sell/${encodeURIComponent(r.name)}/${r.n}`}>sell this</a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Panel>
   )
 }
 

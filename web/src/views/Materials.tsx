@@ -92,6 +92,13 @@ export function Materials({ state, route, nav }: { state: CommanderState; route:
                       </td>
                       <td className="num">
                         {num(r.count)} <span className="faint">/ {r.cap || '?'}</span>
+                        {r.tradeable && r.cap > 0 && r.count < r.cap * 0.2 && (
+                          <div className="small">
+                            <a href={`#/finders/service/trader-${r.type}`} onClick={(e) => e.stopPropagation()} title={`Nearest ${r.type} material trader`}>
+                              trade for it
+                            </a>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   ))}

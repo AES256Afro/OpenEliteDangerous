@@ -388,7 +388,16 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
                       <td style={{ width: 140 }}>
                         <Bar value={Math.min(s.have, s.count)} max={s.count} tone={s.short ? 'warn' : 'ok'} />
                       </td>
-                      <td className={`num ${s.short ? 'warn' : 'ok'}`}>{s.short || 'ok'}</td>
+                      <td className={`num ${s.short ? 'warn' : 'ok'}`}>
+                        {s.short || 'ok'}
+                        {s.short > 0 && s.trade.length > 0 && (
+                          <div className="small">
+                            <a href={`#/finders/service/trader-${s.type.toLowerCase()}`} onClick={(e) => e.stopPropagation()}>
+                              trade for it
+                            </a>
+                          </div>
+                        )}
+                      </td>
                     </tr>
                     {isOpen && (
                       <tr key={key + '-where'}>
@@ -398,7 +407,12 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
                               <div style={{ marginBottom: 8 }}>
                                 <b>Fastest:</b>{' '}
                                 {s.trade.map((t) => (
-                                  <div key={t.text}>{t.text}. Find one on <Ext href="https://inara.cz/elite/nearest/">Inara nearest</Ext> or <Ext href="https://spansh.co.uk/stations">Spansh stations</Ext>.</div>
+                                  <div key={t.text}>
+                                    {t.text}.{' '}
+                                    <a href={`#/finders/service/trader-${s.type.toLowerCase()}`} onClick={(e) => e.stopPropagation()}>
+                                      Trade for it: nearest {s.type.toLowerCase()} trader
+                                    </a>
+                                  </div>
                                 ))}
                               </div>
                             )}

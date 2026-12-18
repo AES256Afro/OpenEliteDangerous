@@ -105,6 +105,11 @@ def test_engineers_join_kb_and_journal():
     # Farseer needs Explore Scout (2); the pilot is rank 5.
     assert by_name["Felicity Farseer"]["invite_met"] is True
     assert r["summary"]["total"] == 38
+    # Material unlock items carry the trader type, so the page can link the nearest trader.
+    ram = by_name["Ram Tah"]["unlock_items"][0]
+    assert (ram["type"], ram["tradeable"]) == ("encoded", True)
+    chloe = by_name["Chloe Sedesi"]["unlock_items"][0]
+    assert (chloe["type"], chloe["tradeable"]) == ("manufactured", False)
 
 
 def test_system_story_reads_conflicts_and_states():

@@ -11,7 +11,7 @@ from __future__ import annotations
 from typing import Any
 
 from openelite.journal.state import CommanderState
-from openelite.kb.loader import load
+from openelite.kb.loader import load, material
 from openelite.kb.names import rank_name
 
 REP_BANDS = [(-90, "Hostile"), (-35, "Unfriendly"), (4, "Neutral"), (35, "Cordial"), (90, "Friendly"), (101, "Allied")]
@@ -156,6 +156,12 @@ def engineers(state: CommanderState) -> dict[str, Any]:
         for it in row.get("unlock_items", []) or []:
             it = dict(it)
             it["have"] = _have_for(state, it)
+            if it.get("kind") == "material":
+                # The page sends tradeable materials to the nearest trader of this type.
+                info = material(str(it.get("symbol", "")))
+                if info:
+                    it["type"] = info.type
+                    it["tradeable"] = info.tradeable
             items.append(it)
         e["unlock_items"] = items
         if row.get("inara"):

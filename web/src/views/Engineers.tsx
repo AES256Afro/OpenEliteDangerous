@@ -9,6 +9,8 @@ interface UnlockItem {
   name: string
   count: number
   have: number | null
+  type?: string
+  tradeable?: boolean
 }
 
 interface Eng {
@@ -180,6 +182,7 @@ function Detail({ e }: { e: Eng }) {
               {it.have != null && it.have >= it.count && <span className="ok"> ready</span>}
               {it.kind === 'commodity' && <span className="muted"> (in cargo)</span>}
               {it.kind === 'vouchers' && <span className="muted"> (unclaimed vouchers on you now)</span>}
+              {(it.have == null || it.have < it.count) && <WhereToGet it={it} />}
             </div>
           ))}
           {e.access_boost && e.access_boost !== 'none' && <p className="muted small" style={{ marginTop: 8 }}>Faster access: {e.access_boost}.</p>}
@@ -260,4 +263,30 @@ function CoverageTable({ rows }: { rows: Coverage[] }) {
       {rows.length === 0 && <Empty>Loading.</Empty>}
     </Panel>
   )
+}
+
+function WhereToGet({ it }: { it: UnlockItem }) {
+  if (it.kind === 'commodity') {
+    return (
+      <>
+        {' · '}
+        <a href={`#/finders/buy/${encodeURIComponent(it.name)}/${it.count}`}>where to get it</a>
+      </>
+    )
+  }
+  if (it.kind === 'material' && it.type) {
+    return (
+      <>
+        {' · '}
+        <a href={`#/materials/${it.type}/${it.symbol}`}>where to get it</a>
+        {it.tradeable && (
+          <>
+            {' · '}
+            <a href={`#/finders/service/trader-${it.type.toLowerCase()}`}>nearest {it.type} trader</a>
+          </>
+        )}
+      </>
+    )
+  }
+  return null
 }
