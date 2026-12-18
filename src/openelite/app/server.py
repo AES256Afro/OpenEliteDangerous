@@ -36,6 +36,7 @@ from openelite.advisor import loadouts as lo
 from openelite.advisor import routes as route_plan
 from openelite.advisor import trade as trade_plan
 from openelite.advisor.activities import activities_index, activity_detail
+from openelite.advisor.alerts import CONTEXT_WORDS
 from openelite.advisor.alerts import RULES as ALERT_RULES
 from openelite.advisor.brokers import brokers_view
 from openelite.advisor.colonisation import colonisation_view
@@ -591,6 +592,12 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.post("/api/alerts/test")
     async def alerts_test():
         return runtime.test_alert()
+
+    @app.get("/api/alerts/context")
+    async def alerts_context():
+        ctx = runtime.alerts.context()
+        cfg = runtime.store.settings.alerts
+        return {"context": ctx, "words": CONTEXT_WORDS.get(ctx, ""), "quiet": bool(ctx) and getattr(cfg, f"quiet_{ctx}", False)}
 
     @app.get("/api/alerts/rules")
     async def alerts_rules():

@@ -94,6 +94,8 @@ class AlertSettings(BaseModel):
     bgs_tick: bool = True  # an info alert when the daily BGS tick lands while the game runs
     off: list[str] = Field(default_factory=list)  # rules turned off one by one (advisor.alerts.RULES keys)
     quiet: list[str] = Field(default_factory=list)  # rules shown but never spoken
+    quiet_on_foot: bool = False  # on foot, speak only danger alerts and the suit warnings
+    quiet_mining: bool = False  # while mining, speak only danger alerts, full material stores and wishlist targets
 
 
 class Settings(BaseModel):

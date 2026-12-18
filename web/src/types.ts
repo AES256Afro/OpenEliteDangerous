@@ -332,7 +332,7 @@ export interface Settings {
   capi: { enabled: boolean; client_id: string; redirect_uri: string; redirect_port: number }
   eddn: { enabled: boolean }
   ai: { provider: string; base_url: string; model: string; sections: string[] }
-  alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean; off: string[]; quiet: string[] }
+  alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean; off: string[]; quiet: string[]; quiet_on_foot: boolean; quiet_mining: boolean }
   first_run_done: boolean
   update_check: boolean
   offline_bubble: boolean

@@ -15,6 +15,7 @@ const RULES: { severity: 'info' | 'warn' | 'danger'; when: string }[] = [
 export function Alerts({ state, settings, reloadSettings }: { state: CommanderState; settings: SettingsResponse | null; reloadSettings: () => Promise<void> }) {
   const recent = useFetch<Alert[]>('/api/alerts', state.version)
   const rules = useFetch<AlertRule[]>('/api/alerts/rules', 0)
+  const ctx = useFetch<{ context: string; words: string; quiet: boolean }>('/api/alerts/context', state.version)
   const [tested, setTested] = useState('')
   const [err, setErr] = useState('')
   const cfg = settings?.settings.alerts
@@ -32,6 +33,17 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
     }
     await reloadSettings()
     rules.reload()
+  }
+  const setQuiet = async (patch: Partial<NonNullable<typeof cfg>>) => {
+    if (!cfg) return
+    try {
+      await api.saveSettings({ alerts: { ...cfg, ...patch } })
+      setErr('')
+    } catch (e) {
+      setErr(String(e))
+    }
+    await reloadSettings()
+    ctx.reload()
   }
   const groups: [string, AlertRule[]][] = []
   for (const r of rules.data || []) {
@@ -98,6 +110,27 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
           </table>
         </Panel>
       </div>
+      <Panel title="Quiet times">
+        <p className="muted small">
+          Every alert is still shown. Only danger alerts and the ones that belong to what you are doing are spoken. Mining starts with a prospector or collector limpet, a refined fragment or a cracked
+          asteroid, and ends after ten minutes without one, or at a jump, supercruise or docking.
+        </p>
+        <div className="stack" style={{ gap: 6 }}>
+          <label className="check">
+            <input type="checkbox" disabled={!cfg} checked={!!cfg?.quiet_on_foot} onChange={(e) => void setQuiet({ quiet_on_foot: e.target.checked })} /> On foot: speak only danger alerts and the suit
+            warnings
+          </label>
+          <label className="check">
+            <input type="checkbox" disabled={!cfg} checked={!!cfg?.quiet_mining} onChange={(e) => void setQuiet({ quiet_mining: e.target.checked })} /> While mining: speak only danger alerts, full material
+            stores and wishlist targets
+          </label>
+        </div>
+        {ctx.data?.context && (
+          <p className="small" style={{ marginBottom: 0 }}>
+            Now: {ctx.data.words}.{ctx.data.quiet ? ' Quiet is on.' : ''}
+          </p>
+        )}
+      </Panel>
       <Panel
         title="Each rule"
         actions={

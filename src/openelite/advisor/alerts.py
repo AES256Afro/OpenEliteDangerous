@@ -151,6 +151,20 @@ def rule_of(key: str) -> str:
     return key.split(":", 1)[0]
 
 
+# Quiet contexts (alerts.quiet_on_foot, alerts.quiet_mining): every alert is still shown, but only danger alerts and
+# the rules that belong to the context are spoken.
+CONTEXT_RULES: dict[str, set[str]] = {"on_foot": {"oxygen", "health", "temp"}, "mining": {"cap", "mat-target"}}
+CONTEXT_WORDS = {"on_foot": "on foot", "mining": "mining"}
+MINING_EVENTS = {"ProspectedAsteroid", "MiningRefined", "AsteroidCracked"}
+# The journal has no "mining" state; a prospector, refinery or crack event this recent counts as mining, until a
+# jump, supercruise or docking ends it.
+MINING_WINDOW = 600.0
+
+
+def quiet_in(context: str, a: Alert) -> bool:
+    return bool(context) and a.severity != "danger" and rule_of(a.key) not in CONTEXT_RULES.get(context, set())
+
+
 class AlertEngine:
     def __init__(self, keep: int = 200):
         self.recent: list[Alert] = []
@@ -171,6 +185,16 @@ class AlertEngine:
         self.material_targets: Callable[[CommanderState], dict[str, dict[str, Any]]] | None = None
         self._seen_flags = False
         self._sco_since = 0.0
+        self._mining_at = 0.0
+
+    def context(self, now: float | None = None) -> str:
+        """'on_foot', 'mining' or '' for the quiet contexts."""
+        if self._flags2 & F2_ON_FOOT:
+            return "on_foot"
+        recent = self._mining_at and (now or time.time()) - self._mining_at < MINING_WINDOW
+        if recent and not self._flags & (F_SUPERCRUISE | F_DOCKED):
+            return "mining"
+        return ""
 
     # ------------------------------------------------------------------ helpers
     def _emit(self, out: list[Alert], key: str, severity: str, title: str, detail: str = "", speak: str = "",
@@ -231,6 +255,10 @@ class AlertEngine:
         out: list[Alert] = []
         name = ev.get("event", "")
         loc = lambda k: ev.get(f"{k}_Localised") or ev.get(k) or ""  # noqa: E731
+        if name in MINING_EVENTS or (name == "LaunchDrone" and ev.get("Type") in ("Prospector", "Collection")):
+            self._mining_at = time.time()
+        elif name in ("FSDJump", "SupercruiseEntry", "Docked", "Died"):
+            self._mining_at = 0.0
 
         if name == "Interdicted" and ev.get("IsThargoid"):
             self._emit(out, "hyperdiction", "danger", "Hyperdiction", "Thargoids pulled you out. Stay still and drop any Thargoid cargo; they leave unless you shoot.", speak="Hyperdiction", cooldown=30, event=name)

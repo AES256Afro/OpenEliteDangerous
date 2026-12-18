@@ -135,6 +135,55 @@ def test_quiet_rules_show_but_never_speak(tmp_path):
     assert q.qsize() == 2 and len(said) == 1
 
 
+def test_quiet_while_on_foot_or_mining(tmp_path):
+    from openelite.advisor.alerts import Alert
+    from openelite.app.runtime import Runtime
+    from openelite.config import Store
+
+    (tmp_path / "home").mkdir()
+    rt = Runtime(Store(tmp_path / "home"))
+    said: list[str] = []
+    rt.speaker.say = said.append
+    rt.speaker.set_rate = lambda rate: None
+    cfg = rt.store.settings.alerts
+    cfg.voice, cfg.voice_min_severity = True, "info"
+    eng, st = rt.alerts, make_state()
+    codex = Alert(key="codex:x", severity="info", title="New codex entry")
+    oxygen = Alert(key="oxygen", severity="danger", title="Suit oxygen low")
+    hot = Alert(key="temp", severity="warn", title="Suit temperature critical")
+    fuel = Alert(key="lowfuel", severity="warn", title="Fuel low")
+    cap = Alert(key="cap:iron", severity="info", title="Iron is full")
+
+    eng.on_status({"Flags": 0, "Flags2": 0}, st)
+    eng.on_status({"Flags": 0, "Flags2": 1}, st)  # on foot
+    assert eng.context() == "on_foot"
+    for a in (codex, oxygen, hot):
+        rt._alert(a)
+    assert said == ["New codex entry", "Suit oxygen low", "Suit temperature critical"]  # the switch is off
+    said.clear()
+    cfg.quiet_on_foot = True
+    for a in (codex, oxygen, hot):
+        rt._alert(a)
+    assert said == ["Suit oxygen low", "Suit temperature critical"]
+
+    said.clear()
+    eng.on_status({"Flags": 1 << 24, "Flags2": 0}, st)  # back in the ship, in normal space
+    assert eng.context() == ""
+    eng.on_event({"event": "LaunchDrone", "Type": "Prospector"}, st)
+    assert eng.context() == "mining"
+    cfg.quiet_mining = True
+    for a in (codex, fuel, cap):
+        rt._alert(a)
+    assert said == ["Iron is full"]
+    assert eng.context(now=eng._mining_at + 601) == ""  # ten quiet minutes end it
+    eng.on_event({"event": "MiningRefined", "Type": "$painite_name;"}, st)
+    eng.on_status({"Flags": (1 << 24) | (1 << 4), "Flags2": 0}, st)  # supercruise
+    assert eng.context() == ""
+    eng.on_event({"event": "SupercruiseEntry", "StarSystem": "X"}, st)
+    eng.on_status({"Flags": 1 << 24, "Flags2": 0}, st)
+    assert eng.context() == ""
+
+
 def test_undocking_without_limpets():
     from openelite.journal.state import ShipModule as Module
 
