@@ -172,3 +172,7 @@ def test_pilot_rank_path_and_invite_links():
     assert petra["invite_help"]["view"].startswith("path/rank/Combat/")
     farseer = next(e for e in engineers(st)["ship"] if e["name"] == "Felicity Farseer")
     assert farseer["invite_help"] is None
+    # An unlocked engineer whose requirement the journal cannot confirm (here a rank below it) gets no link.
+    st.ranks["Explore"] = 1
+    farseer = next(e for e in engineers(st)["ship"] if e["name"] == "Felicity Farseer")
+    assert farseer["status"] == "Unlocked" and farseer["invite_met"] is False and farseer["invite_help"] is None
