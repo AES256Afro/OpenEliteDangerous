@@ -112,3 +112,63 @@ def test_pages_link_to_the_paths():
     exobio = activity_detail("exobiology", st)
     artemis = next(r for r in exobio["requirements"] if r.get("kind") == "suit")
     assert artemis["path"] == "path/suit/explorationsuit" and artemis["met"] is None
+
+
+def test_module_pick_sizes_to_the_free_slots():
+    st = make_state()
+    ship = st.current_ship
+    # A Mandalay with its FSD and a size 5 internal fitted: the largest free optional slot is size 6.
+    assert howto.free_slots(ship)["internal"][0] == 6
+    assert howto.module_pick(ship, "int_fuelscoop") == {"symbol": "int_fuelscoop_size6_class5", "name": "Fuel Scoop 6A"}
+    # Collector controllers come in odd sizes only, so a size 6 slot takes the 5A.
+    assert howto.module_pick(ship, "int_dronecontrol_collection")["symbol"] == "int_dronecontrol_collection_size5_class5"
+    assert howto.module_pick(ship, "int_detailedsurfacescanner")["symbol"] == "int_detailedsurfacescanner_tiny"
+    assert howto.module_pick(ship, "hpt_shieldbooster")["symbol"] == "hpt_shieldbooster_size0_class5"
+    assert howto.module_pick(ship, "hpt_multicannon") is None
+    # Families named without a class: the largest that fits, and the better rating when there are two.
+    assert howto.module_pick(ship, "int_guardianfsdbooster")["symbol"] == "int_guardianfsdbooster_size5"
+    assert howto.module_pick(ship, "int_buggybay")["symbol"] == "int_buggybay_size6_class2"
+    assert howto.module_pick(None, "int_fuelscoop") is None
+    link = howto.module_link(st, ship, "int_fuelscoop")
+    assert link == {"label": "Fuel Scoop 6A: nearest sellers", "view": "finders/module/int_fuelscoop_size6_class5"}
+    st.outfitting_here = {"market_id": st.location.market_id, "items": {"int_fuelscoop_size6_class5": 28_763_610}}
+    assert howto.module_link(st, ship, "int_fuelscoop")["label"] == "Fuel Scoop 6A: sold here for 28,763,610 Cr"
+    # Every optional slot taken: the link goes to the builder to plan a swap.
+    from openelite.advisor.builder import layout
+    from openelite.journal.state import ShipModule
+
+    ship.modules += [ShipModule(slot=s["slot"], item="int_cargorack_size1_class1") for s in layout("mandalay") if s["section"] == "internal"]
+    assert howto.module_link(st, ship, "int_fuelscoop") == {"label": "No free slot for it: plan a swap in Loadouts", "view": "loadouts"}
+    # A hull with no layout in the module data: sized to the slots the loadout shows, never "no free slot".
+    ship.ship_type = "nosuchhull"
+    ship.modules = [ShipModule(slot="Slot01_Size8", item="int_cargorack_size8_class1"), ShipModule(slot="Slot02_Size4", item="int_cargorack_size4_class1")]
+    assert howto.free_slots(ship) == {"internal": [8, 4], "utility": [], "known": False}
+    assert howto.module_pick(ship, "int_fuelscoop")["symbol"] == "int_fuelscoop_size8_class5"
+    assert howto.module_pick(ship, "hpt_shieldbooster") is None
+
+
+def test_tonight_links_modules_and_hulls():
+    cards = {c["key"]: c for c in tonight(make_state())}
+    assert cards["relax"]["links"] == [{"label": "Detailed Surface Scanner 1I: nearest sellers", "view": "finders/module/int_detailedsurfacescanner_tiny"}]
+    assert [lk["view"] for lk in cards["fight"]["links"]] == ["finders/ship/vulture", "finders/ship/krait_mkii"]
+
+
+def test_pilot_rank_path_and_invite_links():
+    st = make_state()
+    path = howto.rank_path(st, "Combat", 4)
+    steps = _steps(path)
+    assert path["title"] == "Combat rank: Expert"
+    assert [s["label"] for s in path["sources"]] == ["Pilots Federation ranks (wiki)"]
+    assert steps[0]["text"].startswith("You are Competent (rank 3), 12% toward Expert.")
+    assert "targets ranked above you" in steps[1]["detail"] and steps[1]["links"][0]["view"] == "activities/combat"
+    assert howto.invite_help({"type": "rank", "rank": "Combat", "min": 4}) == {"label": "How to reach Expert", "view": "path/rank/Combat/4"}
+    assert howto.invite_help({"type": "stat", "path": "Combat.Bounties_Claimed", "min": 15})["view"] == "activities/combat"
+    assert howto.invite_help({"type": "stat", "path": "Combat.Combat_Bonds", "min": 1})["view"] == "activities/conflict"
+    assert howto.invite_help({"type": "minor_faction_reputation", "faction": "X", "min": "cordial"})["view"] == "activities/missions"
+    assert howto.invite_help({"type": "none"}) is None
+    from openelite.advisor.engineering import engineers
+
+    petra = next(e for e in engineers(st)["ship"] if e["name"] == "Petra Olmanova")
+    assert petra["invite_help"]["view"].startswith("path/rank/Combat/")
+    farseer = next(e for e in engineers(st)["ship"] if e["name"] == "Felicity Farseer")
+    assert farseer["invite_help"] is None

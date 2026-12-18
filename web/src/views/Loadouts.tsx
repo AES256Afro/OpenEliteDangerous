@@ -282,7 +282,16 @@ function CompareResult({ r, nav }: { r: BuildCompare; nav: (to: string) => void 
                     {x.have_name || <span className="muted">empty</span>}
                     {x.have_engineering && <div className="small muted">{engText(x.have_engineering)}</div>}
                   </td>
-                  <td className="num small">{x.status === 'missing' || x.status === 'different' ? (x.cost ? cr(x.cost) : <span className="muted">?</span>) : ''}</td>
+                  <td className="num small">
+                    {x.status === 'missing' || x.status === 'different' ? (x.cost ? cr(x.cost) : <span className="muted">?</span>) : ''}
+                    {(x.status === 'missing' || x.status === 'different') && x.wanted && (
+                      <div>
+                        <a href={`#/finders/module/${encodeURIComponent(x.wanted)}`} title="Nearest stations selling this module">
+                          where to buy
+                        </a>
+                      </div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

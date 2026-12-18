@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from openelite.advisor.howto import module_link
 from openelite.journal.state import CommanderState, Ship
 from openelite.kb.names import ship_name
 
@@ -60,6 +61,16 @@ def _has(ship: Ship | None, needle: str) -> bool:
     return bool(ship and any(needle in m.item for m in ship.modules))
 
 
+def _link(card: dict[str, Any], link: dict[str, str] | None) -> None:
+    if link:
+        card.setdefault("links", []).append(link)
+
+
+def _ships(card: dict[str, Any], *symbols: str) -> None:
+    for s in symbols:
+        _link(card, {"label": f"Where to buy a {ship_name(s)}", "view": f"finders/ship/{s}"})
+
+
 def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] | None = None,
             community: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     cur = state.current_ship
@@ -82,8 +93,10 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
                 lines.append("No dedicated explorer owned; any ship with a fuel scoop works for a quiet loop.")
             if cur and not _has(cur, "int_fuelscoop"):
                 lines.append("No fuel scoop fitted: fit one before a long loop.")
+                _link(c, module_link(state, cur, "int_fuelscoop"))
             if cur and not _has(cur, "int_detailedsurfacescanner"):
                 lines.append("No detailed surface scanner: mapping pays most of the money.")
+                _link(c, module_link(state, cur, "int_detailedsurfacescanner_tiny"))
             if state.unsold_exploration:
                 # Imported here so the advisor loads only when there is data to price.
                 from openelite.advisor.exploration import unsold
@@ -103,11 +116,14 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
                 lines.append(f"Mining hulls you own: {_names(miners)}.")
             else:
                 lines.append("No mining hull owned. A Python Mk II or Type-8 is the usual mid-range pick.")
+                _ships(c, "python_nx", "type8")
             if cur and _has(cur, "hpt_mininglaser"):
                 if not _has(cur, "int_dronecontrol_collection"):
                     lines.append("No collector limpet controller fitted.")
+                    _link(c, module_link(state, cur, "int_dronecontrol_collection"))
                 if not _has(cur, "int_refinery"):
                     lines.append("No refinery fitted.")
+                    _link(c, module_link(state, cur, "int_refinery"))
             lines.append(f"{state.totals.mined_tons} t refined since the journal started.")
             ready = "The nearest rings with hotspots for a mineral, and where it sells best"
         elif key == "exobio":
@@ -119,7 +135,7 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
                 lines.append("Artemis suit owned: the genetic sampler is built in.")
             else:
                 lines.append("No Artemis suit seen yet. Only the Artemis carries the genetic sampler; Pioneer Supplies sells it.")
-                c["links"] = [{"label": "Where to buy one and what it costs", "view": "path/suit/explorationsuit"}]
+                _link(c, {"label": "Where to buy one and what it costs", "view": "path/suit/explorationsuit"})
             bio_bodies = [b for b in state.bodies.values() if b.bio_signals or any("Bio" in k for k in b.signals)]
             if bio_bodies:
                 lines.append(f"{len(bio_bodies)} bod{'ies' if len(bio_bodies) != 1 else 'y'} with biological signals in {here}.")
@@ -148,6 +164,7 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
                 lines.append(f"Combat hulls you own: {_names(fighters)}.")
             else:
                 lines.append("No combat hull owned; a Vulture or Krait Mk II is the usual start.")
+                _ships(c, "vulture", "krait_mkii")
             b = sum(state.unclaimed_bounties.values())
             if b:
                 lines.append(f"{b:,} Cr in bounty vouchers waiting.")
@@ -171,6 +188,7 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
                 lines.append(f"Haulers you own: {_names(haulers)}.")
             else:
                 lines.append("No hauler owned; a Type-8 or Type-9 is the usual pick.")
+                _ships(c, "type8", "type9")
             lines.append(f"Trade rank {state.ranks.get('Trade', 0)}, {state.progress.get('Trade', 0)}% to the next.")
             if trade_line:
                 lines.append(trade_line)

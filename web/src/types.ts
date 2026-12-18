@@ -448,6 +448,7 @@ export interface ActivityCheck {
   name: string
   why: string
   have: boolean | null
+  buy?: { label: string; view: string } | null
 }
 
 export interface ComfortCheck {

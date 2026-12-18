@@ -1,15 +1,18 @@
 # Facts behind the "how to get there" pages (advisor/howto.py): suits, their upgrades and where the
-# upgrade items come from, and the two navy rank ladders with what each rank opens.
+# upgrade items come from, the two navy rank ladders with what each rank opens, and what raises each
+# Pilots Federation rank.
 # Read on 2026-12-18 through the MediaWiki API of the Elite Dangerous wiki (elite-dangerous.fandom.com):
 # Artemis_Suit, Maverick_Suit, Dominator_Suit, Pioneer_Supplies, Genetic_Sampler, Suit_Schematic,
-# Health_Monitor, Manufacturing_Instructions, Aerogel, Graphene, Federation/Ranks, Empire/Ranks.
+# Health_Monitor, Manufacturing_Instructions, Aerogel, Graphene, Federation/Ranks, Empire/Ranks, Ranks,
+# Combat, Explorer, Mercenary.
 # Prices are the grade 1 list price; premium (pre-engineered) stock costs more.
 
 sources:
-  - {label: "Artemis Suit (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Artemis_Suit"}
-  - {label: "Pioneer Supplies (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Pioneer_Supplies"}
-  - {label: "Federal Navy ranks (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Federation/Ranks"}
-  - {label: "Imperial Navy ranks (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Empire/Ranks"}
+  - {label: "Artemis Suit (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Artemis_Suit", for: suit}
+  - {label: "Pioneer Supplies (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Pioneer_Supplies", for: suit}
+  - {label: "Federal Navy ranks (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Federation/Ranks", for: Federation}
+  - {label: "Imperial Navy ranks (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Empire/Ranks", for: Empire}
+  - {label: "Pilots Federation ranks (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Ranks", for: pilot}
 
 pioneer:
   stock: >-
@@ -90,3 +93,50 @@ rank_missions:
   - {kind: Data courier, how: "Low pay, low risk."}
   - {kind: Passengers, how: "Plentiful and quick at damaged stations of an aligned faction."}
   - {kind: Source and return, how: "Common commodities for an aligned faction at a station under repair; slower but safe."}
+
+# What raises each Pilots Federation rank. These go up by themselves; there is no promotion mission.
+pilot:
+  Combat:
+    label: Combat
+    how: >-
+      Only destroying ships and skimmers counts, and how much a kill counts depends on the target's combat
+      rank, so targets ranked above you count for more.
+    do:
+      - {label: "Activity: bounty hunting", view: activities/combat}
+      - {label: "Activity: combat zones", view: activities/conflict}
+  Trade:
+    label: Trade
+    how: Profit from trading commodities, carrying passengers in bulk, and mining and selling what you mine.
+    do:
+      - {label: Trade routes and loops, view: trade}
+      - {label: Mining, view: mining}
+      - {label: "Activity: passengers", view: activities/passengers}
+  Explore:
+    label: Exploration
+    how: >-
+      Money made selling cartographic data to Universal Cartographics; also driving the SRV (more the further
+      from Sol), collecting materials on planet surfaces, and VIP passengers to remote tourist spots.
+    do:
+      - {label: Exploration, view: exploration}
+      - {label: "Find a station: Universal Cartographics", view: finders/service/cartographics}
+  Soldier:
+    label: Mercenary
+    how: Every kind of on-foot mission, ground combat zones through Frontline Solutions (combat bonds), and killing settlement personnel.
+    do:
+      - {label: "Activity: on foot", view: activities/onfoot}
+      - {label: "Find a station: Frontline Solutions", view: finders/service/frontline}
+  Exobiologist:
+    label: Exobiology
+    how: Collecting samples with the Genetic Sampler and selling them to Vista Genomics.
+    do:
+      - {label: Exobiology, view: exobiology}
+      - {label: "Find a station: Vista Genomics", view: finders/service/vista}
+
+# Engineer invitations that count a game statistic: the page that does that activity.
+stat_pages:
+  Combat: {label: "Activity: bounty hunting", view: activities/combat}
+  Combat.Combat_Bonds: {label: "Activity: combat zones", view: activities/conflict}
+  Combat.ConflictZone_Total: {label: "Activity: combat zones", view: activities/conflict}
+  Mining: {label: Mining, view: mining}
+  Smuggling: {label: "Activity: smuggling", view: activities/smuggling}
+  Trading: {label: Trade routes and loops, view: trade}

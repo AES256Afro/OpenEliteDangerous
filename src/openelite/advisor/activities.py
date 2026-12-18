@@ -13,6 +13,7 @@ from collections.abc import Callable
 from functools import lru_cache
 from typing import Any
 
+from openelite.advisor.howto import module_link
 from openelite.advisor.system_story import from_journal, story
 from openelite.galaxy.map import Lookup, _dist, kb_places
 from openelite.journal.state import CommanderState, Ship
@@ -146,11 +147,16 @@ def _tier_for(symbol: str, act: dict[str, Any]) -> str | None:
     return max(tiers, key=lambda t: TIER_WEIGHT.get(t, 0))
 
 
-def _module_checks(ship: Ship | None, act: dict[str, Any]) -> list[dict[str, Any]]:
-    return [
-        {"name": m["name"], "why": m.get("why", ""), "have": _has(ship, [n.lower() for n in m.get("any", [])])}
-        for m in act.get("modules", [])
-    ]
+def _module_checks(ship: Ship | None, act: dict[str, Any], state: CommanderState | None = None) -> list[dict[str, Any]]:
+    out = []
+    for m in act.get("modules", []):
+        needles = [n.lower() for n in m.get("any", [])]
+        row = {"name": m["name"], "why": m.get("why", ""), "have": _has(ship, needles)}
+        if row["have"] is False and state is not None:
+            # The first family with a single sensible pick for this ship (weapons have none).
+            row["buy"] = next((lk for lk in (module_link(state, ship, n) for n in needles) if lk), None)
+        out.append(row)
+    return out
 
 
 def _comfort_checks(ship: Ship | None, act: dict[str, Any]) -> list[dict[str, Any]]:
@@ -182,7 +188,7 @@ def _candidates(state: CommanderState, act: dict[str, Any]) -> list[Ship]:
 
 def ship_card(state: CommanderState, ship: Ship, act: dict[str, Any]) -> dict[str, Any]:
     name, display = _ship_label(ship)
-    mods = _module_checks(ship, act)
+    mods = _module_checks(ship, act, state)
     comfort = _comfort_checks(ship, act)
     tier = _tier_for((ship.ship_type or "").lower(), act)
     is_current = ship.ship_id == state.current_ship_id

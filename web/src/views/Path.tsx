@@ -73,7 +73,7 @@ export function Path({ state, route, nav }: { state: CommanderState; route: stri
           <Panel key={s.title} title={s.title}>
             <ol className="path-steps">
               {s.steps.map((st, i) => (
-                <li key={i} className={`path-step ${st.status}`}>
+                <li key={i} className={`path-step step-${st.status}`}>
                   <div className="path-head">
                     <Badge tone={STATUS[st.status].tone}>{STATUS[st.status].label}</Badge> <b>{st.text}</b>
                   </div>

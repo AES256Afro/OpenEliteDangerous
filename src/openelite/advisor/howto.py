@@ -6,10 +6,11 @@ The game facts are in kb/howto.yaml with their sources."""
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from typing import Any
 
-from openelite.journal.state import CommanderState
+from openelite.journal.state import CommanderState, Ship
 from openelite.kb.loader import load
 from openelite.kb.names import RANK_NAMES, ship_name
 
@@ -19,6 +20,10 @@ NO_SPANSH = "Spansh did not answer, so there is no list here; the Find a station
 
 def kb() -> dict[str, Any]:
     return load("howto")
+
+
+def _sources(what: str) -> list[dict[str, str]]:
+    return [{"label": s["label"], "url": s["url"]} for s in kb()["sources"] if s.get("for") == what]
 
 
 def _step(text: str, status: str = "todo", detail: str = "", links: list[dict[str, str]] | None = None,
@@ -129,7 +134,7 @@ def suit_path(state: CommanderState, symbol: str, nearest: Callable[[str], Rows]
         sections.append(_upgrades(state, s))
     return {
         "kind": "suit", "key": symbol, "title": f"{name} suit", "goal": s["for"], "have": owned,
-        "sections": sections, "sources": data["sources"],
+        "sections": sections, "sources": _sources("suit"),
     }
 
 
@@ -201,8 +206,10 @@ def rank_path(state: CommanderState, track: str, target: int,
     data = kb()
     nav = data["navies"].get(track)
     names = RANK_NAMES.get(track)
-    if not nav or not names:
+    if not names:
         return None
+    if not nav:
+        return _pilot_path(state, track, target) if track in data.get("pilot", {}) else None
     target = max(1, min(int(target), len(names) - 1))
     have = int(state.ranks.get(track, 0))
     pct = int(state.progress.get(track, 0))
@@ -257,7 +264,7 @@ def rank_path(state: CommanderState, track: str, target: int,
     return {
         "kind": "rank", "key": f"{track}/{target}", "title": f"{nav['navy']}: {names[target]}",
         "goal": f"{names[target]} opens {opens}." if opens else f"{names[target]} is rank {target} of {len(names) - 1}.",
-        "have": have >= target, "sections": [{"title": "Steps", "steps": steps}], "sources": data["sources"],
+        "have": have >= target, "sections": [{"title": "Steps", "steps": steps}], "sources": _sources(track),
     }
 
 
@@ -292,3 +299,143 @@ def _ship_step(state: CommanderState, symbol: str, shipyards: Callable[[str], Ro
         f"You own a {name}." if owned else f"Buy the {name}.", "done" if owned else "todo", detail,
         [_view(f"Find a station: {name}", f"finders/ship/{symbol}"), _view("Plan its fit", "loadouts")], rows,
     )
+
+
+def _pilot_path(state: CommanderState, track: str, target: int) -> dict[str, Any]:
+    data = kb()
+    p = data["pilot"][track]
+    names = RANK_NAMES[track]
+    target = max(1, min(int(target), len(names) - 1))
+    have = int(state.ranks.get(track, 0))
+    pct = int(state.progress.get(track, 0))
+    steps = []
+    if have >= target:
+        steps.append(_step(f"You hold {names[have]}, so {names[target]} is done.", "done"))
+    else:
+        nxt = names[have + 1] if have + 1 < len(names) else ""
+        steps.append(_step(
+            f"You are {names[have]} (rank {have}), {pct}% toward {nxt}. {names[target]} is rank {target}: "
+            f"{target - have} rank{'s' if target - have != 1 else ''} to go.", "info", links=[_view("Your ranks", "commander")],
+        ))
+        steps.append(_step(f"What raises {p['label']} rank:", "next", p["how"], [_view(d["label"], d["view"]) for d in p.get("do", [])]))
+        steps.append(_step("The rank goes up by itself when the bar fills; there is no promotion mission for Pilots Federation ranks.", "info"))
+    return {
+        "kind": "rank", "key": f"{track}/{target}", "title": f"{p['label']} rank: {names[target]}",
+        "goal": f"{names[target]} is rank {target} of {len(names) - 1} in {p['label']}.",
+        "have": have >= target, "sections": [{"title": "Steps", "steps": steps}], "sources": _sources("pilot"),
+    }
+
+
+# ----------------------------------------------------------------------------- engineer invitations
+def invite_help(check: dict[str, Any] | None) -> dict[str, str] | None:
+    """The page that works toward an engineer's invitation requirement, as a link."""
+    if not check:
+        return None
+    kind = check.get("type")
+    if kind == "rank" and check.get("rank") in RANK_NAMES:
+        names = RANK_NAMES[check["rank"]]
+        n = int(check.get("min") or 0)
+        word = names[n] if 0 <= n < len(names) else str(n)
+        return _view(f"How to reach {word}", f"path/rank/{check['rank']}/{n}")
+    if kind == "stat":
+        pages = kb().get("stat_pages", {})
+        path = str(check.get("path", ""))
+        hit = pages.get(path) or pages.get(path.split(".")[0])
+        return _view(hit["label"], hit["view"]) if hit else None
+    if kind in ("reputation", "minor_faction_reputation"):
+        return _view("Missions raise reputation", "activities/missions")
+    if kind == "distance":
+        return _view("Plot a long route", "route")
+    return None
+
+
+# ----------------------------------------------------------------------------- modules
+SIZED = re.compile(r"^(?P<fam>.+)_size(?P<size>\d)(?:_class(?P<cls>\d))?$")
+
+
+SLOT_SIZE = re.compile(r"^slot\d+_size(\d)$")
+
+
+def free_slots(ship: Ship) -> dict[str, Any]:
+    """Free slot sizes on a ship, largest first: optional internals and utility mounts. Military slots
+    are left out (they take only a few module types). For a hull the module data has no layout for
+    (newer ships), "known" is False and the sizes are those of the slots the loadout shows, all taken."""
+    from openelite.advisor.builder import layout
+
+    used = {m.slot.lower() for m in ship.modules}
+    out: dict[str, Any] = {"internal": [], "utility": [], "known": True}
+    slots = layout(ship.ship_type.lower())
+    if not slots:
+        out["known"] = False
+        out["internal"] = sorted((int(m[1]) for s in used if (m := SLOT_SIZE.match(s))), reverse=True)
+        out["utility"] = [0 for s in used if s.startswith("tinyhardpoint")]
+        return out
+    for s in slots:
+        if s["slot"].lower() in used or s.get("restricted"):
+            continue
+        if s["section"] in out:
+            out[s["section"]].append(int(s["size"]))
+    out["internal"].sort(reverse=True)
+    return out
+
+
+def module_pick(ship: Ship | None, needle: str) -> dict[str, Any] | None:
+    """The module of a family to buy for this ship: the best rating in the largest free slot it fits.
+    {"symbol", "name"} or {"no_slot": True}; None when the family has no single sensible pick (weapons)."""
+    from openelite.advisor.builder import module_name
+    from openelite.kb.modules import modules_db
+
+    if not ship or not ship.modules:
+        return None
+    needle = needle.lower()
+    db = modules_db()
+    slots = free_slots(ship)
+    utility = needle.startswith("hpt_") and any(k.startswith(needle) and "_size0_" in k for k in db)
+    if needle.startswith("hpt_") and not utility:
+        return None
+    room = slots["utility"] if utility else slots["internal"]
+    if not slots["known"] and not room:
+        return None
+    if needle in db:
+        # A one-size module such as the detailed surface scanner.
+        return {"symbol": needle, "name": module_name(needle)} if room else {"no_slot": True}
+    best: dict[int, tuple[int, str]] = {}
+    for k in db:
+        m = SIZED.match(k)
+        if m and m["fam"] == needle:
+            size, cls = int(m["size"]), int(m["cls"] or 0)
+            if size not in best or cls > best[size][0]:
+                best[size] = (cls, k)
+    if not best:
+        # A family with one module in it, named by its prefix (int_detailedsurfacescanner).
+        only = [k for k in db if k.startswith(needle + "_")]
+        if len(only) != 1:
+            return None
+        return {"symbol": only[0], "name": module_name(only[0])} if room else {"no_slot": True}
+    if not room:
+        return {"no_slot": True}
+    fits = [s for s in best if s <= room[0]]
+    if not fits:
+        return {"no_slot": True}
+    sym = best[max(fits)][1]
+    return {"symbol": sym, "name": module_name(sym)}
+
+
+def module_link(state: CommanderState, ship: Ship | None, needle: str) -> dict[str, str] | None:
+    """A link to the nearest stations selling the module this ship should get, noting when the station
+    the player is docked at sells it."""
+    pick = module_pick(ship, needle)
+    if not pick:
+        return None
+    if pick.get("no_slot"):
+        return _view("No free slot for it: plan a swap in Loadouts", "loadouts")
+    sold = {}
+    loc = state.location
+    if loc.docked and state.outfitting_here.get("market_id") == loc.market_id:
+        sold = state.outfitting_here.get("items") or {}
+    if pick["symbol"] in sold:
+        price = int(sold[pick["symbol"]] or 0)
+        label = f"{pick['name']}: sold here" + (f" for {price:,} Cr" if price else "")
+    else:
+        label = f"{pick['name']}: nearest sellers"
+    return _view(label, f"finders/module/{pick['symbol']}")

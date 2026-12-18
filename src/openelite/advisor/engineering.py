@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from openelite.advisor.howto import invite_help
 from openelite.journal.state import CommanderState
 from openelite.kb.loader import load, material
 from openelite.kb.names import rank_name
@@ -152,6 +153,7 @@ def engineers(state: CommanderState) -> dict[str, Any]:
         met, progress = evaluate_invite(state, row.get("invite_check"))
         e["invite_met"] = met
         e["invite_progress"] = progress
+        e["invite_help"] = invite_help(row.get("invite_check")) if met is not True else None
         items = []
         for it in row.get("unlock_items", []) or []:
             it = dict(it)

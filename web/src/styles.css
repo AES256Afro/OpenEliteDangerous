@@ -277,5 +277,5 @@ header.top .brand a.update-link { margin-left: 10px; font-size: 12px; font-weigh
 /* How to get there */
 .path-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
 .path-step .path-head { margin-bottom: 2px; }
-.path-step.done .path-head b { color: var(--muted); font-weight: 500; }
+.path-step.step-done .path-head b { color: var(--muted); font-weight: 500; }
 .path-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; }

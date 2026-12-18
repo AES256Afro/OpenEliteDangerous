@@ -25,6 +25,7 @@ interface Eng {
   discovered: string | { referral: string | string[] }
   invite: string
   invite_met: boolean | null
+  invite_help?: { label: string; view: string } | null
   invite_progress: string
   unlock?: string
   unlock_items: UnlockItem[]
@@ -177,6 +178,11 @@ function Detail({ e, here }: { e: Eng; here: string }) {
           {e.invite_met === false && <span className="warn"> Not yet.</span>}
         </p>
         {e.invite_progress && <p className="muted small">{e.invite_progress}</p>}
+        {e.invite_help && (
+          <p className="small">
+            <a href={`#/${e.invite_help.view}`}>{e.invite_help.label}</a>
+          </p>
+        )}
       </Panel>
       {e.unlock && (
         <Panel title="Unlock hand-in">

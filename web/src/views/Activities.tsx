@@ -419,6 +419,11 @@ function YourShip({ a, state, nav }: { a: ActivityDetail; state: CommanderState;
                   <li key={m.name} style={{ marginBottom: 4 }}>
                     <Badge tone={m.have === true ? 'ok' : m.have === false ? 'bad' : undefined}>{m.have === true ? 'fitted' : m.have === false ? 'missing' : 'unknown'}</Badge> <b>{m.name}</b>
                     {m.have !== true && <div className="muted small">{m.why}</div>}
+                    {m.buy && (
+                      <div className="small">
+                        <a href={`#/${m.buy.view}`}>{m.buy.label}</a>
+                      </div>
+                    )}
                   </li>
                 ))}
                 {p.modules.length === 0 && <li className="muted">No specific modules; any fit of this hull works.</li>}
