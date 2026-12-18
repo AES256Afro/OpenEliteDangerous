@@ -454,6 +454,10 @@ class CommanderState(BaseModel):
     outfitting_here: dict[str, Any] = Field(default_factory=dict)
     shipyard_here: dict[str, Any] = Field(default_factory=dict)
     carrier: dict[str, Any] = Field(default_factory=dict)
+    # The owner's carrier jump while one is scheduled: {system, body, departure}.
+    carrier_jump: dict[str, Any] = Field(default_factory=dict)
+    # Tons of fuel the last jumps used, newest last, for the route fuel check.
+    fuel_per_jump: list[float] = Field(default_factory=list)
     recent_events: list[dict[str, Any]] = Field(default_factory=list)
     engineer_crafts: list[dict[str, Any]] = Field(default_factory=list)  # newest last, capped
 
@@ -844,6 +848,8 @@ class CommanderState(BaseModel):
         self.totals.distance_ly += float(ev.get("JumpDist") or 0.0)
         if "FuelLevel" in ev:
             self.fuel_level = float(ev["FuelLevel"])
+        if ev.get("FuelUsed"):
+            self.fuel_per_jump = [*self.fuel_per_jump[-9:], float(ev["FuelUsed"])]
         self._visit(ev)
 
     def _on_CarrierJump(self, ev: dict[str, Any]) -> None:
@@ -1675,6 +1681,12 @@ class CommanderState(BaseModel):
     def _on_CarrierBuy(self, ev: dict[str, Any]) -> None:
         self.carrier = {"CarrierID": ev.get("CarrierID"), "Callsign": ev.get("Callsign"),
                         "Location": ev.get("Location"), "Price": ev.get("Price")}
+
+    def _on_CarrierJumpRequest(self, ev: dict[str, Any]) -> None:
+        self.carrier_jump = {"system": ev.get("SystemName") or "", "body": ev.get("Body") or "", "departure": ev.get("DepartureTime") or ""}
+
+    def _on_CarrierJumpCancelled(self, ev: dict[str, Any]) -> None:
+        self.carrier_jump = {}
 
     def _on_CarrierLocation(self, ev: dict[str, Any]) -> None:
         self.carrier["Location"] = ev.get("StarSystem")

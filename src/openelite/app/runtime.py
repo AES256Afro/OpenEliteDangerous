@@ -61,6 +61,7 @@ class Runtime:
         self._subscribers: list[queue.Queue] = []
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self._clock_at = 0.0
         self.alerts = AlertEngine()
         self.speaker = Speaker(self.store.settings.alerts.voice_rate)
         self.eddn = EddnBuilder()
@@ -120,6 +121,9 @@ class Runtime:
                 if not self.replay_done:
                     self._replay()
                 self._poll()
+                if self.replay_done and time.monotonic() - self._clock_at >= 10:
+                    self._clock_at = time.monotonic()
+                    self._clock()
             except Exception:
                 log.exception("journal loop")
             self._stop.wait(1.0)
@@ -218,6 +222,14 @@ class Runtime:
         for a in raised:
             self._alert(a)
         self._bump("journal")
+
+    def _clock(self, now: float | None = None) -> None:
+        with self._lock:
+            if not self.state.session.running:
+                return
+            raised = self.alerts.on_clock(self.state, now)
+        for a in raised:
+            self._alert(a)
 
     def _on_tick(self, at: str) -> None:
         raised = []

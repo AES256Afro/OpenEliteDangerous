@@ -93,7 +93,8 @@ RULES: list[dict[str, str]] = [
     {"key": "died", "group": "Flight and combat", "label": "Ship destroyed"},
     {"key": "resurrect", "group": "Flight and combat", "label": "Rebuy paid"},
     {"key": "rebuy", "group": "Flight and combat", "label": "Credits against the rebuy on undocking"},
-    {"key": "lowfuel", "group": "Travel", "label": "Fuel low"},
+    {"key": "lowfuel", "group": "Travel", "label": "Fuel low (25%, then 20, 15, 10 and 5)"},
+    {"key": "routefuel", "group": "Travel", "label": "Plotted route runs dry before a scoopable star"},
     {"key": "nofuel", "group": "Travel", "label": "Out of fuel"},
     {"key": "star", "group": "Travel", "label": "Next star is a neutron, white dwarf, black hole or not scoopable"},
     {"key": "boosted", "group": "Travel", "label": "Boosted jump done"},
@@ -119,7 +120,12 @@ RULES: list[dict[str, str]] = [
     {"key": "invite", "group": "Progress", "label": "Engineer invitation"},
     {"key": "promo", "group": "Progress", "label": "Promotion"},
     {"key": "cap", "group": "Progress", "label": "Material store full"},
-    {"key": "mission", "group": "Progress", "label": "Mission expiring within the hour"},
+    {"key": "mission", "group": "Progress", "label": "Mission expiring (1 h, 30 min, 10 min)"},
+    {"key": "mission-left", "group": "Progress", "label": "Left a mission's destination with under 30 minutes on it"},
+    {"key": "handin", "group": "Progress", "label": "Missions that end at the station you dock at"},
+    {"key": "missions-done", "group": "Progress", "label": "Every mission handed in"},
+    {"key": "pp-cycle", "group": "Progress", "label": "Powerplay cycle turns within the hour (pledged only)"},
+    {"key": "carrier", "group": "Fleet carrier", "label": "Your carrier's jump: countdown, lockdown, cooldown"},
     {"key": "colony-market", "group": "Colonisation", "label": "A market stocks goods a site needs"},
     {"key": "colony-done", "group": "Colonisation", "label": "Construction complete"},
     {"key": "colony-claim", "group": "Colonisation", "label": "Claim made: deploy the beacon"},
@@ -140,6 +146,8 @@ class AlertEngine:
         self._flags2 = 0
         self._legal = ""
         self._fuel_warned = False
+        self._fuel_step = 100
+        self._system = ""
         self._seen_flags = False
         self._sco_since = 0.0
 
@@ -329,6 +337,22 @@ class AlertEngine:
 
         if name in ("FSDJump", "Location"):
             self._law_on_arrival(out, ev, state, name)
+        if name == "FSDJump":
+            self._left_mission_space(out, state, self._system)
+        if name in ("FSDJump", "NavRoute"):
+            self._route_fuel(out, state, name)
+        if name == "Docked":
+            here = str(ev.get("StationName") or "").lower()
+            ending = [m for m in state.missions.values() if here and m.destination_station.lower() == here]
+            if ending:
+                names = "; ".join(_mission_name(m) for m in ending[:3])
+                self._emit(out, f"handin:{ev.get('MarketID') or here}", "info", f"{len(ending)} {'mission ends' if len(ending) == 1 else 'missions end'} here",
+                           f"{names}. Check the mission board's Missions tab to hand in.", speak=f"{len(ending)} {'mission' if len(ending) == 1 else 'missions'} to hand in here", cooldown=600, event=name)
+        elif name == "MissionCompleted" and not state.missions:
+            self._emit(out, "missions-done", "info", "Every mission handed in", "Nothing left in the log.", speak="All missions complete", cooldown=60, event=name)
+        if name not in ("FSDJump", "CarrierJump", "Location"):
+            # Read before a jump lands, so an FSDJump knows the system it left.
+            self._system = state.location.system
 
         # Tips with a trigger of their own (kb/tips.yaml names these keys).
         if name == "FSDJump":
@@ -439,6 +463,17 @@ class AlertEngine:
             self._sco_since = 0.0
         fuel = status.get("Fuel") or {}
         main = fuel.get("FuelMain") if isinstance(fuel, dict) else None
+        # Under 0.3 t the out-of-fuel rule below speaks instead.
+        if main is not None and float(main) >= 0.3 and state.fuel_capacity and in_ship and not (flags & F_SCOOPING):
+            pct = 100 * float(main) / state.fuel_capacity
+            if pct >= 25:
+                self._fuel_step = 100
+            else:
+                step = min((s for s in (20, 15, 10, 5) if pct < s), default=0)
+                if step and step < self._fuel_step:
+                    self._fuel_step = step
+                    self._emit(out, f"lowfuel:{step}", "danger" if step <= 5 else "warn", f"Fuel under {step}%", f"{float(main):.1f} t left. Plot to a scoopable star (K, G, B, F, O, A or M).",
+                               speak=f"Fuel under {step} percent", cooldown=600)
         if main is not None and in_ship and float(main) < 0.3 and not (flags & F_SCOOPING) and state.fuel_capacity:
             self._emit(out, "nofuel", "danger", "Out of fuel", "Quit to the main menu to stop the oxygen timer, then call the Fuel Rats at fuelrats.com/i-need-fuel.", speak="Out of fuel. Quit to the menu and call the Fuel Rats.", cooldown=600)
         if flags2 & F2_ON_FOOT:
@@ -456,20 +491,85 @@ class AlertEngine:
                 sev = "danger" if legal in ("Wanted", "WantedEnemy", "Hostile") else "warn"
                 self._emit(out, f"legal:{legal}", sev, LEGAL_WORDS[legal], speak=LEGAL_WORDS[legal], cooldown=60)
 
-        # Missions about to expire (checked here because Status.json ticks often).
-        now = time.time()
-        for m in state.missions.values():
-            if not m.expiry:
-                continue
-            try:
-                exp = _parse_iso(m.expiry)
-            except ValueError:
-                continue
-            left = exp - now
-            if 0 < left < 3600:
-                mins = int(left // 60)
-                self._emit(out, f"mission:{m.mission_id}", "warn", f"Mission expires in {mins} min", m.name_localised or m.name, speak=f"Mission expires in {mins} minutes", cooldown=1800)
         return out
+
+    # ------------------------------------------------------------------ clock
+    def on_clock(self, state: CommanderState, now: float | None = None) -> list[Alert]:
+        """Rules that run on time, not on events: the runtime calls this every few seconds while the game runs."""
+        out: list[Alert] = []
+        now = time.time() if now is None else now
+        for m in state.missions.values():
+            left = _left(m.expiry, now)
+            if left is not None and 0 < left < 3600:
+                step = 10 if left < 600 else 30 if left < 1800 else 60
+                mins = int(left // 60)
+                self._emit(out, f"mission:{m.mission_id}:{step}", "danger" if step == 10 else "warn", f"Mission expires in {mins} min", _mission_name(m),
+                           speak=f"Mission expires in {mins} minutes", cooldown=3600)
+        self._carrier_clock(out, state, now)
+        if state.powerplay.power:
+            from openelite.advisor.powerplay import cycle_bounds
+
+            turn = cycle_bounds(datetime.fromtimestamp(now, UTC))[1]
+            left = turn.timestamp() - now
+            if 0 < left <= 3600:
+                self._emit(out, f"pp-cycle:{turn:%Y%m%d}", "info", f"Powerplay cycle turns in {int(left // 60)} min",
+                           "The weekly turn settles control of each system; merits after it count toward the next cycle.", speak="Powerplay cycle turns within the hour", cooldown=7200)
+        return out
+
+    def _carrier_clock(self, out: list[Alert], state: CommanderState, now: float) -> None:
+        cj = state.carrier_jump
+        left = _left(cj.get("departure", ""), now)
+        if left is None or left > 600 or left < -1800:
+            return
+        dest = cj.get("body") or cj.get("system") or "its destination"
+        # Timings from the wiki's Fleet Carrier page: no cancelling in the last 10 minutes, lockdown at 3:20,
+        # the jump done about 1:10 after departure, then a 5 minute cooldown.
+        stages = [
+            (600, "info", f"Carrier jumps to {dest} in 10 minutes", "It can no longer be cancelled.", "Carrier jump in ten minutes"),
+            (300, "info", f"Carrier jumps to {dest} in 5 minutes", "Lockdown starts at 3:20: dock now if you are going with it.", "Carrier jump in five minutes"),
+            (200, "warn", "Carrier lockdown", "Pads close and services stop until the jump is done. Ships aboard go with it.", "Carrier lockdown"),
+            (60, "info", f"Carrier jump to {dest} in one minute", "", "Carrier jump in one minute"),
+            (0, "info", f"Carrier jumping to {dest}", "Pads reopen when it arrives, about a minute from now.", "Carrier jumping"),
+            (-370, "info", "Carrier can jump again", "The five minute cooldown after the jump is over (about; the game does not log it).", "Carrier cooldown over"),
+        ]
+        current = None
+        for stage in stages:
+            if left <= stage[0]:
+                current = stage
+        if current:
+            t, sev, title, detail, speak = current
+            self._emit(out, f"carrier:{cj.get('departure')}:{t}", sev, title, detail, speak=speak, cooldown=3600)
+
+    def _left_mission_space(self, out: list[Alert], state: CommanderState, left_system: str) -> None:
+        if not left_system:
+            return
+        for m in state.missions.values():
+            left = _left(m.expiry, time.time())
+            if m.destination_system.lower() == left_system.lower() and left is not None and 0 < left < 1800:
+                self._emit(out, f"mission-left:{m.mission_id}", "warn", f"Left {left_system} with {int(left // 60)} min on a mission there", _mission_name(m),
+                           speak="You left a mission destination with under thirty minutes", cooldown=1800, event="FSDJump")
+
+    def _route_fuel(self, out: list[Alert], state: CommanderState, name: str) -> None:
+        route = state.nav_route
+        here = state.location.system.lower()
+        idx = next((i for i, r in enumerate(route) if str(r.get("StarSystem") or "").lower() == here), None)
+        if idx is None or not state.fuel_per_jump:
+            return
+        rest = route[idx + 1:]
+        recent = state.fuel_per_jump[-5:]
+        per = sum(recent) / len(recent)
+        if not rest or per <= 0:
+            return
+        can = int(state.fuel_level // per)
+        if can >= len(rest):
+            return
+        first = next((i + 1 for i, r in enumerate(rest) if _scoopable(str(r.get("StarClass") or ""))), None)
+        if first is not None and first <= can:
+            return
+        where = f"the next scoopable star is jump {first}" if first else "no star on the rest of the route can be scooped"
+        self._emit(out, f"routefuel:{here}", "warn", f"Fuel for about {can} {'jump' if can == 1 else 'jumps'}; {where}",
+                   f"{state.fuel_level:.1f} t aboard at {per:.2f} t a jump (your last {len(recent)}). Replot through a K, G, B, F, O, A or M star, or refuel first.",
+                   speak="Not enough fuel to reach a scoopable star on this route", cooldown=600, event=name)
 
 
 def _sco_hulls() -> set[str]:
@@ -479,6 +579,24 @@ def _sco_hulls() -> set[str]:
 def _sco_hull(state: CommanderState) -> bool:
     ship = state.current_ship
     return bool(ship) and (ship.ship_type or "").lower() in _sco_hulls()
+
+
+def _left(iso: str, now: float) -> float | None:
+    if not iso:
+        return None
+    try:
+        return _parse_iso(iso) - now
+    except ValueError:
+        return None
+
+
+def _scoopable(cls: str) -> bool:
+    """'K', 'M_RedGiant', 'B_BlueWhiteSuperGiant' scoop; 'MS', 'TTS', white dwarfs and the rest do not."""
+    return cls.split("_")[0] in SCOOPABLE
+
+
+def _mission_name(m: Any) -> str:
+    return m.name_localised or m.name.replace("Mission_", "").replace("_name", "").replace("_", " ")
 
 
 def _parse_iso(s: str) -> float:
