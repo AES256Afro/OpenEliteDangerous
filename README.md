@@ -22,16 +22,16 @@ Planned next: a signed installer (Windows SmartScreen warns on first run until t
 
 ## Install (Windows 10 or 11)
 
-1. Open the [latest release](https://github.com/AES256Afro/OpenEliteDangerous/releases/latest) and download `OpenEliteDangerous-v<version>-windows-setup.exe`. The direct link follows this pattern (replace `<version>`, for example `0.1.0`): `https://github.com/AES256Afro/OpenEliteDangerous/releases/download/v<version>/OpenEliteDangerous-v<version>-windows-setup.exe`.
+1. Open the [latest release](https://github.com/AES256Afro/OpenEliteDangerous/releases/latest) and download `OpenEliteDangerous-v<version>-windows-setup.exe`. The direct link follows this pattern (replace `<version>`, for example `0.2.0`): `https://github.com/AES256Afro/OpenEliteDangerous/releases/download/v<version>/OpenEliteDangerous-v<version>-windows-setup.exe`.
 2. Run it. The installer is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. To check the file first, compare its hash with `SHA256SUMS.txt` from the same release:
 
    ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\OpenEliteDangerous-v0.1.0-windows-setup.exe" -Algorithm SHA256
+   Get-FileHash "$env:USERPROFILE\Downloads\OpenEliteDangerous-v0.2.0-windows-setup.exe" -Algorithm SHA256
    ```
 
 3. It installs for your user only, with no administrator prompt, into `%LOCALAPPDATA%\Programs\OpenEliteDangerous`, adds a Start menu entry and, if you tick the box, a desktop shortcut. Running a newer installer upgrades in place; uninstall from Settings > Apps > Installed apps. Start the game once so the journal folder exists, then open OpenEliteDangerous.
 
-The window uses the Microsoft Edge WebView2 Runtime, which Windows 11 and most Windows 10 PCs already have. If it is missing, the installer says so and the window stays blank: install the free [WebView2 Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Until then, `openelite-cli serve` (below) and a browser at http://127.0.0.1:51834 show the same app.
+The window uses the Microsoft Edge WebView2 Runtime, which Windows 11 and most Windows 10 PCs already have. If it is missing, the installer says so, and the app opens in your default browser instead of its own window until you install the free [WebView2 Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 Prefer no installer? `OpenEliteDangerous-v<version>-windows.zip` from the same release runs from any folder: unzip it and start `OpenEliteDangerous.exe`.
 
