@@ -4,6 +4,7 @@ import { ago, cr } from './format'
 import type { Alert, AppInfo, CommanderState, JournalStatus, SettingsResponse } from './types'
 import { Ext, useFetch, useRoute } from './ui'
 import { Tonight } from './views/Tonight'
+import { Ask } from './views/Ask'
 import { Commander } from './views/Commander'
 import { Ships } from './views/Ships'
 import { Materials } from './views/Materials'
@@ -34,6 +35,7 @@ const NAV: { group: string; items: { key: string; label: string }[] }[] = [
     group: 'Commander',
     items: [
       { key: 'tonight', label: 'Tonight' },
+      { key: 'ask', label: 'Ask' },
       { key: 'commander', label: 'Commander' },
       { key: 'ships', label: 'Ships' },
       { key: 'materials', label: 'Materials' },
@@ -252,6 +254,8 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
   switch (view) {
     case 'tonight':
       return <Tonight state={state} nav={nav} />
+    case 'ask':
+      return <Ask settings={settings} reloadSettings={reloadSettings} />
     case 'commander':
       return <Commander state={state} />
     case 'ships':

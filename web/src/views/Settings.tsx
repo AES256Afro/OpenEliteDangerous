@@ -229,25 +229,53 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
 
       <Panel title="Assistant (optional)">
         <p className="small muted">
-          Everything in the app works without this. When set, the Ask page sends a short summary of your state (ships, materials, ranks, location) to the provider you pick and shows the reply. Frontier's EULA forbids feeding the game itself to AI tools; this app sends only its own summaries, never game files or screenshots.
+          Everything in the app works without this. When set, the <a href="#/ask">Ask</a> page sends the app&apos;s own summary of your state and your question to the provider you pick, and shows the exact text it sent. You choose there which parts go. Frontier&apos;s EULA bars feeding the game itself to AI tools, so game files, screenshots, your commander name, friends and chat never leave this PC.
         </p>
-        <Field label="Provider" help="Local runs against an OpenAI-compatible server on this PC (Ollama, LM Studio).">
+        <Field
+          label="Provider"
+          help={
+            <>
+              Cloud providers bill your account per token; the Ask page shows each question&apos;s size (about 1,200 tokens with every part ticked). On Claude Opus 5.5 at $4 per million tokens in and $20 out, a question and its answer come to one or two cents. Prices: <Ext href="https://claude.com/pricing">Claude</Ext>, <Ext href="https://openai.com/business/pricing/#api">OpenAI</Ext>, <Ext href="https://aistudio.google.com/docs/pricing">Gemini</Ext>. A local model is free and nothing leaves the PC.
+            </>
+          }
+        >
           <select value={s.ai.provider} onChange={(e) => patch('ai', { ...s.ai, provider: e.target.value })}>
             <option value="none">Off</option>
             <option value="anthropic">Anthropic (Claude)</option>
             <option value="openai">OpenAI (ChatGPT)</option>
             <option value="gemini">Google (Gemini)</option>
-            <option value="local">Local (OpenAI-compatible)</option>
+            <option value="local">Local: Ollama or LM Studio</option>
           </select>
         </Field>
         {s.ai.provider && s.ai.provider !== 'none' && (
           <>
-            <Field label="Model" help="Leave empty for the provider's default.">
-              <input type="text" value={s.ai.model} onChange={(e) => patch('ai', { ...s.ai, model: e.target.value })} />
+            <Field
+              label="Model"
+              help={
+                <>
+                  {s.ai.provider === 'anthropic' && <>Empty uses claude-opus-5-5. Model names: <Ext href="https://platform.claude.com/docs/en/models/overview">platform.claude.com</Ext>.</>}
+                  {s.ai.provider === 'openai' && <>Required. Copy a name from <Ext href="https://developers.openai.com/api/docs/models">OpenAI&apos;s model list</Ext>.</>}
+                  {s.ai.provider === 'gemini' && <>Required. Copy a name from <Ext href="https://aistudio.google.com/docs/models">Google&apos;s model list</Ext>; the app uses Gemini&apos;s <Ext href="https://aistudio.google.com/docs/openai">OpenAI-compatible address</Ext>.</>}
+                  {s.ai.provider === 'local' && <>Required. Ollama: a name from <code>ollama list</code>, for example <code>llama3.1:8b</code>. LM Studio: the model identifier on its Developer tab.</>}
+                </>
+              }
+            >
+              <input type="text" value={s.ai.model} placeholder={s.ai.provider === 'anthropic' ? 'claude-opus-5-5' : ''} onChange={(e) => patch('ai', { ...s.ai, model: e.target.value })} />
             </Field>
             {s.ai.provider === 'local' && (
-              <Field label="Base URL" help="For Ollama: http://127.0.0.1:11434/v1">
-                <input type="text" value={s.ai.base_url} onChange={(e) => patch('ai', { ...s.ai, base_url: e.target.value })} />
+              <Field
+                label="Server address"
+                help={
+                  <>
+                    Start the server first: <Ext href="https://ollama.com/download">Ollama</Ext> runs one on install (<Ext href="https://docs.ollama.com/api/openai-compatibility">its OpenAI address</Ext>); in <Ext href="https://lmstudio.ai/">LM Studio</Ext> turn on the server on the Developer tab (<Ext href="https://lmstudio.ai/docs/developer/openai-compat">docs</Ext>).
+                  </>
+                }
+              >
+                <div className="btn-row">
+                  <input type="text" value={s.ai.base_url} onChange={(e) => patch('ai', { ...s.ai, base_url: e.target.value })} />
+                  <button className="link-btn" onClick={() => patch('ai', { ...s.ai, base_url: 'http://localhost:11434/v1' })}>set to Ollama</button>
+                  <button className="link-btn" onClick={() => patch('ai', { ...s.ai, base_url: 'http://localhost:1234/v1' })}>set to LM Studio</button>
+                </div>
               </Field>
             )}
             {s.ai.provider !== 'local' && (
@@ -255,9 +283,10 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
                 label="API key"
                 help={
                   <>
-                    {s.ai.provider === 'anthropic' && <Ext href="https://console.anthropic.com/settings/keys">console.anthropic.com/settings/keys</Ext>}
-                    {s.ai.provider === 'openai' && <Ext href="https://platform.openai.com/api-keys">platform.openai.com/api-keys</Ext>}
-                    {s.ai.provider === 'gemini' && <Ext href="https://aistudio.google.com/app/apikey">aistudio.google.com/app/apikey</Ext>}
+                    {s.ai.provider === 'anthropic' && <>Create one at <Ext href="https://platform.claude.com/settings/keys">platform.claude.com/settings/keys</Ext> (a Claude Console account, separate from a claude.ai plan). Or leave it empty when this PC already has ANTHROPIC_API_KEY set or is signed in with Anthropic&apos;s <code>ant auth login</code>.</>}
+                    {s.ai.provider === 'openai' && <>Create one at <Ext href="https://platform.openai.com/api-keys">platform.openai.com/api-keys</Ext>.</>}
+                    {s.ai.provider === 'gemini' && <>Create one at <Ext href="https://aistudio.google.com/app/apikey">aistudio.google.com/app/apikey</Ext>.</>}
+                    {' '}It is kept in the secrets file on this PC and sent only to that provider.
                   </>
                 }
               >

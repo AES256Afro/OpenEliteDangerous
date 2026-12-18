@@ -25,10 +25,10 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
+from openelite.advisor import assistant, community, mining, sights
 from openelite.advisor import bgs as bgs_view
 from openelite.advisor import builder as bld
 from openelite.advisor import colonisation as colony
-from openelite.advisor import community, mining, sights
 from openelite.advisor import exobiology as exo
 from openelite.advisor import exploration as explo
 from openelite.advisor import finders as fd
@@ -85,6 +85,11 @@ def static_dir() -> Path | None:
         if (candidate / "index.html").exists():
             return candidate
     return None
+
+
+class AskRequest(BaseModel):
+    question: str
+    history: list[dict[str, str]] = []
 
 
 class HideRequest(BaseModel):
@@ -287,12 +292,44 @@ def create_app(runtime: Runtime) -> FastAPI:
         return EventSourceResponse(gen(), ping=15)
 
     # ------------------------------------------------------------------ advisor
-    @app.get("/api/advisor/tonight")
-    async def advisor_tonight():
-        snap = runtime.snapshot()
+    async def _tonight_cards(snap: Any) -> list[dict[str, Any]]:
         sight = await asyncio.to_thread(sights.tonight_sight, cache, snap)
         rows, _, _ = await asyncio.to_thread(_cg_rows, snap)
         return tonight(snap, trade_plan.tonight_line(snap, trade_store), sight, community.tonight_card(rows))
+
+    @app.get("/api/advisor/tonight")
+    async def advisor_tonight():
+        return await _tonight_cards(runtime.snapshot())
+
+    async def _assistant_context(snap: Any) -> list[dict[str, Any]]:
+        shopping = (await asyncio.to_thread(wishlist_plan, snap, wishlist, outfitting_names(), pins.pins))["shopping"]
+        return assistant.context(snap, outfitting_names(), shopping, await _tonight_cards(snap))
+
+    @app.get("/api/assistant")
+    async def assistant_view():
+        ai = runtime.store.settings.ai
+        sections = await _assistant_context(runtime.snapshot())
+        sent = [s for s in sections if s["key"] in ai.sections]
+        return {
+            "provider": ai.provider, "model": ai.model or assistant.DEFAULT_MODEL.get(ai.provider, ""),
+            "ready": ai.provider != "none" and (ai.provider in ("anthropic", "local") or bool(runtime.store.secrets.ai_api_key)),
+            "key_stored": bool(runtime.store.secrets.ai_api_key), "sections": sections, "chosen": ai.sections,
+            # About four characters to a token for English text.
+            "tokens": sum(len(s["text"]) for s in sent) // 4,
+        }
+
+    @app.post("/api/assistant/ask")
+    async def assistant_ask(body: AskRequest):
+        question = body.question.strip()
+        if not question:
+            raise HTTPException(400, "Ask something first.")
+        ai = runtime.store.settings.ai
+        user = assistant.message(await _assistant_context(runtime.snapshot()), ai.sections, question[:4000])
+        try:
+            out = await asyncio.to_thread(assistant.ask, ai.provider, ai.model, ai.base_url, runtime.store.secrets.ai_api_key, user, body.history)
+        except assistant.AssistantError as e:
+            raise HTTPException(502, str(e)) from e
+        return {**out, "question": question, "user": user}
 
     @app.get("/api/advisor/worth-doing")
     async def advisor_worth_doing():

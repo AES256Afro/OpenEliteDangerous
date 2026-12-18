@@ -331,7 +331,7 @@ export interface Settings {
   edsm: { enabled: boolean; commander_name: string }
   capi: { enabled: boolean; client_id: string; redirect_uri: string; redirect_port: number }
   eddn: { enabled: boolean }
-  ai: { provider: string; base_url: string; model: string }
+  ai: { provider: string; base_url: string; model: string; sections: string[] }
   alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean; off: string[]; quiet: string[] }
   first_run_done: boolean
   update_check: boolean
@@ -1469,4 +1469,31 @@ export interface BuilderWhere {
   sold_here: Record<string, number>
   stored: Record<string, { system: string; in_transit: boolean; engineered: boolean; blueprint: string; level: number; hot: boolean }[]>
   docked: boolean
+}
+
+export interface AssistantSection {
+  key: string
+  label: string
+  text: string
+}
+
+export interface AssistantView {
+  provider: string
+  model: string
+  ready: boolean
+  key_stored: boolean
+  sections: AssistantSection[]
+  chosen: string[]
+  tokens: number
+}
+
+export interface AssistantReply {
+  answer: string
+  model: string
+  provider: string
+  seconds: number
+  truncated: boolean
+  usage: { input: number | null; output: number | null; cached: number }
+  question: string
+  user: string
 }

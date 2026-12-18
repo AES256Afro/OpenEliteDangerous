@@ -76,9 +76,11 @@ class EddnSettings(BaseModel):
 class AiSettings(BaseModel):
     """Optional assistant. Everything else works without it."""
 
-    provider: str = "none"  # none | lmstudio | ollama | anthropic | openai | gemini
+    provider: str = "none"  # none | anthropic | openai | gemini | local (an OpenAI-compatible server: Ollama, LM Studio)
     base_url: str = "http://127.0.0.1:1234/v1"
     model: str = ""
+    # advisor.assistant.SECTIONS keys sent with each question; the Ask page switches them.
+    sections: list[str] = Field(default_factory=lambda: ["ship", "location", "missions", "progress", "fleet", "materials", "tonight"])
 
 
 class AlertSettings(BaseModel):
