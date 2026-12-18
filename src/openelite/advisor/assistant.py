@@ -1,7 +1,7 @@
 """The optional assistant: the text the app tells a language model about the commander, and the call itself.
 
 Only the app's own summaries are sent (docs/LEGAL.md: Frontier's EULA bars feeding the game to AI tools):
-never journal files, screenshots, the commander name, friends or chat. The player picks which sections go,
+never journal files, screenshots, the commander name or FID, ship names or IDs, friends or chat. The player picks which sections go,
 and the Ask page shows the exact text before and after it is sent.
 
 Claude goes through the official `anthropic` SDK. OpenAI, Gemini and local servers (Ollama, LM Studio) share
@@ -10,6 +10,7 @@ the OpenAI chat-completions API, which Gemini also serves at its OpenAI-compatib
 
 from __future__ import annotations
 
+import re
 import time
 from typing import Any
 
@@ -182,6 +183,20 @@ def _tonight(cards: list[dict[str, Any]] | None) -> str:
     return "\n".join(lines)
 
 
+def _scrub(text: str, state: CommanderState) -> str:
+    # The Tonight and worth-doing cards name ships by their own names for the player's eyes; a ship's name or
+    # ID can carry the commander's, so every section is cleaned here, whichever builder wrote the line.
+    for ship in state.ships.values():
+        hull = ship_name(ship.ship_type, ship.ship_type_localised)
+        for word in {w.strip() for w in (ship.name, ship.ident)} - {"", hull}:
+            text = re.sub(rf'\s*"{re.escape(word)}"', "", text)
+            text = re.sub(rf"(?<!\w){re.escape(word)}(?!\w)", hull, text)
+    for word, stand_in in ((state.commander, "the commander"), (state.fid, "")):
+        if word.strip():
+            text = re.sub(rf"(?<!\w){re.escape(word.strip())}(?!\w)", stand_in, text, flags=re.IGNORECASE)
+    return text
+
+
 def context(state: CommanderState, names: dict[str, str], shopping: list[dict[str, Any]] | None = None,
             cards: list[dict[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Every section with its text. The caller decides which are sent."""
@@ -189,7 +204,7 @@ def context(state: CommanderState, names: dict[str, str], shopping: list[dict[st
         "ship": _ship(state, names), "location": _location(state), "missions": _missions(state), "progress": _progress(state),
         "fleet": _fleet(state), "materials": _materials(shopping), "tonight": _tonight(cards),
     }
-    return [{**s, "text": text[s["key"]]} for s in SECTIONS]
+    return [{**s, "text": _scrub(text[s["key"]], state)} for s in SECTIONS]
 
 
 def message(sections: list[dict[str, Any]], chosen: list[str], question: str) -> str:

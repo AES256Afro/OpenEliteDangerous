@@ -27,8 +27,13 @@ def test_context_sections_leave_out_who_the_player_is():
     assert [s["key"] for s in sections] == [s["key"] for s in assistant.SECTIONS]
     text = "\n".join(s["text"] for s in sections)
     assert "Test Pilot" not in text and "F0000001" not in text and "Friend Name" not in text and "hello there" not in text
-    st.current_ship.name = "Pilot's Pride"
-    assert "Pilot's Pride" not in assistant.context(st, outfitting_names())[0]["text"]
+    st.current_ship.name, st.current_ship.ident = "Pilot's Pride", "PP-01"
+    hull = assistant._ship_line(st.current_ship)
+    cards = [{"title": "Fly", "lines": [f'{hull} "Pilot\'s Pride" is ready.', "No docking computer on Pilot's Pride (PP-01).",
+                                        "Test Pilot, F0000001 here."]}]
+    named = {s["key"]: s["text"] for s in assistant.context(st, outfitting_names(), None, cards)}
+    assert all("Pilot's Pride" not in t and "PP-01" not in t and "Test Pilot" not in t and "F0000001" not in t for t in named.values())
+    assert f"- Fly: {hull} is ready. No docking computer on {hull} ({hull}). the commander,  here." == named["tonight"].splitlines()[1]
     by = {s["key"]: s["text"] for s in sections}
     assert by["ship"].startswith("Ship: ") and "FrameShiftDrive" in by["ship"]
     assert "Arsenic: 0 / 5" in by["materials"] and "Engineer: Farseer is 12 ly away" in by["tonight"]
