@@ -22,11 +22,11 @@ Planned next: a signed installer (Windows SmartScreen warns on first run until t
 
 ## Install (Windows 10 or 11)
 
-1. Open the [latest release](https://github.com/AES256Afro/OpenEliteDangerous/releases/latest) and download `OpenEliteDangerous-v<version>-windows-setup.exe`. The direct link follows this pattern (replace `<version>`, for example `0.2.0`): `https://github.com/AES256Afro/OpenEliteDangerous/releases/download/v<version>/OpenEliteDangerous-v<version>-windows-setup.exe`.
+1. Open the [latest release](https://github.com/AES256Afro/OpenEliteDangerous/releases/latest) and download `OpenEliteDangerous-v<version>-windows-setup.exe`. The direct link follows this pattern (replace `<version>`, for example `0.2.1`): `https://github.com/AES256Afro/OpenEliteDangerous/releases/download/v<version>/OpenEliteDangerous-v<version>-windows-setup.exe`.
 2. Run it. The installer is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. To check the file first, compare its hash with `SHA256SUMS.txt` from the same release:
 
    ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\OpenEliteDangerous-v0.2.0-windows-setup.exe" -Algorithm SHA256
+   Get-FileHash "$env:USERPROFILE\Downloads\OpenEliteDangerous-v0.2.1-windows-setup.exe" -Algorithm SHA256
    ```
 
 3. It installs for your user only, with no administrator prompt, into `%LOCALAPPDATA%\Programs\OpenEliteDangerous`, adds a Start menu entry and, if you tick the box, a desktop shortcut. Running a newer installer upgrades in place; uninstall from Settings > Apps > Installed apps. Start the game once so the journal folder exists, then open OpenEliteDangerous.

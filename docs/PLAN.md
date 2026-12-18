@@ -133,7 +133,7 @@ Left: code signing (SmartScreen warns on first run; the README walks through it)
 | M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, material target finder, Powerplay matrix, remote-workshop advice | done |
 | M5 Sync | EDDN, Inara, EDSM, cAPI | done |
 | M6 Loadouts | Builder, SLEF import and export, suggested fits | done |
-| M7 Release | Installer, CI, first tagged release | done: installer, release workflow, `doctor`, v0.1.0, v0.2.0 |
+| M7 Release | Installer, CI, first tagged release | done: installer, release workflow, `doctor`, v0.1.0, v0.2.0, v0.2.1 |
 | M8 Assistant and Mac | Opt-in assistant, macOS bundle | assistant done; macOS bundle later |
 
 ## 5. Gap sweeps
