@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ago, cr, ly, num } from '../format'
 import type { ActivitiesIndex, ActivityCard, ActivityDetail, ActivityShipCard, BuySuggestion, CommanderState, NearTarget, TierRow } from '../types'
-import { Badge, Empty, ErrorLine, Ext, KV, Panel, PlotIt, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Ext, KV, OpenIn, Panel, PlotIt, useFetch } from '../ui'
 
 const TIER_TONE: Record<string, 'ok' | 'warn' | 'bad' | 'accent' | undefined> = { meta: 'accent', comfort: 'ok', mid: undefined, budget: undefined }
 
@@ -514,7 +514,7 @@ function BuyCard({ b }: { b: BuySuggestion }) {
                   <div className="muted small">{w.type}</div>
                 </td>
                 <td className="small">
-                  <a href={`#/map/${encodeURIComponent(w.system)}`}>{w.system}</a> <PlotIt system={w.system} />
+                  <a href={`#/map/${encodeURIComponent(w.system)}`}>{w.system}</a> <PlotIt system={w.system} /> <OpenIn system={w.system} station={w.station} />
                   <div className="muted">{num(w.distance_ls)} ls from the star</div>
                 </td>
                 <td className="num">{ly(w.distance_ly)}</td>

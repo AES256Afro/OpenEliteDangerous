@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ly, num } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, Stat, Tabs, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Stat, Tabs, useFetch } from '../ui'
 import { Brokers } from './Brokers'
 import { Powerplay } from './Powerplay'
 import { blueprintName } from './Ships'
@@ -577,7 +577,7 @@ function TripsPanel({ plan, here }: { plan: Plan; here: string }) {
                 <div className="why">{t.jobs.join(', ')}</div>
               </div>
               <div className="go">
-                <PlotIt system={t.system} here={here} />{' '}
+                <PlotIt system={t.system} here={here} /> <OpenIn system={t.system} />{' '}
                 <a href={`#/engineers/ship/${t.engineer_id}`}>Engineer</a>
               </div>
             </li>

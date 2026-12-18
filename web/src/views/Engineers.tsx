@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { num } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, KV, Panel, PlotIt, Stat, Tabs, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, KV, OpenIn, Panel, PlotIt, Stat, Tabs, useFetch } from '../ui'
 
 interface UnlockItem {
   kind: string
@@ -156,7 +156,7 @@ function Detail({ e, here }: { e: Eng; here: string }) {
             [
               'Workshop',
               <span key="w">
-                {e.workshop}, {e.system} {e.body} <PlotIt system={e.system} here={here} />
+                {e.workshop}, {e.system} {e.body} <PlotIt system={e.system} here={here} /> <OpenIn system={e.system} />
               </span>,
             ],
             ['Region', e.region === 'bubble' ? 'The bubble' : e.region === 'colonia' ? 'Colonia (about 22,000 ly)' : e.region === 'witch head' ? 'Witch Head Nebula (about 900 ly)' : e.region],

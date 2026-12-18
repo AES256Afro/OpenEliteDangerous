@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ago, num } from '../format'
 import type { CommanderState, FinderMeta, FixedSource, MaterialFinderResult } from '../types'
-import { Badge, Empty, ErrorLine, Panel, PlotIt, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, OpenIn, Panel, PlotIt, useFetch } from '../ui'
 
 interface Query {
   system: string
@@ -28,7 +28,7 @@ function SystemLink({ name, nav }: { name: string; nav: (to: string) => void }) 
 function SystemCell({ name, nav, here }: { name: string; nav: (to: string) => void; here?: string }) {
   return (
     <>
-      <SystemLink name={name} nav={nav} /> <PlotIt system={name} here={here} />
+      <SystemLink name={name} nav={nav} /> <PlotIt system={name} here={here} /> <OpenIn system={name} />
     </>
   )
 }

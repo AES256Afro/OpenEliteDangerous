@@ -277,6 +277,7 @@ function Links({ name, nav }: { name: string; nav: (to: string) => void }) {
       <Ext href={`https://www.edsm.net/en/system?systemName=${encodeURIComponent(name)}`}>EDSM</Ext>
       <Ext href={`https://inara.cz/elite/starsystem/?search=${encodeURIComponent(name)}`}>Inara</Ext>
       <Ext href={`https://spansh.co.uk/search/${encodeURIComponent(name)}`}>Spansh</Ext>
+      <Ext href={`https://signals.canonn.tech/?system=${encodeURIComponent(name)}`}>Canonn</Ext>
     </div>
   )
 }

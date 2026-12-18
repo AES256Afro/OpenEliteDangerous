@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ago, mcr } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, Spark, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Spark, useFetch } from '../ui'
 
 interface Faction {
   name: string
@@ -124,7 +124,14 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
             {(pinned || state.location.system) && (
               <>
                 {' '}
-                · <a href={`#/map/${encodeURIComponent(pinned || state.location.system)}`}>Show on the map</a>
+                · <a href={`#/map/${encodeURIComponent(pinned || state.location.system)}`}>Show on the map</a> ·{' '}
+                <OpenIn
+                  system={pinned || state.location.system}
+                  id64={!pinned || pinned.toLowerCase() === state.location.system.toLowerCase() ? state.location.system_address : null}
+                  station={!pinned && state.location.docked ? state.location.station : undefined}
+                  marketId={!pinned && state.location.docked ? state.location.market_id : null}
+                  label="Open in another site"
+                />
                 {pinned && (
                   <>
                     {' '}
@@ -209,7 +216,7 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
                     return (
                       <tr key={f.name}>
                         <td>
-                          <b>{f.name}</b>
+                          <b>{f.name}</b> <OpenIn faction={f.name} />
                           <div className="muted small">
                             {f.government_word}
                             {f.allegiance && f.allegiance !== 'Independent' ? `, ${f.allegiance}` : ''}

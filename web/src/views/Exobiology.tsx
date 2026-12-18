@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../api'
 import { cr, ly, mcr, num } from '../format'
 import type { CommanderState, ExoGaps, ExoNearest } from '../types'
-import { Badge, Empty, ErrorLine, Ext, Panel, PlotIt, Stat, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Stat, useFetch } from '../ui'
 
 interface Candidate {
   symbol: string
@@ -517,7 +517,7 @@ function GapRow({ r, open, onToggle, here }: { r: ExoGaps['rows'][number]; open:
               n.data.rows.map((b) => (
                 <div key={b.body} className="small" style={{ marginBottom: 4 }}>
                   <strong>{b.body}</strong> <span className="muted">{ly(b.distance_ly)}, {num(b.distance_ls)} Ls from arrival, {b.gravity_g} g{b.variants.length ? `, ${b.variants.join(', ')}` : ''}</span>
-                  {b.where.length > 0 && <span className="faint"> at {b.where.map((w) => `${w.lat}, ${w.lon}`).join('; ')}</span>} <PlotIt system={b.system} here={here} />
+                  {b.where.length > 0 && <span className="faint"> at {b.where.map((w) => `${w.lat}, ${w.lon}`).join('; ')}</span>} <PlotIt system={b.system} here={here} /> <OpenIn system={b.system} />
                 </div>
               ))}
             {n.data?.spansh_url && <Ext href={n.data.spansh_url}>More on Spansh</Ext>}

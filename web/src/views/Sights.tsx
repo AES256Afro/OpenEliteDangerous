@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ago, ly, num } from '../format'
 import type { CommanderState, SightsView } from '../types'
-import { Badge, Empty, ErrorLine, Ext, Panel, PlotIt, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, useFetch } from '../ui'
 
 export function Sights({ state }: { state: CommanderState }) {
   const [category, setCategory] = useState('')
@@ -73,7 +73,7 @@ export function Sights({ state }: { state: CommanderState }) {
                   </td>
                   <td className="num">{s.distance_ly != null ? ly(s.distance_ly, 0) : ''}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <PlotIt system={s.system} here={d.here} />
+                    <PlotIt system={s.system} here={d.here} /> <OpenIn system={s.system} />
                   </td>
                 </tr>
               ))}

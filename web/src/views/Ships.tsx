@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { cr, ly, num, symbolToWords, titleCase } from '../format'
 import type { CommanderState, Ship, ShipModule, StoredModule } from '../types'
-import { Badge, Empty, KV, Panel, PlotIt, Tabs } from '../ui'
+import { Badge, Empty, KV, OpenIn, Panel, PlotIt, Tabs } from '../ui'
 
 const CORE = ['Armour', 'PowerPlant', 'MainEngines', 'FrameShiftDrive', 'LifeSupport', 'PowerDistributor', 'Radar', 'FuelTank']
 const COSMETIC = /^(Decal|PaintJob|Bobble|VesselVoice|WeaponColour|EngineColour|ShipName|ShipID|ShipKit|StringLights)/
@@ -223,7 +223,7 @@ function Stored({ modules, here }: { modules: StoredModule[]; here: string }) {
                 )}
               </td>
               <td className="small">
-                {m.system} <PlotIt system={m.system} here={here} />
+                {m.system} <PlotIt system={m.system} here={here} /> <OpenIn system={m.system} />
               </td>
               <td className="num">{m.buy_price ? cr(m.buy_price) : ''}</td>
             </tr>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ago, ly, num } from '../format'
 import type { ColonisationView as View, ColonyDepot, ColonyMarkets, CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, Stat, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Stat, useFetch } from '../ui'
 
 const WIKI = 'https://elite-dangerous.fandom.com/wiki/System_Colonisation'
 const GUIDE = 'https://www.elitedangerous.com/news/system-colonisation-guide'
@@ -73,7 +73,7 @@ function Markets({ d, here }: { d: ColonyDepot; here: string }) {
                     <td>
                       <b>{s.station}</b>
                       <div className="small muted">
-                        {s.system} <PlotIt system={s.system} here={here} />
+                        {s.system} <PlotIt system={s.system} here={here} /> <OpenIn system={s.system} station={s.station} marketId={s.market_id} />
                       </div>
                     </td>
                     <td className="num">
@@ -109,7 +109,7 @@ function DepotPanel({ d, here }: { d: ColonyDepot; here: string }) {
       }
       actions={
         <span className="muted">
-          {d.system}, read {ago(d.updated)} <PlotIt system={d.system} here={here} />
+          {d.system}, read {ago(d.updated)} <PlotIt system={d.system} here={here} /> <OpenIn system={d.system} station={d.station} marketId={d.market_id} />
         </span>
       }
     >
@@ -187,7 +187,11 @@ export function Colonisation({ state }: { state: CommanderState }) {
       </div>
       <ErrorLine error={v.error} />
       {data?.claims.map((c) => (
-        <Panel key={c.system} title={`Your claim: ${c.system}`} actions={<PlotIt system={c.system} here={here} />}>
+        <Panel key={c.system} title={`Your claim: ${c.system}`} actions={
+            <>
+              <PlotIt system={c.system} here={here} /> <OpenIn system={c.system} />
+            </>
+          }>
           <p className="small">
             Claimed {when(c.claimed)}.{' '}
             {c.beacon ? (

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { api } from './api'
 
 /** GET a JSON url; refetches when `version` changes. */
@@ -147,6 +148,103 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { key:
         </button>
       ))}
     </div>
+  )
+}
+
+interface OpenInProps {
+  system?: string
+  station?: string
+  marketId?: number | null
+  id64?: number | null
+  faction?: string
+}
+
+/** The pages other sites keep for a system, station or faction; patterns in docs/sweeps/2-websites.md. */
+export function openInLinks({ system, station, marketId, id64, faction }: OpenInProps): [string, string][] {
+  const e = encodeURIComponent
+  const out: [string, string][] = []
+  if (station && system) out.push(['Station on Inara', `https://inara.cz/elite/station/?search=${e(`${station} [${system}]`)}`])
+  if (marketId) out.push(['Station on Spansh', `https://spansh.co.uk/station/${marketId}`])
+  if (faction) out.push(['Faction on Inara', `https://inara.cz/elite/minorfaction/?search=${e(faction)}`])
+  if (system) {
+    out.push(['System on Inara', `https://inara.cz/elite/starsystem/?search=${e(system)}`])
+    out.push(['System on EDSM', `https://www.edsm.net/en/system?systemName=${e(system)}`])
+    out.push(['System on Spansh', id64 ? `https://spansh.co.uk/system/${id64}` : `https://spansh.co.uk/search/${e(system)}`])
+    out.push(['Signals on Canonn', `https://signals.canonn.tech/?system=${e(system)}`])
+  }
+  return out
+}
+
+/** A small "open in" menu. The menu is portalled to the body so a scrolling table cannot clip it. */
+export function OpenIn(props: OpenInProps & { label?: string }) {
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const [copied, setCopied] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const menu = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!at) return
+    const away = (ev: Event) => {
+      const t = ev.target as Node
+      if (!menu.current?.contains(t) && !button.current?.contains(t)) setAt(null)
+    }
+    const close = () => setAt(null)
+    document.addEventListener('mousedown', away)
+    window.addEventListener('scroll', close, true)
+    window.addEventListener('resize', close)
+    return () => {
+      document.removeEventListener('mousedown', away)
+      window.removeEventListener('scroll', close, true)
+      window.removeEventListener('resize', close)
+    }
+  }, [at])
+  const links = openInLinks(props)
+  if (!links.length) return null
+  const name = props.system || props.station || props.faction || ''
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className="link-btn plot-it"
+        aria-expanded={!!at}
+        title="Open on Inara, EDSM, Spansh or Canonn, or copy the name for the galaxy map"
+        onClick={(e) => {
+          e.stopPropagation()
+          const r = e.currentTarget.getBoundingClientRect()
+          setAt(at ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 200)), y: r.bottom + 4 })
+        }}
+      >
+        {props.label || 'open in'}
+      </button>
+      {at &&
+        createPortal(
+          <div ref={menu} className="open-in" style={{ left: at.x, top: at.y }} role="menu">
+            {links.map(([label, href]) => (
+              <a key={href} href={href} target="_blank" rel="noreferrer noopener" role="menuitem" onClick={() => setAt(null)}>
+                {label}
+              </a>
+            ))}
+            {name && (
+              <button
+                type="button"
+                role="menuitem"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(name)
+                    setCopied(true)
+                    window.setTimeout(() => (setCopied(false), setAt(null)), 900)
+                  } catch {
+                    /* clipboard refused */
+                  }
+                }}
+              >
+                {copied ? 'Copied' : `Copy "${name.length > 28 ? name.slice(0, 27) + '…' : name}"`}
+              </button>
+            )}
+          </div>,
+          document.body,
+        )}
+    </>
   )
 }
 

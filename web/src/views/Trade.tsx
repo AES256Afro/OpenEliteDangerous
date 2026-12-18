@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ago, cr, ly, num } from '../format'
 import type { CommanderState, TradeLive, TradeLoop, TradePlan, TradeRouteResult, TradeView } from '../types'
-import { Badge, Empty, ErrorLine, Ext, Panel, PlotIt, Stat, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Stat, useFetch } from '../ui'
 
 export function Trade({ state }: { state: CommanderState }) {
   const [tick, setTick] = useState(0)
@@ -280,7 +280,7 @@ function Route({ r, here, live }: { r: TradeRouteResult; here: string; live: Tra
               ({h.to.system}, {num(h.to.distance_ls)} Ls), {ly(h.distance_ly)}
               {h.jumps ? `, about ${h.jumps} jump${h.jumps === 1 ? '' : 's'}` : ''}
             </span>{' '}
-            <PlotIt system={h.to.system} here={i === 0 ? here : h.from.system} />
+            <PlotIt system={h.to.system} here={i === 0 ? here : h.from.system} /> <OpenIn system={h.to.system} station={h.to.station} marketId={h.to.market_id} />
           </div>
           <table className="grid">
             <thead>
@@ -370,7 +370,7 @@ function Loops({ loops, here, credits, cargo }: { loops: TradeLoop[]; here: stri
                     {h.load < cargo ? <span className="warn">{num(h.load)} t</span> : `${num(h.load)} t`}
                   </td>
                   <td style={{ whiteSpace: 'nowrap' }}>
-                    <PlotIt system={h.from.system} here={here} />
+                    <PlotIt system={h.from.system} here={here} /> <OpenIn system={h.from.system} station={h.from.station} marketId={h.from.market_id} />
                   </td>
                 </tr>
               ))}

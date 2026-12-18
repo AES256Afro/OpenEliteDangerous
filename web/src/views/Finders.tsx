@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ago, cr, num } from '../format'
 import type { BuilderCatalog, CommanderState, FinderMeta, FinderResult, FinderRow } from '../types'
-import { Badge, Empty, ErrorLine, Ext, Panel, PlotIt, Tabs, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Tabs, useFetch } from '../ui'
 import { MaterialFinder } from './MaterialFinder'
 
 type Tab = 'service' | 'sell' | 'buy' | 'module' | 'ship' | 'material'
@@ -368,7 +368,7 @@ function Results({ r, tab, nav, here }: { r: FinderResult; tab: Tab; nav: (to: s
                   <a href={`#/system/${encodeURIComponent(s.system)}`} onClick={(e) => (e.preventDefault(), nav(`system/${encodeURIComponent(s.system)}`))}>
                     {s.system}
                   </a>{' '}
-                  <PlotIt system={s.system} here={here} />
+                  <PlotIt system={s.system} here={here} /> <OpenIn system={s.system} station={s.station} marketId={s.market_id} />
                 </td>
                 <td className="num">{s.distance_ly ? `${s.distance_ly} ly` : 'here'}</td>
                 <td className="num">{num(s.distance_ls)} Ls</td>

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ago, cr, ly, num } from '../format'
 import type { CommanderState, FinderResult, Hotspots, MiningView } from '../types'
-import { Empty, ErrorLine, Ext, Panel, PlotIt, useFetch } from '../ui'
+import { Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, useFetch } from '../ui'
 
 const RESERVE_CHOICES: Record<string, string> = {
   '': 'Any reserve level',
@@ -162,7 +162,7 @@ export function Mining({ state }: { state: CommanderState }) {
                     <td className="num">{num(s.quantity || 0)}</td>
                     <td className="num">{ago(s.updated)}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      <PlotIt system={s.system} here={d?.here} />
+                      <PlotIt system={s.system} here={d?.here} /> <OpenIn system={s.system} station={s.station} marketId={s.market_id} />
                     </td>
                   </tr>
                 ))}
@@ -210,7 +210,7 @@ function Rings({ h, here }: { h: Hotspots; here: string }) {
                 <td className="num">{r.count}</td>
                 <td className="num">{ly(r.distance_ly)}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>
-                  <PlotIt system={r.system} here={here} />
+                  <PlotIt system={r.system} here={here} /> <OpenIn system={r.system} />
                 </td>
               </tr>
             ))}
