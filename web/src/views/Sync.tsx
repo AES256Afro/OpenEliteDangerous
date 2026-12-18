@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ago, num } from '../format'
-import type { CapiJournalsStatus, CommanderState, EddnStatus, EdsmHistoryStatus, JournalStatus, SenderStatus, SettingsResponse, SyncStatus } from '../types'
+import type { CapiJournalsStatus, CommanderState, EddnStatus, EdsmHistoryStatus, FeedsStatus, JournalStatus, SenderStatus, SettingsResponse, SyncStatus } from '../types'
 import { Badge, Bar, ErrorLine, Ext, KV, Panel, useFetch } from '../ui'
 
 export function Sync({ state, settings, nav }: { state: CommanderState; settings: SettingsResponse | null; nav: (to: string) => void }) {
   const j = useFetch<JournalStatus>('/api/journal', state.version)
+  const feeds = useFetch<FeedsStatus>('/api/feeds', state.version)
   const e = useFetch<EddnStatus>('/api/eddn', state.version)
   const sy = useFetch<SyncStatus>('/api/sync', state.version)
   const [busy, setBusy] = useState(false)
@@ -90,6 +91,48 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
             Only {j.data.files === 1 ? 'one journal file is' : 'no journal files are'} on this PC, so visited systems and past activity before today are unknown here. If you played on another computer, copy its <code>Journal.*.log</code> files into the folder above and press Read again. Further down, EDSM can fill in the travel history and Frontier can send its copies of the last 25 days.
           </p>
         )}
+      </Panel>
+
+      <Panel title="Public feeds the app reads">
+        <p className="muted small">Small requests to public pages that carry nothing about you. Server status is checked when the app opens and every 5 minutes while the game runs; GalNet once each game session.</p>
+        <KV
+          rows={[
+            [
+              'Frontier servers',
+              <span key="s">
+                {feeds.data?.server.status ? <Badge tone={feeds.data.server.status === 'Good' ? 'ok' : 'warn'}>{feeds.data.server.status}</Badge> : <span className="muted">not checked yet</span>}{' '}
+                {feeds.data?.server.message && <span className="small">{feeds.data.server.message} </span>}
+                <span className="faint small">
+                  every 5 min from <Ext href="https://ed-server-status.orerve.net/">ed-server-status.orerve.net</Ext>
+                </span>
+              </span>,
+            ],
+            [
+              'BGS tick',
+              <span key="t">
+                {feeds.data?.tick ? ago(feeds.data.tick) : <span className="muted">not known yet</span>}{' '}
+                <span className="faint small">
+                  from EDCD&apos;s <Ext href="https://tick.edcd.io/">tick detector</Ext>
+                </span>
+              </span>,
+            ],
+            [
+              'GalNet',
+              <span key="g">
+                {feeds.data ? `${num(feeds.data.galnet_new)} new at the start of this session` : ''}{' '}
+                <span className="faint small">
+                  from <Ext href="https://www.elitedangerous.com/news/galnet">elitedangerous.com</Ext>, read on This system
+                </span>
+              </span>,
+            ],
+            [
+              'Community goals',
+              <span key="c" className="faint small">
+                Frontier&apos;s goal list, hourly, on the Community goals page
+              </span>,
+            ],
+          ]}
+        />
       </Panel>
 
       <Panel

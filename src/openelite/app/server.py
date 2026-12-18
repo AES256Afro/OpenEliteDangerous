@@ -482,9 +482,17 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/galnet")
     async def galnet_api(mention: str = ""):
         try:
-            return await asyncio.to_thread(galnet, cache, mention)
+            out = await asyncio.to_thread(galnet, cache, mention)
         except Exception as e:
             raise HTTPException(502, f"Galnet feed did not answer: {e}") from e
+        new = runtime.galnet_new()
+        for item in out.get("items", []):
+            item["new"] = item.get("link") in new
+        return out
+
+    @app.get("/api/feeds")
+    async def feeds_api():
+        return {"server": runtime.server, "tick": runtime.ticks.last, "galnet_new": len(runtime.galnet_new())}
 
     def _cg_rows(snap: Any) -> tuple[list[dict[str, Any]], float | None, str]:
         try:

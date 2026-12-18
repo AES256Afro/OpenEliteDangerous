@@ -62,6 +62,10 @@ class Runtime:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._clock_at = 0.0
+        self.server: dict[str, Any] = {"status": "", "message": "", "at": 0.0, "error": ""}
+        self._server_due = 0.0
+        self._galnet_session = ""
+        self.galnet_path = self.store.home / "galnet_seen.json"
         self.alerts = AlertEngine()
         self.speaker = Speaker(self.store.settings.alerts.voice_rate)
         self.eddn = EddnBuilder()
@@ -94,6 +98,8 @@ class Runtime:
         self.edsm.start()
         self.inara.start()
         self.ticks.start()
+        # Once at launch too: whether the game is up matters most before starting it.
+        threading.Thread(target=self.check_server, name="server-status", daemon=True).start()
 
     def stop(self) -> None:
         self._stop.set()
@@ -244,8 +250,61 @@ class Runtime:
             if not self.state.session.running:
                 return
             raised = self.alerts.on_clock(self.state, now)
+            session = self.state.session.started
         for a in raised:
             self._alert(a)
+        # Network checks run in short threads so the journal loop never waits on them.
+        if time.monotonic() >= self._server_due:
+            self._server_due = time.monotonic() + 300
+            threading.Thread(target=self.check_server, name="server-status", daemon=True).start()
+        if session and session != self._galnet_session:
+            self._galnet_session = session
+            threading.Thread(target=self.check_galnet, name="galnet", daemon=True).start()
+
+    def check_server(self) -> None:
+        from openelite.sources.serverstatus import server_status
+
+        before = self.server.get("status") or ""
+        try:
+            got = server_status(self.http)
+        except Exception as e:  # network
+            self.server = {**self.server, "error": str(e)}
+            return
+        self.server = {**got, "error": ""}
+        for a in self.alerts.on_server(before, got):
+            self._alert(a)
+
+    def galnet_new(self) -> set[str]:
+        try:
+            return set(json.loads(self.galnet_path.read_text(encoding="utf-8")).get("new") or [])
+        except (OSError, ValueError):
+            return set()
+
+    def check_galnet(self) -> None:
+        """Once a game session: articles not seen at an earlier session start are new. The first run only remembers."""
+        from openelite.sources.galnet import galnet
+
+        try:
+            items = galnet(self.http)["items"]
+        except Exception as e:  # network
+            log.debug("galnet: %s", e)
+            return
+        links = [i["link"] for i in items if i.get("link")]
+        first = not self.galnet_path.exists()
+        try:
+            seen = set(json.loads(self.galnet_path.read_text(encoding="utf-8")).get("seen") or []) if not first else set()
+        except (OSError, ValueError):
+            seen, first = set(), True
+        new = [i for i in items if i.get("link") and i["link"] not in seen] if not first else []
+        keep = [*[x for x in seen if x not in links], *links][-300:]
+        try:
+            self.galnet_path.write_text(json.dumps({"seen": keep, "new": [i["link"] for i in new]}, indent=1), encoding="utf-8")
+        except OSError:
+            return
+        for a in self.alerts.on_galnet([i["title"] for i in new]):
+            self._alert(a)
+        if new:
+            self._bump("galnet")
 
     def _on_tick(self, at: str) -> None:
         raised = []

@@ -112,9 +112,64 @@ def test_runtime_clock_runs_only_while_playing(tmp_path):
     st = make_state()
     st.missions = {1: Mission(mission_id=1, name="M", expiry="2026-12-18T12:05:00Z")}
     rt.state = st
+    rt._server_due = float("inf")  # no network from this test
+    rt._galnet_session = st.session.started = "2026-12-18T11:00:00Z"
     st.session.running = False
     rt._clock(_ts("2026-12-18T12:00:00Z"))
     assert q.qsize() == 0
     st.session.running = True
     rt._clock(_ts("2026-12-18T12:00:00Z"))
     assert q.get_nowait()["alert"]["key"] == "mission:1:10"
+
+
+RSS = """<?xml version="1.0"?><rss><channel>
+<item><title>Old news</title><link>https://example.test/old</link><description>Was here.</description><pubDate>Thu, 17 Dec 3312 10:00:00 +0000</pubDate></item>
+{extra}
+</channel></rss>"""
+
+
+def _runtime_with(tmp_path, answers):
+    import httpx
+
+    from openelite.app.runtime import Runtime
+    from openelite.config import Store
+    from openelite.sources.http import USER_AGENT
+
+    (tmp_path / "home").mkdir()
+    rt = Runtime(Store(tmp_path / "home"))
+
+    def fake(req: httpx.Request) -> httpx.Response:
+        body = answers[req.url.host]
+        return httpx.Response(200, text=body() if callable(body) else body)
+
+    rt.http._client = httpx.Client(transport=httpx.MockTransport(fake), headers={"User-Agent": USER_AGENT})
+    return rt
+
+
+def test_server_status_alerts_on_change(tmp_path):
+    rt = _runtime_with(tmp_path, {"ed-server-status.orerve.net": '{"status": "Good", "message": "", "code": 1}'})
+    q = rt.subscribe()
+    rt.check_server()
+    assert rt.server["status"] == "Good" and rt.server["error"] == "" and q.qsize() == 0
+    alerts = rt.alerts.on_server("Good", {"status": "Maintenance", "message": "Back at 10:00 UTC"})
+    assert [(a.key, a.severity, a.title, a.detail) for a in alerts] == [("server:trouble", "warn", "Frontier servers: Maintenance", "Back at 10:00 UTC")]
+    assert rt.alerts.on_server("Maintenance", {"status": "Maintenance"}) == []
+    assert [a.key for a in rt.alerts.on_server("Maintenance", {"status": "Good"})] == ["server:good"]
+    assert rt.alerts.on_server("", {"status": "Good"}) == []
+
+
+def test_galnet_digest_once_a_session(tmp_path):
+    feed = {"body": RSS.format(extra="")}
+    rt = _runtime_with(tmp_path, {"www.elitedangerous.com": lambda: feed["body"]})
+    q = rt.subscribe()
+    rt.check_galnet()  # first run: remembers, says nothing
+    assert q.qsize() == 0 and rt.galnet_new() == set()
+    feed["body"] = RSS.format(extra="<item><title>Fresh story</title><link>https://example.test/new</link><description>New.</description><pubDate>Fri, 18 Dec 3312 10:00:00 +0000</pubDate></item>")
+    import shutil
+    shutil.rmtree(rt.store.cache_dir / "http", ignore_errors=True)
+    (rt.store.cache_dir / "http").mkdir(parents=True, exist_ok=True)
+    rt.check_galnet()
+    msgs = [q.get_nowait() for _ in range(q.qsize())]
+    alerts = [m["alert"] for m in msgs if m["type"] == "alert"]
+    assert [a["title"] for a in alerts] == ["1 new GalNet article"] and alerts[0]["detail"].startswith("Fresh story.")
+    assert rt.galnet_new() == {"https://example.test/new"}

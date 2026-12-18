@@ -135,6 +135,8 @@ RULES: list[dict[str, str]] = [
     {"key": "colony-done", "group": "Colonisation", "label": "Construction complete"},
     {"key": "colony-claim", "group": "Colonisation", "label": "Claim made: deploy the beacon"},
     {"key": "tick", "group": "Background simulation", "label": "Daily BGS tick while you play"},
+    {"key": "server", "group": "Game", "label": "Frontier's servers report trouble, and when it clears"},
+    {"key": "galnet", "group": "Game", "label": "New GalNet articles since your last session"},
 ]
 
 
@@ -561,6 +563,25 @@ class AlertEngine:
                 sev = "danger" if legal in ("Wanted", "WantedEnemy", "Hostile") else "warn"
                 self._emit(out, f"legal:{legal}", sev, LEGAL_WORDS[legal], speak=LEGAL_WORDS[legal], cooldown=60)
 
+        return out
+
+    # ------------------------------------------------------------------ public feeds
+    def on_server(self, before: str, now: dict[str, Any]) -> list[Alert]:
+        out: list[Alert] = []
+        status = now.get("status") or ""
+        if status and status != "Good" and status != before:
+            self._emit(out, "server:trouble", "warn", f"Frontier servers: {status}", now.get("message") or "Expect disconnects or a failed login until it clears.",
+                       speak="Frontier servers report trouble", cooldown=1800)
+        elif status == "Good" and before and before != "Good":
+            self._emit(out, "server:good", "info", "Frontier servers back to normal", cooldown=600)
+        return out
+
+    def on_galnet(self, titles: list[str]) -> list[Alert]:
+        out: list[Alert] = []
+        if titles:
+            n = len(titles)
+            self._emit(out, "galnet", "info", f"{n} new GalNet {'article' if n == 1 else 'articles'}", "; ".join(titles[:3]) + (f"; and {n - 3} more" if n > 3 else "") + ". This system lists them.",
+                       speak=f"{n} new GalNet {'article' if n == 1 else 'articles'}", cooldown=600)
         return out
 
     # ------------------------------------------------------------------ clock

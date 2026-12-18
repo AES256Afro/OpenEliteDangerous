@@ -369,6 +369,12 @@ export interface CommunityGoalsView {
   error: string
 }
 
+export interface FeedsStatus {
+  server: { status: string; message: string; at: number; error: string }
+  tick: string | null
+  galnet_new: number
+}
+
 export interface AlertRule {
   key: string
   group: string

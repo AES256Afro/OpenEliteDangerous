@@ -67,7 +67,7 @@ interface Bgs {
 }
 
 interface Galnet {
-  items: { title: string; link: string; date: string; paragraphs: string[]; mentions: boolean }[]
+  items: { title: string; link: string; date: string; paragraphs: string[]; mentions: boolean; new?: boolean }[]
   fetched_at: number
 }
 
@@ -366,7 +366,7 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
               <ErrorLine error={galnet.error} />
               {galnet.data &&
                 [...galnet.data.items]
-                  .sort((a, b) => Number(b.mentions) - Number(a.mentions))
+                  .sort((a, b) => Number(b.mentions) - Number(a.mentions) || Number(!!b.new) - Number(!!a.new))
                   .slice(0, 8)
                   .map((it) => (
                     <details key={it.link} className="fold" open={it.mentions}>
@@ -374,6 +374,12 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
                         <span>
                           {it.mentions && <span className="dot info" style={{ marginRight: 8 }} />}
                           {it.title}
+                          {it.new && (
+                            <>
+                              {' '}
+                              <Badge tone="accent">new</Badge>
+                            </>
+                          )}
                         </span>
                         <span className="faint small nowrap">{it.date}</span>
                       </summary>
