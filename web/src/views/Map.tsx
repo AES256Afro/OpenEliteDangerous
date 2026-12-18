@@ -247,7 +247,38 @@ function SystemCard({ s, markers, nav, here }: { s: MapSystem; markers: Marker[]
         )}
       </dl>
       {markers.length > 0 && <AlsoHere list={markers} />}
+      {(s.population > 0 || s.faction) && <StoryPeek name={s.name} />}
       <Links name={s.name} nav={nav} />
+    </div>
+  )
+}
+
+interface StoryBrief {
+  paragraphs: string[]
+  conflicts: { text: string }[]
+  warnings: string[]
+  options: { title: string }[]
+}
+
+// The opening of the This system story, so a picked system reads without leaving the map; the Story button has the rest.
+function StoryPeek({ name }: { name: string }) {
+  const st = useFetch<StoryBrief>(`/api/system/${encodeURIComponent(name)}/story`, 0)
+  if (st.loading && !st.data) return <div className="small muted">Reading the story…</div>
+  if (st.error || !st.data) return null
+  const lines = [st.data.paragraphs[1], st.data.conflicts[0]?.text, st.data.warnings[0]].filter(Boolean)
+  return (
+    <div className="small stack" style={{ gap: 4 }}>
+      {lines.map((l, i) => (
+        <p key={i} style={{ margin: 0 }}>
+          {l}
+        </p>
+      ))}
+      {st.data.options.length > 0 && (
+        <div>
+          <b>You can:</b> {st.data.options.slice(0, 3).map((o) => o.title).join('; ')}
+          {st.data.options.length > 3 ? ` and ${st.data.options.length - 3} more` : ''}.
+        </div>
+      )}
     </div>
   )
 }
