@@ -1266,3 +1266,36 @@ export interface TradeView {
   plan: TradePlan | null
   live: TradeLive[] | null
 }
+
+export interface MiningView {
+  here: string
+  minerals: string[]
+  reserves: string[]
+  pad: string
+  cargo: number
+  scanned: { ring: string; type: string; reserve: string; distance_ls: number | null; hotspots: [string, number][] }[]
+  in_hold: { name: string; count: number }[]
+}
+
+export interface HotspotRow {
+  system: string
+  body: string
+  ring: string
+  type: string
+  count: number
+  others: [string, number][]
+  reserve: string
+  distance_ly: number
+  distance_ls: number
+  updated: string
+}
+
+export interface Hotspots {
+  reference: string
+  mineral: string
+  min_count: number
+  max_ly: number
+  rows: HotspotRow[]
+  spansh_url: string
+  fetched_at: number | null
+}

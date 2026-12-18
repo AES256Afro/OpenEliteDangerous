@@ -28,7 +28,7 @@ ROLES: dict[str, set[str]] = {
 
 CARDS: list[dict[str, Any]] = [
     {"key": "relax", "title": "Relax: jump and scan", "tag": "low effort", "view": "exploration"},
-    {"key": "mine", "title": "Mine", "tag": "credits", "view": "activities/mining"},
+    {"key": "mine", "title": "Mine", "tag": "credits", "view": "mining"},
     {"key": "exobio", "title": "Exobiology", "tag": "Odyssey", "view": "exobiology"},
     {"key": "fight", "title": "Fight", "tag": "bounties", "view": "activities/combat"},
     {"key": "engineer", "title": "Engineer", "tag": "progress", "view": "engineers"},
@@ -104,7 +104,7 @@ def tonight(state: CommanderState, trade_line: str = "") -> list[dict[str, Any]]
                 if not _has(cur, "int_refinery"):
                     lines.append("No refinery fitted.")
             lines.append(f"{state.totals.mined_tons} t refined since the journal started.")
-            ready = "Hotspots near you, what sells, the comfort loadout"
+            ready = "The nearest rings with hotspots for a mineral, and where it sells best"
         elif key == "exobio":
             suits = list(state.odyssey.suits_owned.values())
             artemis = any("exploration" in s.lower() or "artemis" in s.lower() for s in suits)

@@ -10,7 +10,7 @@ Elite Dangerous ──writes──> %USERPROFILE%\Saved Games\Frontier Developme
   openelite (Python 3.13) ─────────────────────────────────────────────────────────────
   │ journal/   paths, reader (tail), state (CommanderState.apply)                      │
   │ advisor/   tonight, worth_doing, engineering, system_story, alerts, routes,        │
-  │            bgs, exploration, exobiology, colonisation, trade                       │
+  │            bgs, exploration, exobiology, colonisation, trade, mining               │
   │ kb/        YAML knowledge + vendored data (coriolis-data, FDevIDs, edcas exobio)   │
   │ sources/   http cache, edsm, galnet, spansh (search, routes), inara, eddn, capi,   │
   │            tick (EDCD tick detector)                                               │

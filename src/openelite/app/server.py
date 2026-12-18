@@ -32,6 +32,7 @@ from openelite.advisor import exobiology as exo
 from openelite.advisor import exploration as explo
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
+from openelite.advisor import mining
 from openelite.advisor import routes as route_plan
 from openelite.advisor import trade as trade_plan
 from openelite.advisor.activities import activities_index, activity_detail
@@ -755,6 +756,36 @@ def create_app(runtime: Runtime) -> FastAPI:
         except ValueError as e:
             raise HTTPException(422, str(e)) from e
         except Exception as e:  # network or a Spansh error page
+            raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute.") from e
+
+    @app.get("/api/mining")
+    async def mining_view():
+        return mining.view(runtime.snapshot())
+
+    @app.get("/api/mining/hotspots")
+    async def mining_hotspots(mineral: str, min_count: int = 1, reserves: str = "", max_ly: float = 60, system: str = ""):
+        snap = runtime.snapshot()
+        ref = (system or snap.location.system).strip()
+        if not ref:
+            raise HTTPException(400, "No reference system yet. Type a system name.")
+        try:
+            return await asyncio.to_thread(mining.hotspots, cache, ref, mineral, min_count=min_count,
+                                           reserves=[r for r in reserves.split(",") if r], max_ly=max_ly)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except Exception as e:  # network or a Spansh error page
+            raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute.") from e
+
+    @app.get("/api/mining/prices")
+    async def mining_prices(mineral: str, max_ly: float = 60):
+        snap = runtime.snapshot()
+        if not snap.location.system:
+            raise HTTPException(400, "No current system yet.")
+        try:
+            return await asyncio.to_thread(mining.best_prices, cache, snap, mineral, max_ly=max_ly)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except Exception as e:
             raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute.") from e
 
     @app.get("/api/engineering/powerplay")
