@@ -1002,3 +1002,55 @@ export interface PowerplayView {
   earliest: Record<string, { rank: number; powers: string[] }>
   merit_rates: { activity: string; per_hour: number; up_to?: number; kind: string; note?: string }[]
 }
+
+export interface RouteShip {
+  ship_id: number
+  ship_name: string
+  jump_range: number
+  supercharge_multiplier: number
+  cargo_capacity: number
+  current: boolean
+}
+
+export interface RouteStop {
+  system: string
+  id64: number
+  x: number
+  y: number
+  z: number
+  neutron: boolean
+  distance: number
+  waypoint: boolean
+  refuel: boolean
+  scoopable: boolean | null
+  inject?: number
+}
+
+export interface ActiveRoute {
+  kind: 'neutron' | 'galaxy'
+  job: string
+  state: 'running' | 'ready' | 'error'
+  error: string
+  source: string
+  destination: string
+  via: string[]
+  ship: string
+  total_jumps: number
+  distance: number
+  spansh_url: string
+  created_at: number
+  reached: number
+  next: number | null
+  jumps_left: number | null
+  path: RouteStop[]
+  permits: Record<string, string>
+  warnings: string[]
+  on_route: boolean
+}
+
+export interface RouteView {
+  here: string
+  ships: RouteShip[]
+  algorithms: string[]
+  route: ActiveRoute | null
+}

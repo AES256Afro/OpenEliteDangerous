@@ -1,6 +1,6 @@
 import { ago, cr, ly, num } from '../format'
 import type { CommanderState } from '../types'
-import { Bar, Empty, ErrorLine, KV, Panel, useFetch } from '../ui'
+import { Bar, Empty, ErrorLine, KV, Panel, PlotIt, useFetch } from '../ui'
 
 interface Card {
   key: string
@@ -9,6 +9,7 @@ interface Card {
   view: string
   lines?: string[]
   ready?: string
+  plot?: string[]
 }
 
 interface WorthItem {
@@ -42,7 +43,7 @@ export function Tonight({ state, nav }: { state: CommanderState; nav: (to: strin
 
       <div className="moods">
         {(cards.data || []).map((c) => (
-          <button key={c.key} className="mood" onClick={() => nav(c.view)}>
+          <div key={c.key} className="mood" role="button" tabIndex={0} onClick={() => nav(c.view)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), nav(c.view))}>
             <div className="t">
               {c.title}
               {c.tag && <small>{c.tag}</small>}
@@ -52,8 +53,19 @@ export function Tonight({ state, nav }: { state: CommanderState; nav: (to: strin
                 {line}
               </div>
             ))}
+            {c.plot && c.plot.length > 0 && (
+              <div className="d">
+                Plot a route:{' '}
+                {c.plot.map((s, i) => (
+                  <span key={s}>
+                    {i ? ', ' : ''}
+                    <PlotIt system={s}>{s}</PlotIt>
+                  </span>
+                ))}
+              </div>
+            )}
             {c.ready && <div className="r">{c.ready}</div>}
-          </button>
+          </div>
         ))}
       </div>
       <ErrorLine error={cards.error} />
@@ -73,7 +85,11 @@ export function Tonight({ state, nav }: { state: CommanderState; nav: (to: strin
                 </div>
                 <div className="go muted small">
                   {w.amount ? <span className="mono">{cr(w.amount)}</span> : null}
-                  {w.system ? <div>{w.system}</div> : null}
+                  {w.system ? (
+                    <div>
+                      {w.system} <PlotIt system={w.system} here={l.system} />
+                    </div>
+                  ) : null}
                   {w.link ? (
                     <a href={w.link} target="_blank" rel="noreferrer noopener" onClick={(e) => e.stopPropagation()}>
                       link

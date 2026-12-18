@@ -12,6 +12,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from openelite.journal.state import CommanderState
+from openelite.kb.loader import load
 from openelite.kb.names import rank_name, ship_name
 
 SUPERPOWER_RANKS = {"Empire": "Imperial Navy", "Federation": "Federal Navy"}
@@ -40,6 +41,10 @@ def _item(
         "amount": amount,
     }
 
+
+
+def _engineer_systems() -> dict[int, str]:
+    return {int(e["id"]): e.get("system", "") for e in load("engineers").get("ship_engineers", []) + load("engineers").get("odyssey_engineers", [])}
 
 def _has_module(state: CommanderState, needle: str) -> bool:
     ship = state.current_ship
@@ -115,7 +120,8 @@ def worth_doing(state: CommanderState, comfort_mode: bool = True) -> list[dict[s
             f"engineer-invited-{e.engineer_id}", "soon",
             f"{e.engineer} has invited you but is not unlocked",
             "The invitation is in hand; the unlock step still has to be done at the workshop.",
-            "Open the engineer for the unlock step", view="engineers",
+            "Open the engineer for the unlock step", view=f"engineers/{'odyssey' if e.engineer_id >= 400000 else 'ship'}/{e.engineer_id}",
+            system=str(_engineer_systems().get(e.engineer_id, "")),
         ))
     unlocked = [e for e in state.engineers.values() if e.progress == "Unlocked"]
     low = [e for e in unlocked if 0 < e.rank < 5]

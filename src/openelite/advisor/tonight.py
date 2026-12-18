@@ -163,6 +163,7 @@ def tonight(state: CommanderState) -> list[dict[str, Any]]:
                 systems = {m.destination_system for m in state.missions.values() if m.destination_system}
                 if systems:
                     lines.append(f"Destinations: {', '.join(sorted(systems)[:3])}.")
+                c["plot"] = sorted(s for s in systems if s.lower() != state.location.system.lower())[:3]
             else:
                 lines.append("No active missions. Boards refresh every 10 minutes.")
             lines.append(f"{state.totals.missions_completed} completed since the journal started.")

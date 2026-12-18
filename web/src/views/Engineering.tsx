@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ly, num } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, Panel, Stat, Tabs, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, Stat, Tabs, useFetch } from '../ui'
 import { Brokers } from './Brokers'
 import { Powerplay } from './Powerplay'
 import { blueprintName } from './Ships'
@@ -222,7 +222,7 @@ export function Engineering({ state, route, nav }: { state: CommanderState; rout
       ) : tab === 'powerplay' ? (
         <Powerplay version={state.version} want={(route[2] || '').split(',').filter(Boolean)} nav={nav} />
       ) : (
-        <WishlistView plan={wish.data} error={wish.error} onChange={() => setVersion((v) => v + 1)} nav={nav} />
+        <WishlistView here={state.location.system} plan={wish.data} error={wish.error} onChange={() => setVersion((v) => v + 1)} nav={nav} />
       )}
     </div>
   )
@@ -394,7 +394,7 @@ function NeedTable({ rows, title }: { rows: NeedRow[]; title?: string }) {
   )
 }
 
-function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error: string; onChange: () => void; nav: (to: string) => void }) {
+function WishlistView({ plan, error, onChange, nav, here }: { plan: Plan | null; error: string; onChange: () => void; nav: (to: string) => void; here: string }) {
   const [open, setOpen] = useState<string | null>(null)
   const remove = async (id: number) => {
     await fetch(`/api/engineering/wishlist/${id}`, { method: 'DELETE' })
@@ -411,7 +411,7 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
           <Stat value={num(plan.summary.materials_short)} label="Materials to collect" />
         </div>
       )}
-      {plan && plan.entries.some((e) => !e.done) && <TripsPanel plan={plan} />}
+      {plan && plan.entries.some((e) => !e.done) && <TripsPanel plan={plan} here={here} />}
       <div className="cols">
         <Panel title="Shopping list" tight>
           {plan && plan.shopping.length === 0 && (
@@ -551,7 +551,7 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
   )
 }
 
-function TripsPanel({ plan }: { plan: Plan }) {
+function TripsPanel({ plan, here }: { plan: Plan; here: string }) {
   const open = plan.entries.filter((e) => !e.done && e.workshop)
   const partly = open.filter((e) => e.workshop?.where === 'rank').length
   const parts = [
@@ -577,6 +577,7 @@ function TripsPanel({ plan }: { plan: Plan }) {
                 <div className="why">{t.jobs.join(', ')}</div>
               </div>
               <div className="go">
+                <PlotIt system={t.system} here={here} />{' '}
                 <a href={`#/engineers/ship/${t.engineer_id}`}>Engineer</a>
               </div>
             </li>

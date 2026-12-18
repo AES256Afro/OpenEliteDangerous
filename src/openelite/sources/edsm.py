@@ -57,6 +57,21 @@ def coordinates(cache: Cache, names: list[str]) -> dict[str, list[float]]:
     return out
 
 
+
+def permits(cache: Cache, names: list[str]) -> dict[str, str]:
+    """name (lower case) -> permit name, for the systems that need a permit. A month: permits rarely change."""
+    out: dict[str, str] = {}
+    todo = sorted({n for n in names if n})
+    for i in range(0, len(todo), 25):
+        try:
+            data, _ = cache.get_json(f"{BASE}/api-v1/systems", 30 * 24 * 60 * 60, {"systemName[]": todo[i:i + 25], "showPermit": 1})
+        except Exception:
+            continue
+        for s in data if isinstance(data, list) else []:
+            if s.get("name") and s.get("requirePermit"):
+                out[s["name"].lower()] = s.get("permitName") or s["name"]
+    return out
+
 def system_record(cache: Cache, name: str) -> dict[str, Any] | None:
     """The same shape advisor.system_story.from_journal produces, from EDSM data."""
     sysinfo = system(cache, name)

@@ -20,6 +20,7 @@ import { Alerts } from './views/Alerts'
 import { Engineering } from './views/Engineering'
 import { MapView } from './views/Map'
 import { Finders } from './views/Finders'
+import { Route } from './views/Route'
 
 const NAV: { group: string; items: { key: string; label: string }[] }[] = [
   {
@@ -39,6 +40,7 @@ const NAV: { group: string; items: { key: string; label: string }[] }[] = [
     items: [
       { key: 'system', label: 'This system' },
       { key: 'map', label: 'Map' },
+      { key: 'route', label: 'Route' },
       { key: 'finders', label: 'Find a station' },
       { key: 'activities', label: 'Activities' },
       { key: 'loadouts', label: 'Loadouts' },
@@ -228,6 +230,8 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
       return <SystemView state={state} route={route} nav={nav} />
     case 'map':
       return <MapView state={state} route={route} nav={nav} />
+    case 'route':
+      return <Route state={state} route={route} nav={nav} />
     case 'finders':
       return <Finders state={state} route={route} nav={nav} />
     case 'sync':

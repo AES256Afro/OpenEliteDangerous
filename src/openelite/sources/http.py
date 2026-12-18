@@ -81,3 +81,7 @@ class Cache:
             if rec:
                 return json.loads(rec["body"]), rec["at"]
             raise
+
+    def live(self, method: str, url: str, **kwargs: Any) -> httpx.Response:
+        """An uncached request on the shared client, for jobs whose answer changes between calls."""
+        return self._client.request(method, url, **kwargs)

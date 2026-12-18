@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { num } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, KV, Panel, Stat, Tabs, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, KV, Panel, PlotIt, Stat, Tabs, useFetch } from '../ui'
 
 interface UnlockItem {
   kind: string
@@ -139,21 +139,26 @@ export function Engineers({ state, route, nav }: { state: CommanderState; route:
               </tbody>
             </table>
           </Panel>
-          {sel ? <Detail e={sel} /> : <Panel><Empty>Pick an engineer for the unlock steps.</Empty></Panel>}
+          {sel ? <Detail e={sel} here={state.location.system} /> : <Panel><Empty>Pick an engineer for the unlock steps.</Empty></Panel>}
         </div>
       )}
     </div>
   )
 }
 
-function Detail({ e }: { e: Eng }) {
+function Detail({ e, here }: { e: Eng; here: string }) {
   const discovered = typeof e.discovered === 'string' ? 'Known from the start' : `Referral from ${Array.isArray(e.discovered.referral) ? e.discovered.referral.join(', ') : e.discovered.referral}`
   return (
     <div className="stack">
       <Panel title={e.name} actions={e.inara_url ? <Ext href={e.inara_url}>Inara page</Ext> : <Ext href={`https://inara.cz/elite/engineers/`}>Inara engineers</Ext>}>
         <KV
           rows={[
-            ['Workshop', `${e.workshop}, ${e.system} ${e.body}`],
+            [
+              'Workshop',
+              <span key="w">
+                {e.workshop}, {e.system} {e.body} <PlotIt system={e.system} here={here} />
+              </span>,
+            ],
             ['Region', e.region === 'bubble' ? 'The bubble' : e.region === 'colonia' ? 'Colonia (about 22,000 ly)' : e.region === 'witch head' ? 'Witch Head Nebula (about 900 ly)' : e.region],
             ['Permit', e.permit || 'none needed'],
             ['Found by', discovered],

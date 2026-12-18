@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ago, num } from '../format'
 import type { CommanderState, FinderMeta, FixedSource, MaterialFinderResult } from '../types'
-import { Badge, Empty, ErrorLine, Panel, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Panel, PlotIt, useFetch } from '../ui'
 
 interface Query {
   system: string
@@ -22,6 +22,14 @@ function SystemLink({ name, nav }: { name: string; nav: (to: string) => void }) 
     <a href={`#/system/${encodeURIComponent(name)}`} onClick={(e) => (e.preventDefault(), nav(`system/${encodeURIComponent(name)}`))}>
       {name}
     </a>
+  )
+}
+
+function SystemCell({ name, nav, here }: { name: string; nav: (to: string) => void; here?: string }) {
+  return (
+    <>
+      <SystemLink name={name} nav={nav} /> <PlotIt system={name} here={here} />
+    </>
   )
 }
 
@@ -214,7 +222,7 @@ function MaterialResults({ r, nav }: { r: MaterialFinderResult; nav: (to: string
                 {r.hge.rows.map((s) => (
                   <tr key={s.system}>
                     <td>
-                      <SystemLink name={s.system} nav={nav} />
+                      <SystemCell name={s.system} nav={nav} />
                     </td>
                     <td className="num">{s.distance_ly ? `${s.distance_ly} ly` : 'here'}</td>
                     <td className="small">
@@ -277,7 +285,7 @@ function MaterialResults({ r, nav }: { r: MaterialFinderResult; nav: (to: string
                     <td>
                       <b>{b.body}</b>
                       <div className="small">
-                        <SystemLink name={b.system} nav={nav} />
+                        <SystemCell name={b.system} nav={nav} />
                       </div>
                     </td>
                     <td className="num">{b.distance_ly ? `${b.distance_ly} ly` : 'here'}</td>
@@ -332,7 +340,7 @@ function SiteRow({ s, nav }: { s: FixedSource; nav: (to: string) => void }) {
           <div className="small" style={{ marginTop: 4 }}>
             {s.places.map((p) => (
               <div key={p.system + p.body}>
-                <SystemLink name={p.system} nav={nav} />
+                <SystemCell name={p.system} nav={nav} />
                 {p.body && <span className="muted"> {p.body}</span>}
                 {p.distance_ly != null && <span className="mono"> · {p.distance_ly} ly</span>}
                 {p.notes && <span className="muted"> · {p.notes}</span>}{' '}

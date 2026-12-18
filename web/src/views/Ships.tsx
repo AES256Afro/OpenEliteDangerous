@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { cr, ly, num, symbolToWords, titleCase } from '../format'
 import type { CommanderState, Ship, ShipModule, StoredModule } from '../types'
-import { Badge, Empty, KV, Panel, Tabs } from '../ui'
+import { Badge, Empty, KV, Panel, PlotIt, Tabs } from '../ui'
 
 const CORE = ['Armour', 'PowerPlant', 'MainEngines', 'FrameShiftDrive', 'LifeSupport', 'PowerDistributor', 'Radar', 'FuelTank']
 const COSMETIC = /^(Decal|PaintJob|Bobble|VesselVoice|WeaponColour|EngineColour|ShipName|ShipID|ShipKit|StringLights)/
@@ -70,7 +70,7 @@ export function Ships({ state, route, nav }: { state: CommanderState; route: str
           {ship ? <ShipDetail ship={ship} state={state} /> : <Panel><Empty>Pick a ship.</Empty></Panel>}
         </div>
       ) : (
-        <Stored modules={state.stored_modules} />
+        <Stored modules={state.stored_modules} here={state.location.system} />
       )}
     </div>
   )
@@ -179,7 +179,7 @@ function Hold({ state, capacity }: { state: CommanderState; capacity: number }) 
   )
 }
 
-function Stored({ modules }: { modules: StoredModule[] }) {
+function Stored({ modules, here }: { modules: StoredModule[]; here: string }) {
   const [q, setQ] = useState('')
   const [onlyEng, setOnlyEng] = useState(false)
   const rows = modules
@@ -222,7 +222,9 @@ function Stored({ modules }: { modules: StoredModule[] }) {
                   <span className="faint">none</span>
                 )}
               </td>
-              <td className="small">{m.system}</td>
+              <td className="small">
+                {m.system} <PlotIt system={m.system} here={here} />
+              </td>
               <td className="num">{m.buy_price ? cr(m.buy_price) : ''}</td>
             </tr>
           ))}

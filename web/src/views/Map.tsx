@@ -35,6 +35,7 @@ interface MapData {
   visited: { name: string; coords: number[]; visits: number; last_visit: string }[]
   markers: Marker[]
   route: { name: string; coords: number[]; star: string }[]
+  plotted: { system: string; x: number; y: number; z: number; neutron: boolean; waypoint: boolean; done: boolean }[]
   error: string
 }
 interface Filters {
@@ -76,6 +77,11 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
           <span><i className="sw material" /> material site</span>
           <span><i className="sw fleet" /> your ship</span>
           <span><i className="sw here" /> you</span>
+          {data.data && data.data.plotted.length > 1 && (
+            <span>
+              <i className="sw plotted" /> <a href="#/route">plotted route</a>
+            </span>
+          )}
           <span className="muted">drag to turn · wheel to zoom · right drag to pan · click a dot</span>
         </div>
       </div>
@@ -264,6 +270,9 @@ function Links({ name, nav }: { name: string; nav: (to: string) => void }) {
       </button>
       <button className="btn small" onClick={() => nav(`map/${encodeURIComponent(name)}`)}>
         Centre here
+      </button>
+      <button className="btn small" onClick={() => nav(`route/${encodeURIComponent(name)}`)}>
+        Route here
       </button>
       <Ext href={`https://www.edsm.net/en/system?systemName=${encodeURIComponent(name)}`}>EDSM</Ext>
       <Ext href={`https://inara.cz/elite/starsystem/?search=${encodeURIComponent(name)}`}>Inara</Ext>
@@ -490,6 +499,29 @@ function MapCanvas({ data, filters, pick, onPick }: { data: MapData; filters: Fi
       const end = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 12), new THREE.MeshBasicMaterial({ color: accent }))
       end.position.copy(last)
       group.add(end)
+    }
+
+    // Route plotted in the app (Spansh). Jumps already made are dimmed; neutron stars get a dot.
+    if (data.plotted.length > 1) {
+      const pts = data.plotted.map((p) => rel([p.x, p.y, p.z]))
+      const split = Math.max(0, data.plotted.findIndex((p) => !p.done) - 1)
+      if (split > 0) group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.slice(0, split + 1)), new THREE.LineBasicMaterial({ color: '#4ea1ff', transparent: true, opacity: 0.35 })))
+      group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.slice(split)), new THREE.LineBasicMaterial({ color: '#4ea1ff' })))
+      const stops = data.plotted.map((p, i) => ({ p, v: pts[i] })).filter(({ p }) => p.waypoint || p.neutron)
+      const pos = new Float32Array(stops.length * 3)
+      stops.forEach(({ v }, i) => pos.set([v.x, v.y, v.z], i * 3))
+      const g = new THREE.BufferGeometry()
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+      group.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6, color: '#4ea1ff', sizeAttenuation: true, transparent: true, map: dot(THREE), alphaTest: 0.2, depthWrite: false })))
+      if (CSS2DObject) {
+        const end = data.plotted[data.plotted.length - 1]
+        const div = document.createElement('div')
+        div.className = 'map-label route'
+        div.textContent = `${end.system} (route end)`
+        const label = new CSS2DObject(div)
+        label.position.set(pts[pts.length - 1].x, pts[pts.length - 1].y + 0.8, pts[pts.length - 1].z)
+        group.add(label)
+      }
     }
 
     // The centre.

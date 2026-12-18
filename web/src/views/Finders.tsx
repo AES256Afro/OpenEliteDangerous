@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ago, cr, num } from '../format'
 import type { BuilderCatalog, CommanderState, FinderMeta, FinderResult, FinderRow } from '../types'
-import { Badge, Empty, ErrorLine, Ext, Panel, Tabs, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Ext, Panel, PlotIt, Tabs, useFetch } from '../ui'
 import { MaterialFinder } from './MaterialFinder'
 
 type Tab = 'service' | 'sell' | 'buy' | 'module' | 'ship' | 'material'
@@ -294,7 +294,7 @@ export function Finders({ state, route, nav }: { state: CommanderState; route: s
       </Panel>
 
       <ErrorLine error={res.error.replace(/^Error: \d{3} /, '')} />
-      {res.data && url && <Results r={res.data} tab={tab} nav={nav} />}
+      {res.data && url && <Results r={res.data} tab={tab} nav={nav} here={state.location.system} />}
       {!arg && (
         <p className="small muted">
           Other places to look: <Ext href="https://inara.cz/elite/nearest-stations/">Inara nearest stations</Ext>, <Ext href="https://inara.cz/elite/commodities/">Inara commodities</Ext>, <Ext href="https://spansh.co.uk/stations">Spansh station search</Ext>.
@@ -305,7 +305,7 @@ export function Finders({ state, route, nav }: { state: CommanderState; route: s
   )
 }
 
-function Results({ r, tab, nav }: { r: FinderResult; tab: Tab; nav: (to: string) => void }) {
+function Results({ r, tab, nav, here }: { r: FinderResult; tab: Tab; nav: (to: string) => void; here: string }) {
   const what = r.service?.name || r.label || r.commodity || ''
   const priced = tab !== 'service'
   const copy = (system: string) => {
@@ -365,7 +365,8 @@ function Results({ r, tab, nav }: { r: FinderResult; tab: Tab; nav: (to: string)
                 <td>
                   <a href={`#/system/${encodeURIComponent(s.system)}`} onClick={(e) => (e.preventDefault(), nav(`system/${encodeURIComponent(s.system)}`))}>
                     {s.system}
-                  </a>
+                  </a>{' '}
+                  <PlotIt system={s.system} here={here} />
                 </td>
                 <td className="num">{s.distance_ly ? `${s.distance_ly} ly` : 'here'}</td>
                 <td className="num">{num(s.distance_ls)} Ls</td>

@@ -29,6 +29,7 @@ export const api = {
     json<{ ok: boolean }>('/api/secrets', { method: 'PUT', body: JSON.stringify(patch) }),
   get: <T,>(url: string) => json<T>(url),
   post: <T,>(url: string, body: unknown) => json<T>(url, { method: 'POST', body: JSON.stringify(body) }),
+  del: <T,>(url: string) => json<T>(url, { method: 'DELETE' }),
 }
 
 export interface LiveEvent {

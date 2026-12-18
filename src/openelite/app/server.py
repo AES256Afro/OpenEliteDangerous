@@ -13,8 +13,9 @@ import queue
 import sys
 import threading
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
+import httpx
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -25,6 +26,7 @@ from openelite import __version__
 from openelite.advisor import builder as bld
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
+from openelite.advisor import routes as route_plan
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.brokers import brokers_view
 from openelite.advisor.engineering import engineers as engineers_view
@@ -95,6 +97,22 @@ class BuilderFit(BaseModel):
     name: str = ""
     note: str = ""
     mass_offset: float = 0.0
+
+
+class RouteRequest(BaseModel):
+    kind: Literal["neutron", "galaxy"] = "neutron"
+    source: str = ""
+    destination: str
+    via: list[str] = []
+    ship_id: int | None = None
+    range: float | None = None
+    supercharge_multiplier: int | None = None
+    cargo: int = 0
+    algorithm: str = "beam"
+    use_supercharge: bool = True
+    use_injections: bool = False
+    refuel_every_scoopable: bool = True
+    exclude_secondary: bool = False
 
 
 class PinSet(BaseModel):
@@ -332,7 +350,35 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def galaxy_map(center: str = "", radius: float = 50):
         radius = max(5.0, min(float(radius), 100.0))
         snap = runtime.snapshot()
-        return await asyncio.to_thread(map_data, snap, EdsmLookup(cache), center or None, radius)
+        data = await asyncio.to_thread(map_data, snap, EdsmLookup(cache), center or None, radius)
+        data["plotted"] = route_plan.map_path(route_store)
+        return data
+
+    @app.get("/api/routes")
+    async def routes_view():
+        await asyncio.to_thread(route_store.refresh, cache)
+        return route_plan.view(runtime.snapshot(), route_store)
+
+    @app.post("/api/routes")
+    async def routes_plot(body: RouteRequest):
+        snap = runtime.snapshot()
+        ship = snap.ships.get(body.ship_id if body.ship_id is not None else (snap.current_ship_id or -1))
+        req = body.model_dump()
+        req["source"] = (body.source or snap.location.system).strip()
+        try:
+            await asyncio.to_thread(route_store.start, cache, body.kind, req, route_plan.ship_params(ship) if ship else None)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        except spansh.SpanshError as e:
+            raise HTTPException(502, f"Spansh: {e}") from e
+        except httpx.HTTPError as e:
+            raise HTTPException(502, f"Spansh did not answer: {e}") from e
+        return route_plan.view(snap, route_store)
+
+    @app.delete("/api/routes")
+    async def routes_clear():
+        route_store.clear()
+        return route_plan.view(runtime.snapshot(), route_store)
 
     @app.get("/api/galnet")
     async def galnet_api(mention: str = ""):
@@ -444,6 +490,7 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     wishlist = Wishlist(runtime.store.home / "wishlist.json")
     pins = Pins(runtime.store.home / "pins.json")
+    route_store = route_plan.RouteStore(runtime.store.home / "route.json")
     builds = lo.Builds(runtime.store.builds_path)
 
     @app.get("/api/loadouts")

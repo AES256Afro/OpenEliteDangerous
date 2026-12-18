@@ -11,6 +11,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 from openelite.sources.http import Cache
 
@@ -210,3 +211,48 @@ def systems_page_url(search_reference: str) -> str:
 
 def bodies_page_url(search_reference: str) -> str:
     return f"{BASE}/bodies/search/{search_reference}/1" if search_reference else ""
+
+
+# Route plotters (checked live 2026-12-17). Each is a job: POST a form, get {"job": id}, then GET
+# /api/results/{job}: 202 while it runs, 200 with `result` when done, 4xx with {"error": text}.
+# Via systems go as repeated `via` fields; `via[]` is accepted and silently ignored.
+ROUTE = f"{BASE}/api/route"
+GENERIC_ROUTE = f"{BASE}/api/generic/route"
+RESULTS = f"{BASE}/api/results/"
+
+
+class SpanshError(Exception):
+    pass
+
+
+def queue_route(cache: Cache, kind: str, form: list[tuple[str, str]]) -> str:
+    """Queue a neutron ("neutron") or galaxy plotter ("galaxy") route and return the job id."""
+    r = cache.live(
+        "POST", ROUTE if kind == "neutron" else GENERIC_ROUTE,
+        content=urlencode(form), headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    try:
+        body = r.json()
+    except ValueError:
+        body = {}
+    if r.status_code >= 400 or not body.get("job"):
+        raise SpanshError(body.get("error") or f"Spansh answered {r.status_code}")
+    return str(body["job"])
+
+
+def route_result(cache: Cache, job: str) -> dict[str, Any] | None:
+    """The finished job, or None while it is still running."""
+    r = cache.live("GET", RESULTS + job)
+    if r.status_code == 202:
+        return None
+    try:
+        body = r.json()
+    except ValueError:
+        body = {}
+    if r.status_code >= 400 or body.get("status") == "error":
+        raise SpanshError(body.get("error") or f"Spansh answered {r.status_code}")
+    return body if body.get("state") == "completed" else None
+
+
+def route_page_url(kind: str, job: str) -> str:
+    return f"{BASE}/{'plotter' if kind == 'neutron' else 'exact-plotter'}/results/{job}"

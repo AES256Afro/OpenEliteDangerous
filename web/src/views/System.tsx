@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ago } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, Panel, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, useFetch } from '../ui'
 
 interface Faction {
   name: string
@@ -92,6 +92,12 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
               <>
                 {' '}
                 · <a href={`#/map/${encodeURIComponent(pinned || state.location.system)}`}>Show on the map</a>
+                {pinned && (
+                  <>
+                    {' '}
+                    · <PlotIt system={pinned} here={state.location.system}>Plot a route here</PlotIt>
+                  </>
+                )}
               </>
             )}
           </span>

@@ -109,6 +109,16 @@ export function Ext({ href, children }: { href: string; children: ReactNode }) {
   )
 }
 
+// A link to the Route page with this system as the destination. Hidden for the system you are in.
+export function PlotIt({ system, here, children }: { system: string; here?: string; children?: ReactNode }) {
+  if (!system || (here && system.toLowerCase() === here.toLowerCase())) return null
+  return (
+    <a className="plot-it" href={`#/route/${encodeURIComponent(system)}`} onClick={(e) => e.stopPropagation()} title={`Plot a route to ${system} with Spansh`}>
+      {children || 'plot route'}
+    </a>
+  )
+}
+
 export function Stat({ value, label }: { value: ReactNode; label: string }) {
   return (
     <div className="stat">

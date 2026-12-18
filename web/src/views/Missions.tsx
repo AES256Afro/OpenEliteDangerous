@@ -1,6 +1,6 @@
 import { cr, num, untilText } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Empty, Panel } from '../ui'
+import { Badge, Empty, Panel, PlotIt } from '../ui'
 
 export function Missions({ state }: { state: CommanderState }) {
   const missions = Object.values(state.missions).sort((a, b) => Date.parse(a.expiry || '') - Date.parse(b.expiry || ''))
@@ -47,7 +47,7 @@ export function Missions({ state }: { state: CommanderState }) {
                       {m.influence && <div className="muted">influence {m.influence} · reputation {m.reputation}</div>}
                     </td>
                     <td className="small">
-                      {m.destination_system}
+                      {m.destination_system} {m.destination_system && <PlotIt system={m.destination_system} here={state.location.system} />}
                       {m.destination_station && <div className="muted">{m.destination_station}</div>}
                       {m.destination_settlement && <div className="muted">{m.destination_settlement}</div>}
                     </td>
