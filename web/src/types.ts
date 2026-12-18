@@ -496,7 +496,7 @@ export interface ActivityCard {
 export interface ActivitiesIndex {
   system: ActivitySystem
   activities: ActivityCard[]
-  hge_here: { faction: string; materials: string[] }[]
+  hge_here: { faction: string; materials: string }[]
   materials_near: { kind: string; name: string; system: string; detail: string; distance: number; view: string }[]
   groups: { key: string; title: string }[]
 }

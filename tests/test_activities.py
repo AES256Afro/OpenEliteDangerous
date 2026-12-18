@@ -89,6 +89,8 @@ def test_index_picks_and_near():
     st = make_state()
     idx = activities_index(st)
     assert idx["system"]["name"] == "Testland" and idx["system"]["here"]
+    # High grade emissions come as display text (the page once called .join on it and broke).
+    assert {"faction": "Test Blues", "materials": "Core Dynamics Composites, Proprietary Composites"} in idx["hge_here"]
     by_key = {c["key"]: c for c in idx["activities"]}
     # Combat is not blocked by the Corvette's rank requirement.
     assert by_key["combat"]["needs_ok"]
@@ -203,3 +205,16 @@ def test_spansh_client_parses_results(tmp_path):
     # Second call is served from the cache, no request made.
     cache._client = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(500)))
     assert spansh.nearest_shipyards(cache, "Python MkII", "Deciat") == rows
+
+
+def test_material_places_use_names():
+    from openelite.galaxy.map import kb_places
+    from openelite.kb.loader import materials_by_symbol
+
+    symbols = set(materials_by_symbol())
+    places = [p for p in kb_places() if p["kind"] == "material"]
+    assert places
+    for p in places:
+        assert not (set(p["detail"].replace(" and ", ", ").split(", ")) & symbols), p
+    crash = next(p for p in places if p["name"] == "Crashed Anaconda sites")
+    assert crash["detail"].startswith("Chemical Manipulators, Conductive Polymers")

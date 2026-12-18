@@ -11,7 +11,7 @@ import math
 from typing import Any, Protocol
 
 from openelite.journal.state import CommanderState
-from openelite.kb.loader import load
+from openelite.kb.loader import load, materials_by_symbol
 from openelite.sources import edsm
 from openelite.sources.http import Cache
 
@@ -72,11 +72,14 @@ def kb_places() -> list[dict[str, Any]]:
         out.append({"kind": "engineer", "name": e["name"], "system": e["system"], "detail": e.get("workshop", "")})
     for e in eng.get("odyssey_engineers", []):
         out.append({"kind": "engineer", "name": e["name"], "system": e["system"], "detail": e.get("workshop", "") or "on foot"})
+    mats = materials_by_symbol()
     for src in load("material_sources").get("sources", []):
         systems = {src.get("system")} | {b.get("system") for b in src.get("bodies", []) if b.get("system")}
+        names = [mats[m].name if m in mats else m for m in src.get("materials", [])]
+        detail = ", ".join(names[:6]) + (f" and {len(names) - 6} more" if len(names) > 6 else "")
         for s in systems:
             if s:
-                out.append({"kind": "material", "name": src["name"], "system": s, "detail": ", ".join(src.get("materials", [])[:6])})
+                out.append({"kind": "material", "name": src["name"], "system": s, "detail": detail})
     return out
 
 

@@ -65,7 +65,7 @@ function ActivityIndex({ state, nav }: { state: CommanderState; nav: (to: string
         <Panel title="Engineering materials from here" actions={<a className="btn small" href="#/engineering">Shopping list</a>}>
           {idx.hge_here.length > 0 && (
             <p className="small" style={{ marginTop: 0 }}>
-              High grade emissions in this system: {idx.hge_here.map((h) => `${h.faction} (${h.materials.join(', ')})`).join('; ')}. Drop into the signal, scoop, relog for a fresh one.
+              High grade emissions in this system: {idx.hge_here.map((h) => `${h.faction} (${h.materials})`).join('; ')}. Drop into the signal, scoop, relog for a fresh one.
             </p>
           )}
           {idx.materials_near.length > 0 && (
