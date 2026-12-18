@@ -75,6 +75,62 @@ class Alert:
                 "speak": self.speak or self.title, "at": self.at, "event": self.event}
 
 
+# Every rule the engine can raise, by the part of the alert key before ":", for the on and off switches.
+RULES: list[dict[str, str]] = [
+    {"key": "interdiction", "group": "Flight and combat", "label": "Interdiction in progress"},
+    {"key": "interdicted", "group": "Flight and combat", "label": "Interdiction outcome (submitted or escaped)"},
+    {"key": "hyperdiction", "group": "Flight and combat", "label": "Thargoid hyperdiction"},
+    {"key": "underattack", "group": "Flight and combat", "label": "Under attack"},
+    {"key": "danger", "group": "Flight and combat", "label": "Hostile contact"},
+    {"key": "pirate", "group": "Flight and combat", "label": "Pirate nearby"},
+    {"key": "wanted", "group": "Flight and combat", "label": "Wanted target in your sights, with its bounty"},
+    {"key": "shields", "group": "Flight and combat", "label": "Shields down"},
+    {"key": "hull", "group": "Flight and combat", "label": "Hull damage"},
+    {"key": "heat", "group": "Flight and combat", "label": "Heat warning"},
+    {"key": "overheat", "group": "Flight and combat", "label": "Overheating"},
+    {"key": "heatdamage", "group": "Flight and combat", "label": "Taking heat damage"},
+    {"key": "shutdown", "group": "Flight and combat", "label": "Thargoid shutdown pulse"},
+    {"key": "died", "group": "Flight and combat", "label": "Ship destroyed"},
+    {"key": "resurrect", "group": "Flight and combat", "label": "Rebuy paid"},
+    {"key": "rebuy", "group": "Flight and combat", "label": "Credits against the rebuy on undocking"},
+    {"key": "lowfuel", "group": "Travel", "label": "Fuel low"},
+    {"key": "nofuel", "group": "Travel", "label": "Out of fuel"},
+    {"key": "star", "group": "Travel", "label": "Next star is a neutron, white dwarf, black hole or not scoopable"},
+    {"key": "boosted", "group": "Travel", "label": "Boosted jump done"},
+    {"key": "sco", "group": "Travel", "label": "Long overcharge on a hull not built for it"},
+    {"key": "docking", "group": "Travel", "label": "Docking granted or denied"},
+    {"key": "glide", "group": "Travel", "label": "Glide"},
+    {"key": "gravity", "group": "Travel", "label": "High-gravity landing"},
+    {"key": "scanned", "group": "Law", "label": "Being scanned, and cargo scans with stolen goods"},
+    {"key": "crime", "group": "Law", "label": "Crime recorded"},
+    {"key": "wanted-system", "group": "Law", "label": "Wanted in the system you arrive in"},
+    {"key": "bounty-here", "group": "Law", "label": "Arriving where a faction has a bounty on this ship"},
+    {"key": "stolen-security", "group": "Law", "label": "Stolen cargo on arrival in a high or medium security system"},
+    {"key": "anarchy", "group": "Law", "label": "Arriving in an anarchy"},
+    {"key": "legal", "group": "Law", "label": "Legal state changes (wanted, illegal cargo, speeding)"},
+    {"key": "oxygen", "group": "On foot", "label": "Suit oxygen low"},
+    {"key": "health", "group": "On foot", "label": "Suit health low"},
+    {"key": "temp", "group": "On foot", "label": "Suit temperature critical"},
+    {"key": "body", "group": "Exploration", "label": "Valuable body scanned"},
+    {"key": "bio", "group": "Exploration", "label": "Biological signals on a body"},
+    {"key": "codex", "group": "Exploration", "label": "New codex entry"},
+    {"key": "hge", "group": "Exploration", "label": "High grade emissions"},
+    {"key": "unsold", "group": "Exploration", "label": "Much unsold data aboard"},
+    {"key": "invite", "group": "Progress", "label": "Engineer invitation"},
+    {"key": "promo", "group": "Progress", "label": "Promotion"},
+    {"key": "cap", "group": "Progress", "label": "Material store full"},
+    {"key": "mission", "group": "Progress", "label": "Mission expiring within the hour"},
+    {"key": "colony-market", "group": "Colonisation", "label": "A market stocks goods a site needs"},
+    {"key": "colony-done", "group": "Colonisation", "label": "Construction complete"},
+    {"key": "colony-claim", "group": "Colonisation", "label": "Claim made: deploy the beacon"},
+    {"key": "tick", "group": "Background simulation", "label": "Daily BGS tick while you play"},
+]
+
+
+def rule_of(key: str) -> str:
+    return key.split(":", 1)[0]
+
+
 class AlertEngine:
     def __init__(self, keep: int = 200):
         self.recent: list[Alert] = []
@@ -271,6 +327,9 @@ class AlertEngine:
                         detail += f" Not analysed in your journals yet: {names}."
                 self._emit(out, f"bio:{ev.get('BodyName')}", "info", f"{len(genuses)} biological {'signal' if len(genuses) == 1 else 'signals'} on {ev.get('BodyName')}", detail, cooldown=5, event=name)
 
+        if name in ("FSDJump", "Location"):
+            self._law_on_arrival(out, ev, state, name)
+
         # Tips with a trigger of their own (kb/tips.yaml names these keys).
         if name == "FSDJump":
             if ev.get("BoostUsed"):
@@ -314,6 +373,31 @@ class AlertEngine:
                 sev = "danger" if g >= 2.5 else "warn"
                 self._emit(out, f"gravity:{body.body_name}", sev, f"High gravity: {g:.1f} g on {body.body_name}", "Descend slowly and level, gear down early, never boost toward the ground.", speak=f"High gravity, {g:.1f} g", cooldown=600, event=name)
         return out
+
+    def _law_on_arrival(self, out: list[Alert], ev: dict[str, Any], state: CommanderState, name: str) -> None:
+        system = ev.get("StarSystem") or "this system"
+        addr = ev.get("SystemAddress") or system
+        present = {str(f.get("Name") or "") for f in ev.get("Factions") or []}
+        ship = state.current_ship_id or 0
+        owed = [b for b in state.bounties if b["ship_id"] == ship and b["faction"] in present]
+        # FSDJump.Wanted already raised "You are wanted in"; this covers the other factions present.
+        if owed and not ev.get("Wanted"):
+            total = sum(b["amount"] for b in owed)
+            names = ", ".join(b["faction"] for b in owed[:3])
+            self._emit(out, f"bounty-here:{addr}", "warn", f"This ship has a bounty with {names}",
+                       f"{total:,} Cr from your journals, not paid yet. Their police and bounty hunters can attack you in their space. "
+                       "Pay it at an Interstellar Factors contact (Find a station).", speak="This ship has a bounty with a faction here", cooldown=600, event=name)
+        sec = str(ev.get("SystemSecurity") or "").lower()
+        stolen = sum(state.cargo_stolen.values()) if state.cargo_stolen else 0
+        level = "high" if "_high" in sec else "medium" if "_medium" in sec else ""
+        if stolen and level:
+            self._emit(out, f"stolen-security:{addr}", "warn", f"Stolen cargo in a {level} security system",
+                       f"{stolen} t aboard. Police scan ships near stations and nav beacons, and a scan that finds it means a fine and the goods taken. "
+                       "Sell it at a black market (Find a station) and keep moving.", speak=f"Stolen cargo, {level} security", cooldown=600, event=name)
+        if name == "FSDJump" and ("anarchy" in sec or "lawless" in sec):
+            self._emit(out, f"anarchy:{addr}", "info", f"{system} is an anarchy",
+                       "No system authority: nobody answers if you are attacked, and crimes here carry no fine or bounty. Pirates gather in places like this.",
+                       cooldown=3600, event=name)
 
     # ------------------------------------------------------------------ status file
     def on_status(self, status: dict[str, Any], state: CommanderState) -> list[Alert]:

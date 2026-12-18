@@ -513,7 +513,7 @@ def near_targets(state: CommanderState, act: dict[str, Any], sysrec: dict[str, A
 
     if "community" in detectors:
         for cg in state.community_goals[:3]:
-            add("community", cg.get("Title") or cg.get("title") or "Community goal", f"{cg.get('SystemName') or cg.get('system', '')} {cg.get('MarketName') or ''}".strip(), view=f"system/{cg.get('SystemName') or cg.get('system', '')}")
+            add("community", cg.get("Title") or cg.get("title") or "Community goal", f"{cg.get('SystemName') or cg.get('system', '')} {cg.get('MarketName') or ''}".strip(), view="goals")
 
     if "thargoid_region" in detectors:
         detail = "Non-Human Signal Sources are in the Pleiades (about 175 ly around Merope), the Coalsack and Witch Head nebulae; AX conflict zones only in the California Nebula around HIP 18390."

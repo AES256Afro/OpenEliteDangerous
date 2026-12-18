@@ -332,8 +332,48 @@ export interface Settings {
   capi: { enabled: boolean; client_id: string; redirect_uri: string; redirect_port: number }
   eddn: { enabled: boolean }
   ai: { provider: string; base_url: string; model: string }
-  alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean }
+  alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean; off: string[] }
   first_run_done: boolean
+}
+
+export interface CommunityGoal {
+  id: number
+  title: string
+  system: string
+  station: string
+  activity: string
+  objective: string
+  bulletin: string
+  commodities: string
+  qty: number
+  target: number
+  pct: number | null
+  expiry: string
+  seconds_left: number | null
+  joined: boolean
+  distance_ly: number | null
+  contribution?: number
+  band?: number
+  tier?: number
+  top_tier?: number
+  bonus?: number
+  contributors?: number
+  top_rank?: boolean
+  top_size?: number
+  complete?: boolean
+}
+
+export interface CommunityGoalsView {
+  goals: CommunityGoal[]
+  fetched_at: number | null
+  error: string
+}
+
+export interface AlertRule {
+  key: string
+  group: string
+  label: string
+  on: boolean
 }
 
 export interface SettingsResponse {

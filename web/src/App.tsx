@@ -17,6 +17,7 @@ import { Tips } from './views/Tips'
 import { Planned } from './views/Planned'
 import { SystemView } from './views/System'
 import { Alerts } from './views/Alerts'
+import { Goals } from './views/Goals'
 import { Engineering } from './views/Engineering'
 import { MapView } from './views/Map'
 import { Finders } from './views/Finders'
@@ -51,6 +52,7 @@ const NAV: { group: string; items: { key: string; label: string }[] }[] = [
       { key: 'trade', label: 'Trade' },
       { key: 'mining', label: 'Mining' },
       { key: 'activities', label: 'Activities' },
+      { key: 'goals', label: 'Community goals' },
       { key: 'exploration', label: 'Exploration' },
       { key: 'sights', label: 'Sights' },
       { key: 'exobiology', label: 'Exobiology' },
@@ -260,8 +262,10 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
       return <Finders state={state} route={route} nav={nav} />
     case 'sync':
       return <Sync state={state} settings={settings} nav={nav} />
+    case 'goals':
+      return <Goals state={state} />
     case 'alerts':
-      return <Alerts state={state} settings={settings} />
+      return <Alerts state={state} settings={settings} reloadSettings={reloadSettings} />
     case 'settings':
       return <SettingsView settings={settings} reload={reloadSettings} />
     default:

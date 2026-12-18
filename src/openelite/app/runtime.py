@@ -10,7 +10,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from openelite.advisor.alerts import SEVERITY, AlertEngine
+from openelite.advisor.alerts import SEVERITY, AlertEngine, rule_of
 from openelite.app.tickwatch import TickWatch
 from openelite.app.voice import Speaker
 from openelite.config import Store
@@ -230,7 +230,7 @@ class Runtime:
 
     def _alert(self, a) -> None:
         cfg = self.store.settings.alerts
-        if not cfg.enabled:
+        if not cfg.enabled or rule_of(a.key) in cfg.off:
             return
         if SEVERITY.get(a.severity, 0) >= SEVERITY.get(cfg.min_severity, 0):
             self._publish({"type": "alert", "alert": a.as_dict()})

@@ -406,6 +406,9 @@ class CommanderState(BaseModel):
     cargo: dict[str, int] = Field(default_factory=dict)
     cargo_names: dict[str, str] = Field(default_factory=dict)
     cargo_stolen: dict[str, int] = Field(default_factory=dict)
+    # Bounties from CommitCrime in the journals on this PC, until PayBounties clears them. The wiki's
+    # Bounty page: they attach to the ship they were earned in, never expire, and clear only when paid.
+    bounties: list[dict[str, Any]] = Field(default_factory=list)
     engineers: dict[str, EngineerStatus] = Field(default_factory=dict)
     missions: dict[int, Mission] = Field(default_factory=dict)
     visited: dict[str, SystemVisit] = Field(default_factory=dict)
@@ -1375,6 +1378,23 @@ class CommanderState(BaseModel):
 
     def _on_PayBounties(self, ev: dict[str, Any]) -> None:
         self.credits -= int(ev.get("Amount") or 0)
+        ship = int(ev.get("ShipID") if ev.get("ShipID") is not None else self.current_ship_id or 0)
+        faction = str(ev.get("Faction_Localised") or ev.get("Faction") or "")
+        # Without a faction the payment covers every bounty on that ship.
+        self.bounties = [b for b in self.bounties if b["ship_id"] != ship or (faction and b["faction"] != faction)]
+
+    def _on_CommitCrime(self, ev: dict[str, Any]) -> None:
+        amount = int(ev.get("Bounty") or 0)
+        if not amount:
+            return
+        faction = str(ev.get("Faction") or "")
+        ship = int(self.current_ship_id or 0)
+        for b in self.bounties:
+            if b["faction"] == faction and b["ship_id"] == ship:
+                b["amount"] += amount
+                b["at"] = _ts(ev)
+                return
+        self.bounties.append({"faction": faction, "amount": amount, "ship_id": ship, "system": self.location.system, "at": _ts(ev)})
 
     # ------------------------------------------------------------------ exploration
     def _on_FSSDiscoveryScan(self, ev: dict[str, Any]) -> None:

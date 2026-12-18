@@ -60,7 +60,8 @@ def _has(ship: Ship | None, needle: str) -> bool:
     return bool(ship and any(needle in m.item for m in ship.modules))
 
 
-def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] | None = None,
+            community: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     cur = state.current_ship
     cur_name = (cur.name or ship_name(cur.ship_type, cur.ship_type_localised)) if cur else "no ship"
     here = state.location.system or "unknown system"
@@ -210,6 +211,13 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
             if colony:
                 out.append({"key": "colonisation", "title": "Colonisation", "tag": "hauling", "view": "colonisation", "lines": colony,
                             "ready": "What each site still needs, your hold against it, markets that stock the most of it"})
+    if community:
+        # A goal already joined runs out on a clock, so it leads; one not joined is an option among the rest.
+        joined = any(line.startswith("Your part:") for line in community["lines"])
+        if joined:
+            out.insert(0, community)
+        else:
+            out.append(community)
     return out
 
 

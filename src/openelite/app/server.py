@@ -28,14 +28,15 @@ from openelite import __version__
 from openelite.advisor import bgs as bgs_view
 from openelite.advisor import builder as bld
 from openelite.advisor import colonisation as colony
+from openelite.advisor import community, mining, sights
 from openelite.advisor import exobiology as exo
 from openelite.advisor import exploration as explo
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
-from openelite.advisor import mining, sights
 from openelite.advisor import routes as route_plan
 from openelite.advisor import trade as trade_plan
 from openelite.advisor.activities import activities_index, activity_detail
+from openelite.advisor.alerts import RULES as ALERT_RULES
 from openelite.advisor.brokers import brokers_view
 from openelite.advisor.colonisation import colonisation_view
 from openelite.advisor.engineering import engineers as engineers_view
@@ -271,7 +272,8 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def advisor_tonight():
         snap = runtime.snapshot()
         sight = await asyncio.to_thread(sights.tonight_sight, cache, snap)
-        return tonight(snap, trade_plan.tonight_line(snap, trade_store), sight)
+        rows, _, _ = await asyncio.to_thread(_cg_rows, snap)
+        return tonight(snap, trade_plan.tonight_line(snap, trade_store), sight, community.tonight_card(rows))
 
     @app.get("/api/advisor/worth-doing")
     async def advisor_worth_doing():
@@ -484,12 +486,19 @@ def create_app(runtime: Runtime) -> FastAPI:
         except Exception as e:
             raise HTTPException(502, f"Galnet feed did not answer: {e}") from e
 
+    def _cg_rows(snap: Any) -> tuple[list[dict[str, Any]], float | None, str]:
+        try:
+            feed = community_goals(cache)
+            raw, at, error = feed["goals"], feed["fetched_at"], ""
+        except Exception as e:
+            # The journal's own goals still show when Frontier's list is down.
+            raw, at, error = [], None, f"Frontier's goal list did not answer: {e}"
+        return community.goals(raw, snap, lookup=EdsmLookup(cache)), at, error
+
     @app.get("/api/community-goals")
     async def cg_api():
-        try:
-            return await asyncio.to_thread(community_goals, cache)
-        except Exception as e:
-            raise HTTPException(502, f"Frontier CG list did not answer: {e}") from e
+        rows, at, error = await asyncio.to_thread(_cg_rows, runtime.snapshot())
+        return {"goals": rows, "fetched_at": at, "error": error}
 
     @app.get("/api/alerts")
     async def alerts_recent():
@@ -498,6 +507,11 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.post("/api/alerts/test")
     async def alerts_test():
         return runtime.test_alert()
+
+    @app.get("/api/alerts/rules")
+    async def alerts_rules():
+        off = set(runtime.store.settings.alerts.off)
+        return [{**r, "on": r["key"] not in off} for r in ALERT_RULES]
 
     @app.get("/api/engineers")
     async def engineers_api():

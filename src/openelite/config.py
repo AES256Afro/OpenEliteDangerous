@@ -78,6 +78,7 @@ class AlertSettings(BaseModel):
     voice_min_severity: str = "warn"  # spoken alerts start at this severity
     voice_rate: int = 0  # -5 slow .. 5 fast
     bgs_tick: bool = True  # an info alert when the daily BGS tick lands while the game runs
+    off: list[str] = Field(default_factory=list)  # rules turned off one by one (advisor.alerts.RULES keys)
 
 
 class Settings(BaseModel):

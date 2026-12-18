@@ -1,21 +1,42 @@
 import { useState } from 'react'
 import { api } from '../api'
 import { ago } from '../format'
-import type { Alert, CommanderState, SettingsResponse } from '../types'
+import type { Alert, AlertRule, CommanderState, SettingsResponse } from '../types'
 import { Badge, Empty, ErrorLine, Panel, useFetch } from '../ui'
 
 const TONE: Record<string, 'ok' | 'warn' | 'bad'> = { info: 'ok', warn: 'warn', danger: 'bad' }
 
 const RULES: { severity: 'info' | 'warn' | 'danger'; when: string }[] = [
   { severity: 'danger', when: 'Interdiction starts, you are under attack, shields drop in combat, overheating or heat damage, hull under 30%, a Thargoid shutdown, suit oxygen or health low, you become wanted or local security turns hostile.' },
-  { severity: 'warn', when: 'Fuel under 25%, a neutron star, white dwarf or black hole is the next jump, a crime is recorded against you, a pirate talks to you, docking is denied, a mission has under an hour left, you are wanted on arrival.' },
-  { severity: 'info', when: 'A wanted ship is in your sights (with its bounty), docking is granted (pad number), a material store is full, an engineer invites you, a promotion, a new codex entry, an Earth-like, water or ammonia world or terraformable body is scanned, high grade emissions appear, biological signals are found, the daily BGS tick lands while you play.' },
+  { severity: 'warn', when: 'Fuel under 25%, a neutron star, white dwarf or black hole is the next jump, a crime is recorded against you, a pirate talks to you, docking is denied, a mission has under an hour left, you are wanted on arrival, a faction in the system you arrive in has an unpaid bounty on this ship, you arrive in a high or medium security system with stolen cargo.' },
+  { severity: 'info', when: 'A wanted ship is in your sights (with its bounty), docking is granted (pad number), a material store is full, an engineer invites you, a promotion, a new codex entry, an Earth-like, water or ammonia world or terraformable body is scanned, high grade emissions appear, biological signals are found, the daily BGS tick lands while you play, you jump into an anarchy.' },
 ]
 
-export function Alerts({ state, settings }: { state: CommanderState; settings: SettingsResponse | null }) {
+export function Alerts({ state, settings, reloadSettings }: { state: CommanderState; settings: SettingsResponse | null; reloadSettings: () => Promise<void> }) {
   const recent = useFetch<Alert[]>('/api/alerts', state.version)
+  const rules = useFetch<AlertRule[]>('/api/alerts/rules', 0)
   const [tested, setTested] = useState('')
+  const [err, setErr] = useState('')
   const cfg = settings?.settings.alerts
+  const toggle = async (key: string, on: boolean) => {
+    if (!cfg) return
+    const off = on ? cfg.off.filter((k) => k !== key) : [...cfg.off, key]
+    try {
+      await api.saveSettings({ alerts: { ...cfg, off } })
+      setErr('')
+    } catch (e) {
+      setErr(String(e))
+    }
+    await reloadSettings()
+    rules.reload()
+  }
+  const groups: [string, AlertRule[]][] = []
+  for (const r of rules.data || []) {
+    const g = groups.find((x) => x[0] === r.group)
+    if (g) g[1].push(r)
+    else groups.push([r.group, [r]])
+  }
+  const offCount = (rules.data || []).filter((r) => !r.on).length
   const test = async () => {
     await api.post('/api/alerts/test', {})
     setTested('A test alert was sent' + (cfg?.voice ? ' and spoken.' : '. Voice is off; turn it on in Settings to hear it.'))
@@ -73,6 +94,22 @@ export function Alerts({ state, settings }: { state: CommanderState; settings: S
           </table>
         </Panel>
       </div>
+      <Panel title="Each rule" actions={offCount ? <Badge tone="warn">{offCount} off</Badge> : <Badge tone="ok">all on</Badge>}>
+        <p className="muted small">Untick a rule to silence it, toast and voice both. Saved at once; the thresholds above still apply to the rest.</p>
+        <ErrorLine error={rules.error || err} />
+        <div className="rule-groups">
+          {groups.map(([g, list]) => (
+            <div key={g}>
+              <h3>{g}</h3>
+              {list.map((r) => (
+                <label key={r.key} className="check">
+                  <input type="checkbox" checked={r.on} disabled={!cfg} onChange={(e) => void toggle(r.key, e.target.checked)} /> {r.label}
+                </label>
+              ))}
+            </div>
+          ))}
+        </div>
+      </Panel>
     </div>
   )
 }
