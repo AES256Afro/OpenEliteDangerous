@@ -120,8 +120,9 @@ RULES: list[dict[str, str]] = [
     {"key": "health", "group": "On foot", "label": "Suit health low"},
     {"key": "temp", "group": "On foot", "label": "Suit temperature critical"},
     {"key": "body", "group": "Exploration", "label": "Valuable body scanned"},
-    {"key": "notable", "group": "Exploration", "label": "Notable body: landable with rings or air, high g, fast spin, many life signals and more"},
+    {"key": "notable", "group": "Exploration", "label": "Notable body: landable with rings or air, high g, fast spin, close orbits and binaries, shepherd and nested moons, wide rings, uncommon stars and more"},
     {"key": "premium", "group": "Exploration", "label": "All six premium jump boost materials in this system"},
+    {"key": "surface", "group": "Exploration", "label": "All 25 surface materials in this system"},
     {"key": "bio", "group": "Exploration", "label": "Biological signals on a body"},
     {"key": "bio-far", "group": "Exploration", "label": "Far enough from earlier samples for the next one"},
     {"key": "bio-done", "group": "Exploration", "label": "Species analysed, with its value"},
@@ -387,8 +388,11 @@ class AlertEngine:
         if name in ("Scan", "FSSBodySignals", "SAASignalsFound") and ev.get("BodyID") is not None:
             self._notable_body(out, state, int(ev["BodyID"]), name)
         elif name == "FSSAllBodiesFound":
-            from openelite.advisor.callouts import premium_system
+            from openelite.advisor.callouts import premium_system, surface_system
 
+            if surface_system(state):
+                self._emit(out, f"surface:{ev.get('SystemAddress') or state.location.system}", "info", "All 25 surface materials here",
+                           "Every raw material a planet surface can hold is on a body in this system.", speak="Every surface material in this system", cooldown=3600, event=name)
             where = premium_system(state)
             if where:
                 self._emit(out, f"premium:{ev.get('SystemAddress') or state.location.system}", "info", "All six premium jump boost materials here",
@@ -631,16 +635,18 @@ class AlertEngine:
         return out
 
     def _notable_body(self, out: list[Alert], state: CommanderState, body_id: int, event: str) -> None:
-        from openelite.advisor.callouts import body_notes
+        from openelite.advisor.callouts import body_notes, related
 
         b = state.bodies.get(body_id)
         if not b or not b.body_name:
             return
-        notes = body_notes(b)
-        # Said again only when a later scan adds to what was said (life signals come after the first scan).
-        if len(notes) > self._notable.get(b.body_name, 0):
-            self._notable[b.body_name] = len(notes)
-            self._emit(out, f"notable:{b.body_name}:{len(notes)}", "info", f"Notable: {b.body_name}", _sentence("; ".join(notes)).strip(), cooldown=5, event=event)
+        # A moon scanned before its parent, or the first of a binary pair, gains notes when the other is scanned.
+        for x in [b, *related(b, state.bodies)]:
+            notes = body_notes(x, state.bodies)
+            # Said again only when a later scan adds to what was said (life signals come after the first scan).
+            if len(notes) > self._notable.get(x.body_name, 0):
+                self._notable[x.body_name] = len(notes)
+                self._emit(out, f"notable:{x.body_name}:{len(notes)}", "info", f"Notable: {x.body_name}", _sentence("; ".join(notes)).strip(), cooldown=5, event=event)
 
     def _material_target(self, out: list[Alert], state: CommanderState, sym: str, gained: int, event: str) -> None:
         if not self.material_targets or not sym or gained <= 0:

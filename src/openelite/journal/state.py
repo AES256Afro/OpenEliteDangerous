@@ -328,6 +328,7 @@ class Body(BaseModel):
     rotation_period: float = 0.0  # seconds, negative for retrograde
     orbital_period: float = 0.0  # seconds
     tidal_lock: bool = False
+    semi_major_axis: float = 0.0  # metres, around the first parent
 
 
 class SystemVisit(BaseModel):
@@ -1514,6 +1515,7 @@ class CommanderState(BaseModel):
         body.rotation_period = float(ev.get("RotationPeriod") or 0.0)
         body.orbital_period = float(ev.get("OrbitalPeriod") or 0.0)
         body.tidal_lock = bool(ev.get("TidalLock", False))
+        body.semi_major_axis = float(ev.get("SemiMajorAxis") or 0.0)
         is_new = bid not in self.bodies
         self.bodies[bid] = body
         if is_new and ev.get("ScanType") != "NavBeaconDetail":
