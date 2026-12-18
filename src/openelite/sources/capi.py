@@ -61,6 +61,15 @@ def parse_callback(text: str) -> tuple[str, str]:
     return code, state
 
 
+def carrier_name(v: Any) -> str:
+    """The companion API sends a carrier's vanity name hex-encoded."""
+    s = str(v or "")
+    try:
+        return bytes.fromhex(s).decode("utf-8").strip() if s and len(s) % 2 == 0 else s
+    except ValueError:
+        return s
+
+
 def _summary(profile: dict[str, Any]) -> dict[str, Any]:
     c = profile.get("commander") or {}
     ship = profile.get("ship") or {}
@@ -281,7 +290,7 @@ class Capi:
                 carrier = self.get("/fleetcarrier", legacy)
                 if isinstance(carrier, dict):
                     atomic_write_text(self.folder / "fleetcarrier.json", json.dumps(carrier, indent=1))
-                    out["carrier"] = (carrier.get("name") or {}).get("vanityName", "") if isinstance(carrier.get("name"), dict) else ""
+                    out["carrier"] = carrier_name((carrier.get("name") or {}).get("vanityName", "")) if isinstance(carrier.get("name"), dict) else ""
             out["pulled_at"] = self.last_pull_at
             self.last_result = out
             self.last_error = ""

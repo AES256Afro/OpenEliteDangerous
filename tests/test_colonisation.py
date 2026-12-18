@@ -161,3 +161,32 @@ def test_no_mission_board_line_at_a_construction_site():
               "StationType": "Coriolis", "StationServices": ["dock", "missions", "commodities"]})
     onfoot = next(c for c in tonight(st) if c["key"] == "onfoot")
     assert any("mission board" in x for x in onfoot["lines"])
+
+
+def test_carrier_cargo_from_the_companion_api(tmp_path):
+    fc = tmp_path / "fleetcarrier.json"
+    fc.write_text(json.dumps({"name": {"callsign": "X9X-99X", "vanityName": "48617070792048617573"}, "cargo": [
+        {"commodity": "Steel", "qty": 3000, "stolen": False}, {"commodity": "Steel", "qty": 500, "stolen": False},
+        {"commodity": "CMMComposite", "qty": 200, "stolen": False}, {"commodity": "Gold", "qty": 50, "stolen": True}]}), encoding="utf-8")
+    carrier = colony.carrier_cargo(fc)
+    assert carrier["name"] == "Happy Haus" and carrier["cargo"] == {"steel": 3500, "cmmcomposite": 200}
+    st = hauler()
+    v = colony.colonisation_view(st, datetime(2026, 12, 15, 11, tzinfo=UTC), carrier=carrier)
+    d = v["depots"][0]
+    by = {n["symbol"]: n for n in d["needs"]}
+    # Steel: 4,000 left, 400 in the hold, so the carrier covers 3,500 of the other 3,600.
+    assert by["steel"]["on_carrier"] == 3500 and by["cmmcomposite"]["on_carrier"] == 200 and by["water"]["on_carrier"] == 0
+    assert d["on_carrier"] == 3700 and v["carrier"]["tonnes"] == 3700 and v["carrier"]["callsign"] == "X9X-99X"
+    assert colony.carrier_cargo(tmp_path / "missing.json") is None
+
+
+def test_hidden_sites(tmp_path):
+    st = hauler()
+    h = colony.Hidden(tmp_path / "colonisation_hidden.json")
+    assert h.get() == set()
+    h.set(SITE, True)
+    v = colony.colonisation_view(st, datetime(2026, 12, 15, 11, tzinfo=UTC), hidden=h.get())
+    assert v["depots"] == [] and v["hidden"] == 1
+    v = colony.colonisation_view(st, datetime(2026, 12, 15, 11, tzinfo=UTC), hidden=h.get(), show_hidden=True)
+    assert v["depots"][0]["hidden"] is True
+    assert h.set(SITE, False) == set()

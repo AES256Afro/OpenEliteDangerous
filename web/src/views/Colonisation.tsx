@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '../api'
 import { ago, ly, num } from '../format'
 import type { ColonisationView as View, ColonyDepot, ColonyMarkets, CommanderState } from '../types'
 import { Badge, Bar, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Stat, useFetch } from '../ui'
@@ -96,7 +97,7 @@ function Markets({ d, here }: { d: ColonyDepot; here: string }) {
   )
 }
 
-function DepotPanel({ d, here }: { d: ColonyDepot; here: string }) {
+function DepotPanel({ d, here, carrier, onHide }: { d: ColonyDepot; here: string; carrier: View['carrier']; onHide: (hidden: boolean) => void }) {
   const open = d.needs.filter((n) => n.left > 0)
   const done = d.needs.filter((n) => n.left === 0)
   const status = d.failed ? <Badge tone="bad">failed</Badge> : d.complete ? <Badge tone="ok">complete</Badge> : d.here ? <Badge tone="accent">docked here</Badge> : null
@@ -109,7 +110,10 @@ function DepotPanel({ d, here }: { d: ColonyDepot; here: string }) {
       }
       actions={
         <span className="muted">
-          {d.system}, read {ago(d.updated)} <PlotIt system={d.system} here={here} /> <OpenIn system={d.system} station={d.station} marketId={d.market_id} />
+          {d.system}, read {ago(d.updated)} <PlotIt system={d.system} here={here} /> <OpenIn system={d.system} station={d.station} marketId={d.market_id} />{' '}
+          <button type="button" className="link-btn plot-it" onClick={() => onHide(!d.hidden)} title={d.hidden ? 'Show this site in the list again' : 'Take this site off the list; hidden sites stay one click away at the bottom'}>
+            {d.hidden ? 'unhide' : 'hide'}
+          </button>
         </span>
       }
     >
@@ -133,6 +137,14 @@ function DepotPanel({ d, here }: { d: ColonyDepot; here: string }) {
           {d.here ? ': deliver it from the construction panel.' : '.'}
         </div>
       )}
+      {carrier && !d.complete && d.left > 0 && (
+        <p className="small muted" style={{ marginTop: 10 }}>
+          {d.on_carrier > 0
+            ? `Your carrier ${carrier.name || carrier.callsign} held ${num(d.on_carrier)} t of what is left here`
+            : `Your carrier ${carrier.name || carrier.callsign} held nothing on this list`}{' '}
+          when the companion API last read it, {ago(carrier.at)}. Press Pull in Settings to read it again.
+        </p>
+      )}
       {open.length > 0 && (
         <table className="grid" style={{ marginTop: 12 }}>
           <thead>
@@ -140,6 +152,7 @@ function DepotPanel({ d, here }: { d: ColonyDepot; here: string }) {
               <th>Commodity</th>
               <th className="num">Left</th>
               <th className="num">In hold</th>
+              {carrier && <th className="num">Carrier</th>}
               <th className="num">By you</th>
               <th />
             </tr>
@@ -153,6 +166,7 @@ function DepotPanel({ d, here }: { d: ColonyDepot; here: string }) {
                   <div className="small muted">of {num(n.required)}</div>
                 </td>
                 <td className="num">{n.in_hold ? num(n.in_hold) : ''}</td>
+                {carrier && <td className="num">{n.on_carrier ? num(n.on_carrier) : ''}</td>}
                 <td className="num muted">{n.mine ? num(n.mine) : ''}</td>
                 <td className="small" style={{ whiteSpace: 'nowrap' }}>
                   <a href={`#/finders/buy/${encodeURIComponent(n.name)}/${Math.min(n.left, d.cargo_capacity || n.left)}/${encodeURIComponent(d.system)}`}>where to buy</a>
@@ -173,8 +187,14 @@ function DepotPanel({ d, here }: { d: ColonyDepot; here: string }) {
 }
 
 export function Colonisation({ state }: { state: CommanderState }) {
-  const v = useFetch<View>('/api/colonisation', state.version)
+  const [showHidden, setShowHidden] = useState(false)
+  const [bump, setBump] = useState(0)
+  const v = useFetch<View>(`/api/colonisation?show_hidden=${showHidden}`, state.version + bump)
   const data = v.data
+  const hide = async (market_id: number, hidden: boolean) => {
+    await api.post('/api/colonisation/hide', { market_id, hidden })
+    setBump((n) => n + 1)
+  }
   const here = state.location.system
   return (
     <div className="stack">
@@ -207,13 +227,20 @@ export function Colonisation({ state }: { state: CommanderState }) {
           </p>
         </Panel>
       ))}
-      {data && data.depots.length === 0 && (
+      {data && data.depots.length === 0 && data.hidden === 0 && (
         <Empty>
           No construction site in the journal yet. Dock at a Colonisation Ship or a construction site and its list shows here. <Ext href="https://ravencolonial.com/">Raven Colonial</Ext> lists projects that want haulers (Spansh's station data keeps the construction type on
           finished sites, so the app does not search for open ones). To claim a system yourself, start at a <a href="#/finders/service/colonisation">System Colonisation contact</a>; the <a href="#/activities/colonization">colonisation guide</a> covers ships and the hauling loop.
         </Empty>
       )}
-      {data?.depots.map((d) => <DepotPanel key={d.market_id} d={d} here={here} />)}
+      {data?.depots.map((d) => <DepotPanel key={d.market_id} d={d} here={here} carrier={data.carrier} onHide={(h) => hide(d.market_id, h)} />)}
+      {data && (data.hidden > 0 || showHidden) && (
+        <p className="small muted">
+          <button type="button" className="link-btn" onClick={() => setShowHidden(!showHidden)}>
+            {showHidden ? 'Leave the hidden sites out' : `Show ${num(data.hidden)} hidden site${data.hidden === 1 ? '' : 's'}`}
+          </button>
+        </p>
+      )}
       {data && data.depots.length > 0 && <p className="small muted">Sites leave this list 14 days after they finish, or after 90 days without a visit.</p>}
     </div>
   )

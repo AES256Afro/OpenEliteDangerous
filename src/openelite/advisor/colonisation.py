@@ -6,18 +6,24 @@ docked at a site, so a site shows here once you have docked there) and Colonisat
 Claim timings are from the wiki's System Colonisation page: the beacon must go up within 24 hours
 of the claim and the primary port must be finished within four weeks, or the claim is revoked and
 the goods are lost. Frontier's own guide says only "a fixed period", so the dates are approximate.
+
+Carrier cargo comes from the companion API's /fleetcarrier answer (saved at each Pull): the journal
+logs transfers to and from a carrier but never the whole hold, so it cannot be rebuilt from events.
 """
 
 from __future__ import annotations
 
+import json
 import math
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 
 from openelite.advisor.finders import commodity_name, pad_for
 from openelite.advisor.powerplay import cycle_bounds
-from openelite.journal.state import CommanderState, Depot
+from openelite.journal.state import CommanderState, Depot, _commodity
 from openelite.sources import spansh
+from openelite.sources.capi import carrier_name
 from openelite.sources.http import Cache
 
 BEACON_HOURS = 24
@@ -69,24 +75,45 @@ def _name(need_name: str, label: str) -> str:
     return label or commodity_name(need_name)
 
 
-def depot_view(state: CommanderState, d: Depot, now: datetime) -> dict[str, Any]:
+def carrier_cargo(path: Path) -> dict[str, Any] | None:
+    """The carrier's hold from the last companion API pull: {name, callsign, at, cargo: {commodity: tonnes}}."""
+    try:
+        fc = json.loads(path.read_text(encoding="utf-8"))
+        at = datetime.fromtimestamp(path.stat().st_mtime, UTC).isoformat()
+    except (OSError, ValueError):
+        return None
+    if not isinstance(fc, dict):
+        return None
+    name = fc.get("name") if isinstance(fc.get("name"), dict) else {}
+    cargo: dict[str, int] = {}
+    for c in fc.get("cargo") or []:
+        if isinstance(c, dict) and c.get("commodity") and not c.get("stolen"):
+            k = _commodity(c["commodity"])
+            cargo[k] = cargo.get(k, 0) + int(c.get("qty") or 0)
+    return {"name": carrier_name(name.get("vanityName")), "callsign": name.get("callsign", ""), "at": at, "cargo": cargo}
+
+
+def depot_view(state: CommanderState, d: Depot, now: datetime, carrier: dict[str, int] | None = None) -> dict[str, Any]:
+    carrier = carrier or {}
     ship = state.current_ship
     cap = ship.cargo_capacity if ship else 0
     rows = []
     for n in d.needs:
         left = max(0, n.required - n.provided)
+        held = min(left, state.cargo.get(n.name, 0)) if left else 0
         rows.append({
             "symbol": n.name, "name": _name(n.name, n.label), "required": n.required, "provided": n.provided, "left": left,
-            "in_hold": min(left, state.cargo.get(n.name, 0)) if left else 0, "mine": d.mine.get(n.name, 0),
+            "in_hold": held, "mine": d.mine.get(n.name, 0), "on_carrier": min(left - held, carrier.get(n.name, 0)) if left else 0,
         })
     rows.sort(key=lambda r: (r["left"] == 0, -r["left"], r["name"]))
     left = sum(r["left"] for r in rows)
     total = sum(r["required"] for r in rows)
     in_hold = sum(r["in_hold"] for r in rows)
+    on_carrier = sum(r["on_carrier"] for r in rows)
     out: dict[str, Any] = {
         "market_id": d.market_id, "system": d.system, "station": station_label(d.station) or f"Market {d.market_id}", "kind": _kind(d),
         "progress": round(d.progress, 4), "complete": d.complete, "failed": d.failed, "updated": d.updated, "first_seen": d.first_seen,
-        "needs": rows, "left": left, "total": total, "in_hold": in_hold, "mine": sum(d.mine.values()), "last_delivery": d.last_delivery,
+        "needs": rows, "left": left, "total": total, "in_hold": in_hold, "on_carrier": on_carrier, "mine": sum(d.mine.values()), "last_delivery": d.last_delivery,
         "cargo_capacity": cap, "trips": math.ceil((left - in_hold) / cap) + (1 if in_hold else 0) if cap and left else 0,
         "here": state.location.docked and state.location.market_id == d.market_id,
         "opens_at": None,
@@ -115,13 +142,41 @@ def claim_view(state: CommanderState, now: datetime) -> list[dict[str, Any]]:
     return out
 
 
-def colonisation_view(state: CommanderState, now: datetime | None = None) -> dict[str, Any]:
+class Hidden:
+    """Sites the commander hid from the page (docked once, not hauling for them), by market id."""
+
+    def __init__(self, path: Path):
+        self.path = path
+
+    def get(self) -> set[int]:
+        try:
+            return {int(x) for x in json.loads(self.path.read_text(encoding="utf-8"))}
+        except (OSError, ValueError, TypeError):
+            return set()
+
+    def set(self, market_id: int, hidden: bool) -> set[int]:
+        ids = self.get()
+        (ids.add if hidden else ids.discard)(int(market_id))
+        self.path.write_text(json.dumps(sorted(ids)), encoding="utf-8")
+        return ids
+
+
+def colonisation_view(state: CommanderState, now: datetime | None = None, carrier: dict[str, Any] | None = None,
+                      hidden: set[int] | None = None, show_hidden: bool = False) -> dict[str, Any]:
     now = now or datetime.now(UTC)
-    depots = [depot_view(state, d, now) for d in state.depots.values()]
+    hidden = hidden or set()
+    depots = [depot_view(state, d, now, (carrier or {}).get("cargo")) for d in state.depots.values()]
+    for d in depots:
+        d["hidden"] = d["market_id"] in hidden
+    hidden_count = sum(1 for d in depots if d["hidden"])
+    if not show_hidden:
+        depots = [d for d in depots if not d["hidden"]]
     # Sites you are hauling for first, then the one you are docked at, then by last update.
     depots.sort(key=lambda d: (d["complete"] or d["failed"], not (d["mine"] or d["here"]), -_epoch(d["updated"])))
     ship = state.current_ship
-    return {"depots": depots, "claims": claim_view(state, now), "pad": pad_for(state), "ship_cargo": ship.cargo_capacity if ship else 0}
+    fc = {k: carrier[k] for k in ("name", "callsign", "at")} | {"tonnes": sum(carrier["cargo"].values())} if carrier else None
+    return {"depots": depots, "claims": claim_view(state, now), "pad": pad_for(state), "ship_cargo": ship.cargo_capacity if ship else 0, "carrier": fc,
+            "hidden": hidden_count}
 
 
 def markets(cache: Cache, state: CommanderState, market_id: int, reference: str, *, max_ly: float = 40, max_age_days: int = 7) -> dict[str, Any]:

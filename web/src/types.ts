@@ -1107,6 +1107,7 @@ export interface ColonyNeed {
   left: number
   in_hold: number
   mine: number
+  on_carrier: number
 }
 
 export interface ColonyDepot {
@@ -1123,12 +1124,14 @@ export interface ColonyDepot {
   left: number
   total: number
   in_hold: number
+  on_carrier: number
   mine: number
   last_delivery: string
   cargo_capacity: number
   trips: number
   here: boolean
   opens_at: string | null
+  hidden: boolean
 }
 
 export interface ColonyClaim {
@@ -1145,6 +1148,8 @@ export interface ColonisationView {
   claims: ColonyClaim[]
   pad: string
   ship_cargo: number
+  carrier: { name: string; callsign: string; at: string; tonnes: number } | null
+  hidden: number
 }
 
 export interface ColonyMarketRow {

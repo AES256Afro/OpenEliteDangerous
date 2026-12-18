@@ -86,6 +86,11 @@ def static_dir() -> Path | None:
     return None
 
 
+class HideRequest(BaseModel):
+    market_id: int
+    hidden: bool = True
+
+
 class PastedLink(BaseModel):
     text: str
 
@@ -801,9 +806,16 @@ def create_app(runtime: Runtime) -> FastAPI:
         except Exception as e:
             raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute.") from e
 
+    colony_hidden = colony.Hidden(runtime.store.home / "colonisation_hidden.json")
+
     @app.get("/api/colonisation")
-    async def colonisation():
-        return colonisation_view(runtime.snapshot())
+    async def colonisation(show_hidden: bool = False):
+        return colonisation_view(runtime.snapshot(), carrier=colony.carrier_cargo(runtime.capi.folder / "fleetcarrier.json"),
+                                 hidden=colony_hidden.get(), show_hidden=show_hidden)
+
+    @app.post("/api/colonisation/hide")
+    async def colonisation_hide(body: HideRequest):
+        return {"hidden": sorted(colony_hidden.set(body.market_id, body.hidden))}
 
     @app.get("/api/colonisation/markets")
     async def colonisation_markets(market_id: int, system: str = "", max_ly: float = 40, max_age: int = 7):
