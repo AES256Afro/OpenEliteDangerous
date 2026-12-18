@@ -34,6 +34,15 @@ def _iso_days_before(ts: str, days: int) -> str:
     return (t - timedelta(days=days)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _species_base(symbol: str) -> str:
+    """"$Codex_Ent_Stratum_07_K_Name;" (a colour variant) -> "$Codex_Ent_Stratum_07_Name;". Numbered species
+    carry the colour after the number; others ("$Codex_Ent_Cone_Name;") are kept as they are."""
+    parts = symbol.removesuffix("_Name;").split("_")
+    if len(parts) >= 2 and parts[-2].isdigit() and not parts[-1].isdigit():
+        parts = parts[:-1]
+    return "_".join(parts) + "_Name;"
+
+
 def _commodity(name: Any) -> str:
     """"$CMMComposite_name;" (depot, Market.json) and "cmmcomposite" (cargo) to one key."""
     s = str(name or "").strip().lower()
@@ -431,6 +440,11 @@ class CommanderState(BaseModel):
     market_stock_id: int = 0
     # The last station with a market docked at, so trade plans can start there after undocking.
     last_dock: dict[str, Any] = Field(default_factory=dict)
+    # From the journals on this PC: every species analysed or seen (by its base codex symbol), every codex
+    # entry once per region, and the time of the first event, which bounds what "never logged" can mean.
+    species_logged: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    codex: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    journal_since: str = ""
     market_stock: dict[str, dict[str, Any]] = Field(default_factory=dict)
     carrier: dict[str, Any] = Field(default_factory=dict)
     recent_events: list[dict[str, Any]] = Field(default_factory=list)
@@ -453,6 +467,8 @@ class CommanderState(BaseModel):
         return ship
 
     def _note(self, ev: dict[str, Any]) -> None:
+        if not self.journal_since and ev.get("timestamp"):
+            self.journal_since = str(ev["timestamp"])
         self.session.events += 1
         self.session.last_event_time = _ts(ev)
         self.session.last_event_name = str(ev.get("event", ""))
@@ -1404,6 +1420,22 @@ class CommanderState(BaseModel):
             self.unsold_exploration[key]["mapped"] = True
             self.unsold_exploration[key]["efficient"] = self.unsold_exploration[key].get("efficient") or body.mapped_efficiently
 
+    def _on_CodexEntry(self, ev: dict[str, Any]) -> None:
+        name = str(ev.get("Name", ""))
+        if not name:
+            return
+        region = str(ev.get("Region_Localised") or ev.get("Region") or "")
+        key = f"{name}|{region}"
+        if key not in self.codex:
+            self.codex[key] = {
+                "name": name, "label": ev.get("Name_Localised") or name, "category": ev.get("Category_Localised") or ev.get("Category", ""),
+                "subcategory": ev.get("SubCategory_Localised") or ev.get("SubCategory", ""), "region": region,
+                "system": ev.get("System", ""), "at": _ts(ev), "new": bool(ev.get("IsNewEntry")),
+            }
+        if "Biology" in str(ev.get("Category", "")) and name.startswith("$Codex_Ent_"):
+            rec = self.species_logged.setdefault(_species_base(name), {"first_at": _ts(ev), "system": ev.get("System", "")})
+            rec["seen"] = True
+
     def _on_SAASignalsFound(self, ev: dict[str, Any]) -> None:
         bid = int(ev.get("BodyID") or 0)
         body = self.bodies.get(bid) or Body(body_name=ev.get("BodyName", ""), body_id=bid)
@@ -1472,6 +1504,9 @@ class CommanderState(BaseModel):
         cur["samples"] = list(cur.get("samples") or []) + [self._sample_position(ev)]
         if stage == 3:
             self.totals.organic_species_logged += 1
+            if symbol:
+                rec = self.species_logged.setdefault(_species_base(symbol), {"first_at": _ts(ev), "system": self.location.system})
+                rec["analysed"] = True
             self.unsold_organic.append({
                 "system": self.location.system,
                 "system_address": int(ev.get("SystemAddress") or 0),

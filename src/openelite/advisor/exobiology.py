@@ -374,3 +374,62 @@ def view(state: CommanderState, known: dict[str, list[dict[str, Any]]] | None = 
         "bodies_scanned": len([b for b in state.bodies.values() if not b.star_type]),
         "system_body_count": state.system_body_count,
     }
+
+
+def gaps(state: CommanderState) -> dict[str, Any]:
+    """Species the journals on this PC never show analysed, dearest first, and what the codex in them holds."""
+    cat = catalogue()["species"]
+    logged = state.species_logged
+    rows = []
+    for sym, s in cat.items():
+        rec = logged.get(sym) or {}
+        if rec.get("analysed"):
+            continue
+        rows.append({"symbol": sym, "name": s["name"], "genus": s["genus_name"], "value": s["value"] or 0, "seen": bool(rec.get("seen")),
+                     "finds": s.get("finds") or 0})
+    rows.sort(key=lambda r: (-r["value"], r["name"]))
+    by_cat: dict[str, int] = {}
+    regions = set()
+    for c in state.codex.values():
+        by_cat[c["category"]] = by_cat.get(c["category"], 0) + 1
+        if c["region"]:
+            regions.add(c["region"])
+    return {
+        "total": len(cat), "analysed": sum(1 for sym in cat if (logged.get(sym) or {}).get("analysed")), "rows": rows,
+        "since": state.journal_since, "codex": dict(sorted(by_cat.items(), key=lambda kv: -kv[1])), "regions": sorted(regions),
+    }
+
+
+def never_logged(state: CommanderState, bv: dict[str, Any]) -> list[dict[str, Any]]:
+    """Candidates on a body (from body_view) in its confirmed genera that the journals never show analysed."""
+    logged = state.species_logged
+    out = []
+    for g in bv["genera"]:
+        if not g["confirmed"]:
+            continue
+        for s in g["species"]:
+            if not (logged.get(s["symbol"]) or {}).get("analysed"):
+                out.append(s)
+    return sorted(out, key=lambda s: -(s["value"] or 0))
+
+
+def nearest_known(cache: Any, reference: str, name: str, size: int = 5) -> dict[str, Any]:
+    """The nearest bodies where commanders logged a species and shared it (Spansh body search on landmarks)."""
+    # Imported here so the species data does not pull the HTTP client in at import time.
+    from openelite.sources import spansh
+
+    s = species_of(name=name)
+    if not s:
+        raise ValueError(f"No species called {name}.")
+    raw, env = spansh.search_bodies(cache, reference, {"landmarks": [{"subtype": s["name"]}]}, [{"distance": {"direction": "asc"}}], size=size)
+    rows = []
+    for b in raw:
+        marks = [m for m in b.get("landmarks") or [] if m.get("subtype") == s["name"]]
+        rows.append({
+            "body": b.get("name", ""), "system": b.get("system_name", ""), "distance_ly": round(float(b.get("distance") or 0), 1),
+            "distance_ls": round(float(b.get("distance_to_arrival") or 0)), "gravity_g": round(float(b.get("gravity") or 0), 2),
+            "variants": sorted({m.get("variant", "") for m in marks if m.get("variant")}),
+            "where": [{"lat": round(float(m["latitude"]), 2), "lon": round(float(m["longitude"]), 2)} for m in marks[:3] if m.get("latitude") is not None],
+        })
+    return {"reference": reference, "species": s["name"], "value": s["value"], "rows": rows,
+            "spansh_url": spansh.bodies_page_url(str(env.get("search_reference") or ""))}

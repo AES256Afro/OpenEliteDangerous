@@ -92,7 +92,7 @@ main.content > .wrap { max-width: 1400px; }
 .ph h2 { margin: 0; }
 .ph .actions { font-size: 12px; display: flex; gap: 12px; }
 .pb { padding: 12px 14px; }
-.pb.tight { padding: 0; }
+.pb.tight { padding: 0; overflow-x: auto; }
 .cols { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; align-items: start; }
 .cols.even { grid-template-columns: 1fr 1fr; }
 .cols.three { grid-template-columns: 1fr 1fr 1fr; }

@@ -126,7 +126,14 @@ def tonight(state: CommanderState, trade_line: str = "") -> list[dict[str, Any]]
                 lines.append(f"{n} sample{'s' if n != 1 else ''} aboard worth {u['base'] / 1e6:.1f}M Cr; sell at Vista Genomics.")
             else:
                 lines.append(f"{state.totals.organic_species_logged} species fully scanned this journal.")
-            ready = "What each body can grow, sample distances, a loop of bio-rich systems"
+            if state.session.odyssey:
+                from openelite.advisor.exobiology import gaps
+
+                gp = gaps(state)
+                if gp["rows"] and gp["rows"][0]["value"]:
+                    top = gp["rows"][0]
+                    lines.append(f"{gp['analysed']} of {gp['total']} species analysed in your journals; the dearest still to do is {top['name']} ({top['value'] / 1e6:.1f}M Cr).")
+            ready = "What each body can grow, sample distances, species not analysed yet and the nearest known find"
         elif key == "fight":
             fighters = _owned_for(state, "fight")
             if cur and cur.ship_type in ROLES["fight"]:

@@ -740,6 +740,23 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def exobiology_species():
         return exo.species_table()
 
+    @app.get("/api/exobiology/gaps")
+    async def exobiology_gaps():
+        return exo.gaps(runtime.snapshot())
+
+    @app.get("/api/exobiology/nearest")
+    async def exobiology_nearest(species: str, system: str = ""):
+        snap = runtime.snapshot()
+        ref = (system or snap.location.system).strip()
+        if not ref:
+            raise HTTPException(400, "No current system yet.")
+        try:
+            return await asyncio.to_thread(exo.nearest_known, cache, ref, species)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except Exception as e:
+            raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute.") from e
+
     @app.get("/api/colonisation")
     async def colonisation():
         return colonisation_view(runtime.snapshot())

@@ -263,6 +263,12 @@ class AlertEngine:
                     if bv["high"]:
                         worth = f"{bv['low'] / 1e6:.1f}M" if bv["low"] == bv["high"] else f"{bv['low'] / 1e6:.1f}M to {bv['high'] / 1e6:.1f}M"
                         detail += f". Worth {worth} Cr" + (f", up to x{bv['multiplier']} as first footfall" if bv["first_footfall"] else "") + "."
+                    from openelite.advisor.exobiology import never_logged
+
+                    new = never_logged(state, bv)
+                    if new:
+                        names = ", ".join(s["name"] for s in new[:3]) + (f" and {len(new) - 3} more" if len(new) > 3 else "")
+                        detail += f" Not analysed in your journals yet: {names}."
                 self._emit(out, f"bio:{ev.get('BodyName')}", "info", f"{len(genuses)} biological {'signal' if len(genuses) == 1 else 'signals'} on {ev.get('BodyName')}", detail, cooldown=5, event=name)
 
         # Tips with a trigger of their own (kb/tips.yaml names these keys).

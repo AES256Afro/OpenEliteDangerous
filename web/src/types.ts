@@ -1299,3 +1299,29 @@ export interface Hotspots {
   spansh_url: string
   fetched_at: number | null
 }
+
+export interface ExoGapRow {
+  symbol: string
+  name: string
+  genus: string
+  value: number
+  seen: boolean
+  finds: number
+}
+
+export interface ExoGaps {
+  total: number
+  analysed: number
+  rows: ExoGapRow[]
+  since: string
+  codex: Record<string, number>
+  regions: string[]
+}
+
+export interface ExoNearest {
+  reference: string
+  species: string
+  value: number | null
+  rows: { body: string; system: string; distance_ly: number; distance_ls: number; gravity_g: number; variants: string[]; where: { lat: number; lon: number }[] }[]
+  spansh_url: string
+}

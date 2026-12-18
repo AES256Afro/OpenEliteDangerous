@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react'
 import { api } from '../api'
-import { cr, mcr, num } from '../format'
-import type { CommanderState } from '../types'
-import { Badge, Empty, ErrorLine, Ext, Panel, Stat, useFetch } from '../ui'
+import { cr, ly, mcr, num } from '../format'
+import type { CommanderState, ExoGaps, ExoNearest } from '../types'
+import { Badge, Empty, ErrorLine, Ext, Panel, PlotIt, Stat, useFetch } from '../ui'
 
 interface Candidate {
   symbol: string
@@ -122,6 +122,7 @@ export function Exobiology({ state, nav }: { state: CommanderState; nav: (to: st
       )}
       {d && <SystemPanel d={d} />}
       {d && <LoopPanel state={state} nav={nav} />}
+      <GapsPanel state={state} />
       <SpeciesPanel />
     </div>
   )
@@ -440,5 +441,89 @@ function SpeciesPanel() {
         </tbody>
       </table>
     </Panel>
+  )
+}
+
+function GapsPanel({ state }: { state: CommanderState }) {
+  const g = useFetch<ExoGaps>('/api/exobiology/gaps', state.version)
+  const [all, setAll] = useState(false)
+  const [open, setOpen] = useState('')
+  const d = g.data
+  if (!d) return <ErrorLine error={g.error} />
+  const rows = all ? d.rows : d.rows.slice(0, 12)
+  const since = d.since ? new Date(d.since).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+  const codex = Object.entries(d.codex)
+  return (
+    <Panel title={`Not analysed yet: ${d.rows.length} of ${d.total} species`} tight>
+      <p className="small muted" style={{ margin: '8px 12px' }}>
+        From the journals on this PC{since ? `, which start ${since}` : ''}: a species counts once all three samples are analysed. Older journals copied into the journal folder fill this in.
+        {codex.length > 0 && ` Codex entries in them: ${codex.map(([c, n]) => `${num(n)} ${c.toLowerCase()}`).join(', ')}, across ${d.regions.length} region${d.regions.length === 1 ? '' : 's'}.`}{' '}
+        "Nearest known" asks Spansh for the closest bodies where commanders logged the species and shared it.
+      </p>
+      {d.rows.length === 0 ? (
+        <Empty>Every species in the catalogue is analysed in these journals.</Empty>
+      ) : (
+        <table className="grid">
+          <thead>
+            <tr>
+              <th>Species</th>
+              <th className="num">Value</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <GapRow key={r.symbol} r={r} open={open === r.name} onToggle={() => setOpen(open === r.name ? '' : r.name)} here={state.location.system} />
+            ))}
+          </tbody>
+        </table>
+      )}
+      {d.rows.length > 12 && (
+        <div className="btn-row" style={{ margin: '8px 12px' }}>
+          <button className="btn small" onClick={() => setAll(!all)}>
+            {all ? 'Show the 12 dearest' : `Show all ${d.rows.length}`}
+          </button>
+        </div>
+      )}
+    </Panel>
+  )
+}
+
+function GapRow({ r, open, onToggle, here }: { r: ExoGaps['rows'][number]; open: boolean; onToggle: () => void; here: string }) {
+  const n = useFetch<ExoNearest>(open ? `/api/exobiology/nearest?species=${encodeURIComponent(r.name)}` : null, 0)
+  return (
+    <>
+      <tr>
+        <td>
+          {r.name} {r.seen && <Badge tone="accent">seen, not analysed</Badge>}
+          <div className="small muted">
+            {r.genus} · {num(r.finds)} finds shared
+          </div>
+        </td>
+        <td className="num">{r.value ? mcr(r.value) : 'unknown'}</td>
+        <td style={{ whiteSpace: 'nowrap' }}>
+          <button className="btn small" onClick={onToggle}>
+            {open ? 'Hide' : 'Nearest known'}
+          </button>
+        </td>
+      </tr>
+      {open && (
+        <tr>
+          <td colSpan={3}>
+            <ErrorLine error={n.error} />
+            {n.loading && <span className="small muted">Asking Spansh.</span>}
+            {n.data && n.data.rows.length === 0 && <span className="small muted">Spansh has no shared find of it.</span>}
+            {n.data &&
+              n.data.rows.map((b) => (
+                <div key={b.body} className="small" style={{ marginBottom: 4 }}>
+                  <strong>{b.body}</strong> <span className="muted">{ly(b.distance_ly)}, {num(b.distance_ls)} Ls from arrival, {b.gravity_g} g{b.variants.length ? `, ${b.variants.join(', ')}` : ''}</span>
+                  {b.where.length > 0 && <span className="faint"> at {b.where.map((w) => `${w.lat}, ${w.lon}`).join('; ')}</span>} <PlotIt system={b.system} here={here} />
+                </div>
+              ))}
+            {n.data?.spansh_url && <Ext href={n.data.spansh_url}>More on Spansh</Ext>}
+          </td>
+        </tr>
+      )}
+    </>
   )
 }
