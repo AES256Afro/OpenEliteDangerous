@@ -24,7 +24,7 @@ SECTIONS = [
     {"key": "location", "label": "Location, fuel, cargo and legal state"},
     {"key": "missions", "label": "Active missions"},
     {"key": "progress", "label": "Credits, ranks, engineers and Powerplay"},
-    {"key": "fleet", "label": "Other ships and where they are"},
+    {"key": "fleet", "label": "Other ships, where they are and their fits"},
     {"key": "materials", "label": "Materials the engineering wishlist is short of"},
     {"key": "tonight", "label": "The Tonight suggestions"},
 ]
@@ -36,7 +36,15 @@ SYSTEM = (
     "knowledge of the game. When the summary lacks what an answer needs, say what is missing and where in the "
     "game to find it. Say so when you are not sure something still holds in the current game version. The "
     "player reads answers between jumps: keep them short and practical, in plain text; short dash lists are "
-    "fine, Markdown headings and bold are not."
+    "fine, Markdown headings and bold are not.\n\n"
+    "The summary lists the fit of every ship the app has seen the player fly, stored ships included, and names "
+    "the ships whose fit it has not seen. The app itself can do much of what an answer may suggest, so point to "
+    "its pages before other websites: Trade (trade routes and loops from Spansh), Find a station (stations "
+    "selling a commodity, module or ship, material traders, technology brokers, interstellar factors, "
+    "shipyards), Route (neutron and jump routes), Engineering (wishlist, finishing a ship, technology brokers, "
+    "Powerplay modules and the weekly cycle), Engineers (unlock steps), Materials, Ships (the fleet), Mining "
+    "(hotspot rings and sell prices), Exobiology, Exploration, Colonisation, Community goals, Sights, Activities "
+    "(guides), This system (factions, conflicts, what pays there), Missions, Loadouts (builder and fits) and Map."
 )
 
 DEFAULT_MODEL = {"anthropic": "claude-opus-5-5"}
@@ -59,19 +67,13 @@ def _ship_line(ship: Ship) -> str:
     return ship_name(ship.ship_type, ship.ship_type_localised)
 
 
-def _ship(state: CommanderState, names: dict[str, str]) -> str:
-    ship = state.current_ship
-    if not ship:
-        return "No ship in the journal yet."
-    lines = [
-        f"Ship: {_ship_line(ship)}. Jump range {ship.max_jump_range:.1f} ly, cargo {ship.cargo_capacity} t, "
-        f"hull {round(ship.hull_health * 100)}%, rebuy {ship.rebuy:,} Cr."
-    ]
+def _fit(ship: Ship, names: dict[str, str], indent: str = "") -> list[str]:
+    lines = []
     for m in ship.modules:
         item = m.item.lower()
         if any(c in item for c in COSMETIC) or any(c in m.slot.lower() for c in SKIP_SLOTS):
             continue
-        text = f"- {m.slot}: {names.get(item, m.item)}"
+        text = f"{indent}- {m.slot}: {names.get(item, m.item)}"
         e = m.engineering
         if e and e.blueprint_name:
             text += f", engineered {e.blueprint_name.replace('_', ' ')} grade {e.level}"
@@ -80,7 +82,18 @@ def _ship(state: CommanderState, names: dict[str, str]) -> str:
         if not m.on:
             text += " (off)"
         lines.append(text)
-    return "\n".join(lines)
+    return lines
+
+
+def _ship(state: CommanderState, names: dict[str, str]) -> str:
+    ship = state.current_ship
+    if not ship:
+        return "No ship in the journal yet."
+    lines = [
+        f"Ship: {_ship_line(ship)}. Jump range {ship.max_jump_range:.1f} ly, cargo {ship.cargo_capacity} t, "
+        f"hull {round(ship.hull_health * 100)}%, rebuy {ship.rebuy:,} Cr."
+    ]
+    return "\n".join(lines + _fit(ship, names))
 
 
 def _location(state: CommanderState) -> str:
@@ -142,7 +155,12 @@ def _progress(state: CommanderState) -> str:
         lines.append("Ranks: " + ", ".join(ranks) + ".")
     unlocked = sorted((e for e in state.engineers.values() if e.progress == "Unlocked"), key=lambda e: e.engineer)
     if unlocked:
-        lines.append("Engineers unlocked: " + ", ".join(f"{e.engineer} (grade {e.rank})" for e in unlocked) + ".")
+        offers = _engineer_offers()
+        lines.append("Engineers unlocked (the player's access grade, then what each one modifies and its top grade):")
+        for e in unlocked:
+            # By id: the journal and the knowledge base quote nicknames differently (Tod 'The Blaster' McQuinn).
+            offer = offers.get(e.engineer_id) or offers.get(e.engineer)
+            lines.append(f"- {e.engineer}: access grade {e.rank}" + (f"; {offer}" if offer else ""))
     invited = sorted(e.engineer for e in state.engineers.values() if e.progress == "Invited")
     if invited:
         lines.append("Engineers that invited the player: " + ", ".join(invited) + ".")
@@ -152,16 +170,46 @@ def _progress(state: CommanderState) -> str:
     return "\n".join(lines)
 
 
-def _fleet(state: CommanderState) -> str:
-    others = [s for sid, s in state.ships.items() if sid != state.current_ship_id]
+def _fleet(state: CommanderState, names: dict[str, str]) -> str:
+    others = sorted((s for sid, s in state.ships.items() if sid != state.current_ship_id), key=lambda s: s.ship_type)
     if not others:
         return "No other ships."
+    here = state.location.station if state.location.docked else ""
     lines = ["Other ships:"]
-    for s in sorted(others, key=lambda s: s.ship_type):
-        where = "in transit" if s.in_transit else ", ".join(x for x in (s.stored_system, s.stored_station) if x) or "location unknown"
-        jump = f", jump range {s.max_jump_range:.1f} ly" if s.max_jump_range else ""
-        lines.append(f"- {_ship_line(s)}: {where}{jump}")
+    unknown = []
+    for s in others:
+        if s.in_transit:
+            where = "in transit"
+        elif here and s.stored_station == here:
+            where = f"here at {here}, where the player is docked"
+        else:
+            where = ", ".join(x for x in (s.stored_system, s.stored_station) if x) or "location unknown"
+        if not s.modules:
+            unknown.append(f"{_ship_line(s)} ({where})")
+            continue
+        facts = [f"jump range {s.max_jump_range:.1f} ly" if s.max_jump_range else "", f"cargo {s.cargo_capacity} t",
+                 f"rebuy {s.rebuy:,} Cr" if s.rebuy else ""]
+        flown = f", fit as of {s.last_seen[:10]}" if s.last_seen else ""
+        lines.append(f"- {_ship_line(s)}: {where}; " + ", ".join(f for f in facts if f) + f"{flown}:")
+        lines += _fit(s, names, indent="  ")
+    if unknown:
+        # The journal records a fit only when the player flies the ship; Frontier's API gives the current ship's alone.
+        lines.append("Ships whose fit the app has not seen (not flown since the oldest journal on this PC): " + "; ".join(unknown) + ".")
     return "\n".join(lines)
+
+
+def _engineer_offers() -> dict[int | str, str]:
+    """What each engineer modifies, keyed by journal id and by name."""
+    from openelite.kb.loader import load
+
+    kb = load("engineers")
+    out: dict[int | str, str] = {}
+    for e in kb.get("ship_engineers", []):
+        out[e["id"]] = out[e["name"]] = ", ".join(f"{m} {g}" for m, g in (e.get("modules") or {}).items())
+    for e in kb.get("odyssey_engineers", []):
+        mods = [*(e.get("suit_mods") or []), *(e.get("weapon_mods") or [])]
+        out[e["id"]] = out[e["name"]] = "on foot: " + ", ".join(str(m) for m in mods)
+    return out
 
 
 def _materials(shopping: list[dict[str, Any]] | None) -> str:
@@ -202,7 +250,7 @@ def context(state: CommanderState, names: dict[str, str], shopping: list[dict[st
     """Every section with its text. The caller decides which are sent."""
     text = {
         "ship": _ship(state, names), "location": _location(state), "missions": _missions(state), "progress": _progress(state),
-        "fleet": _fleet(state), "materials": _materials(shopping), "tonight": _tonight(cards),
+        "fleet": _fleet(state, names), "materials": _materials(shopping), "tonight": _tonight(cards),
     }
     return [{**s, "text": _scrub(text[s["key"]], state)} for s in SECTIONS]
 
@@ -262,7 +310,9 @@ def _ask_claude(model: str, key: str, messages: list[dict[str, str]]) -> dict[st
     text = "".join(b.text for b in resp.content if b.type == "text").strip()
     u = resp.usage
     return {"answer": text, "model": resp.model, "truncated": resp.stop_reason == "max_tokens",
-            "usage": {"input": u.input_tokens, "output": u.output_tokens, "cached": getattr(u, "cache_read_input_tokens", 0) or 0}}
+            # input_tokens leaves out what was written to or read from the cache, so the total is summed here.
+            "usage": {"input": u.input_tokens + (getattr(u, "cache_creation_input_tokens", 0) or 0) + (getattr(u, "cache_read_input_tokens", 0) or 0),
+                      "output": u.output_tokens, "cached": getattr(u, "cache_read_input_tokens", 0) or 0}}
 
 
 def _ask_openai(provider: str, base: str, model: str, key: str, messages: list[dict[str, str]]) -> dict[str, Any]:

@@ -43,6 +43,44 @@ def test_context_sections_leave_out_who_the_player_is():
     assert assistant.message(sections, [], "Hi").startswith("The player chose to send no state")
 
 
+def test_fleet_sends_each_stored_fit_and_names_the_unseen_ones():
+    st = make_state()
+    first = st.current_ship_id
+    st.apply({"timestamp": "2026-12-18T09:00:00Z", "event": "Loadout", "Ship": "anacondamkii", "ShipID": 77, "ShipName": "Big Lady", "ShipIdent": "BL-77",
+              "HullValue": 1, "ModulesValue": 1, "Rebuy": 9_000_000, "CargoCapacity": 256, "MaxJumpRange": 27.4,
+              "Modules": [{"Slot": "LargeHardpoint1", "Item": "hpt_multicannon_gimbal_large", "On": True, "Health": 1.0,
+                           "Engineering": {"BlueprintName": "Weapon_Overcharged", "Level": 5, "ExperimentalEffect_Localised": "Corrosive Shell"}},
+                          {"Slot": "PaintJob", "Item": "paintjob_anacondamkii_red", "On": True}]})
+    # Back into the first ship: the Anaconda is stored here, and a third ship was never flown.
+    st.apply({"timestamp": "2026-12-18T09:10:00Z", "event": "ShipyardSwap", "ShipType": "type9", "ShipID": first, "StoreOldShip": "anacondamkii", "StoreShipID": 77, "MarketID": 1})
+    st.apply({"timestamp": "2026-12-18T09:11:00Z", "event": "StoredShips", "StationName": "Jameson Memorial", "MarketID": 1, "StarSystem": "Shinrarta Dezhra",
+              "ShipsHere": [{"ShipID": 77, "ShipType": "anacondamkii", "Name": "Big Lady", "Value": 150_000_000}],
+              "ShipsRemote": [{"ShipID": 90, "ShipType": "viper", "ShipType_Localised": "Viper Mk III", "StarSystem": "Sol", "ShipMarketID": 2, "Value": 100_000}]})
+    st.current_ship_id = first
+    fleet = {s["key"]: s["text"] for s in assistant.context(st, outfitting_names())}["fleet"]
+    lines = fleet.splitlines()
+    assert lines[1].startswith("- Anaconda Mk II: Shinrarta Dezhra, Jameson Memorial;")
+    assert "jump range 27.4 ly, cargo 256 t, rebuy 9,000,000 Cr, fit as of 2026-12-18:" in lines[1]
+    assert lines[2].startswith("  - LargeHardpoint1: ") and "engineered Weapon Overcharged grade 5 with Corrosive Shell" in lines[2]
+    assert "paintjob" not in fleet.lower() and "Big Lady" not in fleet and "BL-77" not in fleet
+    assert lines[-1] == "Ships whose fit the app has not seen (not flown since the oldest journal on this PC): Viper Mk III (Sol)."
+    st.location.station, st.location.docked = "Jameson Memorial", True
+    docked = {s["key"]: s["text"] for s in assistant.context(st, outfitting_names())}["fleet"]
+    assert docked.splitlines()[1].startswith("- Anaconda Mk II: here at Jameson Memorial, where the player is docked;")
+
+
+def test_engineers_come_with_what_they_modify():
+    st = make_state()
+    st.apply({"timestamp": "2026-12-18T09:00:00Z", "event": "EngineerProgress",
+              "Engineers": [{"Engineer": "Felicity Farseer", "EngineerID": 300100, "Progress": "Unlocked", "Rank": 5},
+                            {"Engineer": "Tod 'The Blaster' McQuinn", "EngineerID": 300260, "Progress": "Unlocked", "Rank": 4},
+                            {"Engineer": "Domino Green", "EngineerID": 400002, "Progress": "Unlocked", "Rank": 1}]})
+    progress = {s["key"]: s["text"] for s in assistant.context(st, outfitting_names())}["progress"]
+    assert "- Felicity Farseer: access grade 5; Frame Shift Drive 5, Detailed Surface Scanner 3, Sensors 3, Thrusters 3, FSD Interdictor 1, Power Plant 1, Shield Booster 1" in progress
+    assert "- Domino Green: access grade 1; on foot: " in progress
+    assert "- Tod 'The Blaster' McQuinn: access grade 4; " in progress
+
+
 def test_history_is_trimmed_to_whole_turns():
     hist = [{"user": f"u{i}", "assistant": f"a{i}"} for i in range(10)] + [{"user": "half"}]
     msgs = assistant._messages(hist, "now")
@@ -75,7 +113,7 @@ def _reply(text="Go to Farseer.", stop="end_turn", category=None):
     return SimpleNamespace(
         content=[SimpleNamespace(type="thinking", thinking=""), SimpleNamespace(type="text", text=text)],
         stop_reason=stop, stop_details=SimpleNamespace(category=category) if stop == "refusal" else None,
-        model="claude-opus-5-5", usage=SimpleNamespace(input_tokens=1200, output_tokens=80, cache_read_input_tokens=0),
+        model="claude-opus-5-5", usage=SimpleNamespace(input_tokens=4, output_tokens=80, cache_creation_input_tokens=1196, cache_read_input_tokens=0),
     )
 
 
