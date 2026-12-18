@@ -54,6 +54,11 @@ export function Commander({ state }: { state: CommanderState }) {
                     </span>
                   </div>
                   <Bar value={rank + prog / 100} max={max} tone={prog >= 100 ? 'ok' : undefined} />
+                  {(k === 'Federation' || k === 'Empire') && rank < max && (
+                    <div className="small" style={{ marginTop: 2 }}>
+                      <a href={`#/path/rank/${k}/next-ship`}>{prog >= 100 ? 'Promotion waiting: how to take it' : 'Path to the next navy ship'}</a>
+                    </div>
+                  )}
                 </div>
               )
             })}

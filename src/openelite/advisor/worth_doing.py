@@ -113,7 +113,7 @@ def worth_doing(state: CommanderState, comfort_mode: bool = True) -> list[dict[s
                 f"{navy} promotion waiting: {cur} to {nxt}",
                 f"Your {key} rank progress is at 100%. A promotion mission from a {key}-aligned faction "
                 "unlocks the next rank (ships like the Clipper, Cutter, Corvette and permits such as Sol need these).",
-                f"Take a Navy mission at any {key} station", view="commander",
+                f"Take a Navy mission at any {key} station", view=f"path/rank/{key}/{state.ranks.get(key, 0) + 1}",
             ))
     for key in ("Combat", "Trade", "Explore", "Exobiologist", "Soldier"):
         if state.progress.get(key, 0) >= 95 and state.ranks.get(key, 0) < 8:

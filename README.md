@@ -5,6 +5,7 @@ A desktop companion for Elite Dangerous (4.5, Odyssey). It reads the game's Play
 What it does today:
 
 - **Tonight**: activity cards written from your fleet and progress, plus a "worth doing" list of account chores (unclaimed vouchers, a promotion waiting, an engineer's invitation, a ship with no docking computer) with a next step for each.
+- **How to get there**: when a page says you lack something (an Artemis suit, the Federal Navy rank for a Corvette), a link opens the steps from where you are: does this station sell it, the nearest that do, the price against your credits, a route, and for ranks what fills the bar, the promotion mission and the aligned stations near you.
 - **Activities**: 16 guides (bounty hunting, combat zones, AX, mining, exploration, exobiology, trading, smuggling, passengers and more) with the ship of yours that suits it best, what its build is missing, the hull to step up to and where it is sold, targets near you.
 - **Loadouts**: a builder that starts from one of your ships (engineering kept), a stock hull or a saved build and shows jump range, power, shield, speed, price and rebuy as you change modules, calibrated to the journal's own figures; import from Coriolis, EDSY and Inara with a slot-by-slot compare; suggested fits at budget, mid, meta and comfort tiers.
 - **Engineering, Engineers, Materials**: finish a ship's engineering with a shopping list and where each material comes from; every engineer with unlock state and requirements; material stores against their caps with sources and trader rates.

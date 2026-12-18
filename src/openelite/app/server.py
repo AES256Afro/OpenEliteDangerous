@@ -25,7 +25,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
-from openelite.advisor import assistant, community, mining, sights
+from openelite.advisor import assistant, community, howto, mining, sights
 from openelite.advisor import bgs as bgs_view
 from openelite.advisor import builder as bld
 from openelite.advisor import colonisation as colony
@@ -416,6 +416,40 @@ def create_app(runtime: Runtime) -> FastAPI:
         out = await asyncio.to_thread(activity_detail, key, snap, rec, EdsmLookup(cache, runtime.bubble), shipyard)
         if out is None:
             raise HTTPException(404, f"No activity called {key}")
+        return out
+
+    # ------------------------------------------------------------ how to get there
+    @app.get("/api/path/suit/{symbol}")
+    async def path_suit(symbol: str):
+        snap = runtime.snapshot()
+        ref = snap.location.system
+
+        def nearest(service: str):
+            return spansh.nearest_with_service(cache, service, ref, size=3)
+
+        out = await asyncio.to_thread(howto.suit_path, snap, symbol.lower(), nearest)
+        if out is None:
+            raise HTTPException(404, f"No suit called {symbol}")
+        return out
+
+    @app.get("/api/path/rank/{track}/{rank}")
+    async def path_rank(track: str, rank: str):
+        snap = runtime.snapshot()
+        ref = snap.location.system
+        have = int(snap.ranks.get(track, 0))
+        target = howto.next_ship_rank(track, have) if rank == "next-ship" else int(rank) if rank.isdigit() else -1
+        if target < 0:
+            raise HTTPException(404, f"No rank {rank}")
+
+        def aligned(allegiance: str):
+            return spansh.nearest_aligned(cache, allegiance, ref)
+
+        def shipyards(spansh_name: str):
+            return spansh.nearest_shipyards(cache, spansh_name, ref)
+
+        out = await asyncio.to_thread(howto.rank_path, snap, track, target, aligned, shipyards)
+        if out is None:
+            raise HTTPException(404, f"No navy rank track called {track}")
         return out
 
     # ------------------------------------------------------------ finders (Spansh)

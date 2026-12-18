@@ -27,21 +27,21 @@ INARA_NEAREST_SYSTEMS = "https://inara.cz/elite/nearest-systems/"
 INARA_NEAREST_STATIONS = "https://inara.cz/elite/nearest-stations/"
 SPANSH_STATIONS = "https://spansh.co.uk/stations"
 
-# Journal StationServices values (lower case) worth pointing at per activity.
+# Journal StationServices values (lower case) worth pointing at per activity. Pioneer Supplies is "shop".
 SERVICES: dict[str, list[tuple[str, str]]] = {
     "combat": [("shipyard", "Shipyard"), ("outfitting", "Outfitting"), ("contacts", "Administrative contact (redeem bounties)")],
     "conflict": [("frontlinesolutions", "Frontline Solutions (ground conflict zones)"), ("outfitting", "Outfitting"), ("contacts", "Combat bond contact")],
     "ax": [("techbroker", "Technology broker"), ("outfitting", "Outfitting"), ("shipyard", "Shipyard")],
     "mining": [("commodities", "Commodities market"), ("outfitting", "Outfitting"), ("refinery", "Refinery contact")],
     "exploration": [("exploration", "Universal Cartographics"), ("outfitting", "Outfitting")],
-    "exobiology": [("vistagenomics", "Vista Genomics (sell organic data)"), ("pioneersupplies", "Pioneer Supplies (Artemis suit)"), ("exploration", "Universal Cartographics")],
+    "exobiology": [("vistagenomics", "Vista Genomics (sell organic data)"), ("shop", "Pioneer Supplies (Artemis suit)"), ("exploration", "Universal Cartographics")],
     "trading": [("commodities", "Commodities market"), ("shipyard", "Shipyard")],
     "colonization": [("commodities", "Commodities market"), ("refinery", "Refinery contact"), ("colonisationcontribution", "Colonisation contribution")],
     "smuggling": [("blackmarket", "Black market"), ("commodities", "Commodities market")],
     "passengers": [("crewlounge", "Passenger lounge"), ("outfitting", "Outfitting")],
     "missions": [("missions", "Mission board"), ("contacts", "Contacts")],
     "piracy": [("blackmarket", "Black market"), ("outfitting", "Outfitting")],
-    "onfoot": [("pioneersupplies", "Pioneer Supplies"), ("bartender", "Bartender (on-foot goods and data)"), ("frontlinesolutions", "Frontline Solutions"), ("apexinterstellar", "Apex Interstellar")],
+    "onfoot": [("shop", "Pioneer Supplies"), ("bartender", "Bartender (on-foot goods and data)"), ("frontlinesolutions", "Frontline Solutions"), ("apexinterstellar", "Apex Interstellar")],
     "powerplay": [("powerplay", "Power contact"), ("commodities", "Commodities market")],
     "community": [("missions", "Mission board (community goal sign-up)")],
 }
@@ -129,6 +129,7 @@ def _rank_need(row: dict[str, Any], state: CommanderState) -> dict[str, Any] | N
         "name": name,
         "have": names[have] if have < len(names) else str(have),
         "met": want is not None and have >= want,
+        "path": f"path/rank/{track}/{want}" if want is not None else "",
     }
 
 
@@ -330,7 +331,8 @@ def requirements(state: CommanderState, act: dict[str, Any]) -> list[dict[str, A
         # A suit the journal has not named is not proof of absence: the game lists one when it is
         # bought or switched to. So this never blocks an activity.
         out.append({"name": name, "kind": "suit", "met": True if have else None,
-                    "detail": s.get("why", "") + ("" if have else " Not seen in this journal yet; the game lists a suit when you buy it or switch to it.")})
+                    "detail": s.get("why", "") + ("" if have else " Not seen in this journal yet; the game lists a suit when you buy it or switch to it."),
+                    "path": f"path/suit/{sym}"})
     kb = ships_kb()
     for row in act.get("ships", []):
         ship = kb.get(str(row.get("symbol", "")).lower()) or {}
@@ -341,6 +343,7 @@ def requirements(state: CommanderState, act: dict[str, Any]) -> list[dict[str, A
                 "kind": "rank",
                 "met": rank["met"],
                 "detail": f"You are {rank['have']}. The other hulls in the list need no rank." if not rank["met"] else f"You hold {rank['have']}.",
+                "path": rank["path"],
             })
     return out
 

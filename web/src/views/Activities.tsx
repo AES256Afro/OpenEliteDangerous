@@ -183,6 +183,14 @@ function ActivityPage({ activityKey, pinned, state, nav }: { activityKey: string
             {a.requirements.map((r) => (
               <div key={r.name} style={{ marginTop: 4 }}>
                 <Badge tone={r.met === true ? 'ok' : r.met === false ? (r.kind === 'rank' ? 'warn' : 'bad') : undefined}>{r.met === true ? 'have' : r.met === false ? 'missing' : 'unknown'}</Badge> <b>{r.name}</b> <span className="muted">{r.detail}</span>
+                {r.path && r.met !== true && (
+                  <>
+                    {' '}
+                    <a href={`#/${r.path}`} onClick={(e) => (e.preventDefault(), nav(r.path!))}>
+                      {r.kind === 'rank' ? 'How to reach the rank' : 'Where to get it'}
+                    </a>
+                  </>
+                )}
               </div>
             ))}
           </div>
@@ -499,7 +507,7 @@ function BuyCard({ b }: { b: BuySuggestion }) {
         rows={[
           ['Hull', <>{cr(b.hull_cost)} {b.affordable_hull ? <Badge tone="ok">in budget</Badge> : <Badge tone="warn">{short(b.hull_cost - b.credits)} short</Badge>}</>],
           ['Fitted', b.build ? <>{range(b.build)} {b.affordable_build ? <Badge tone="ok">in budget</Badge> : null}</> : ''],
-          ['Rank', b.rank ? <>{b.rank.track} {b.rank.name} {b.rank.met ? <Badge tone="ok">you hold {b.rank.have}</Badge> : <Badge tone="bad">you are {b.rank.have}</Badge>}</> : 'none needed'],
+          ['Rank', b.rank ? <>{b.rank.track} {b.rank.name} {b.rank.met ? <Badge tone="ok">you hold {b.rank.have}</Badge> : <><Badge tone="bad">you are {b.rank.have}</Badge> {b.rank.path && <a href={`#/${b.rank.path}`}>how to get there</a>}</>}</> : 'none needed'],
         ].filter(([, v]) => v) as [string, React.ReactNode][]}
       />
       {b.kb_note && <div className="muted small" style={{ marginTop: 6 }}>{b.kb_note}</div>}
@@ -631,6 +639,14 @@ function Tiers({ a, nav }: { a: ActivityDetail; nav: (to: string) => void }) {
                       <Badge tone={t.rank.met ? 'ok' : 'bad'}>
                         {t.rank.track} {t.rank.name}
                       </Badge>
+                      {!t.rank.met && t.rank.path && (
+                        <>
+                          {' '}
+                          <a href={`#/${t.rank.path}`} onClick={(e) => e.stopPropagation()}>
+                            how to get there
+                          </a>
+                        </>
+                      )}
                     </>
                   )}
                 </div>

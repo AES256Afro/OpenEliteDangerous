@@ -10,6 +10,7 @@ interface Card {
   lines?: string[]
   ready?: string
   plot?: string[]
+  links?: { label: string; view: string }[]
 }
 
 interface WorthItem {
@@ -64,6 +65,13 @@ export function Tonight({ state, nav }: { state: CommanderState; nav: (to: strin
                 ))}
               </div>
             )}
+            {(c.links || []).map((l) => (
+              <div key={l.view} className="d">
+                <a href={`#/${l.view}`} onClick={(e) => (e.preventDefault(), e.stopPropagation(), nav(l.view))}>
+                  {l.label}
+                </a>
+              </div>
+            ))}
             {c.ready && <div className="r">{c.ready}</div>}
           </div>
         ))}

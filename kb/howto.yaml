@@ -1,0 +1,92 @@
+# Facts behind the "how to get there" pages (advisor/howto.py): suits, their upgrades and where the
+# upgrade items come from, and the two navy rank ladders with what each rank opens.
+# Read on 2026-12-18 through the MediaWiki API of the Elite Dangerous wiki (elite-dangerous.fandom.com):
+# Artemis_Suit, Maverick_Suit, Dominator_Suit, Pioneer_Supplies, Genetic_Sampler, Suit_Schematic,
+# Health_Monitor, Manufacturing_Instructions, Aerogel, Graphene, Federation/Ranks, Empire/Ranks.
+# Prices are the grade 1 list price; premium (pre-engineered) stock costs more.
+
+sources:
+  - {label: "Artemis Suit (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Artemis_Suit"}
+  - {label: "Pioneer Supplies (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Pioneer_Supplies"}
+  - {label: "Federal Navy ranks (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Federation/Ranks"}
+  - {label: "Imperial Navy ranks (wiki)", url: "https://elite-dangerous.fandom.com/wiki/Empire/Ranks"}
+
+pioneer:
+  stock: >-
+    Each Pioneer Supplies stocks a selection that depends on the station's government and economy; every
+    standard suit and weapon exists at grade 1. Stock refreshes weekly, and some stores also carry premium
+    grade 2 to 5 items with engineering already fitted, sold once per store per week.
+  full_range:
+    - {station: "i Sola Prospect", system: Brestla, note: "One of the two stores with the most complete range."}
+    - {station: "Jameson Memorial", system: "Shinrarta Dezhra", note: "The other full range; Shinrarta Dezhra needs a permit."}
+
+suits:
+  explorationsuit:
+    name: Artemis
+    maker: Supratech
+    cost: 150000
+    for: The only suit with the Genetic Sampler, so the only way to do exobiology.
+    tools: [Genetic Sampler, Energylink, Profile Analyser]
+    upgrades:
+      - {grade: 2, credits: 600000, items: {Suit Schematic: 1, Health Monitor: 1, Manufacturing Instructions: 1, Aerogel: 2, Graphene: 2}}
+      - {grade: 3, credits: 2250000, items: {Suit Schematic: 2, Health Monitor: 2, Manufacturing Instructions: 2, Aerogel: 5, Graphene: 5}}
+      - {grade: 4, credits: 4500000, items: {Suit Schematic: 4, Health Monitor: 4, Manufacturing Instructions: 4, Aerogel: 9, Graphene: 9}}
+      - {grade: 5, credits: 7500000, items: {Suit Schematic: 5, Health Monitor: 5, Manufacturing Instructions: 5, Aerogel: 12, Graphene: 12}}
+    upgrade_note: Grade 1 samples as well as grade 5; grades add shields, resistances and engineering slots.
+  utilitysuit:
+    name: Maverick
+    maker: Remlok
+    cost: 150000
+    for: The most carrying room and the Arc Cutter, which opens maglocked doors and containers at settlements.
+    tools: [Arc Cutter, Energylink, Profile Analyser]
+  tacticalsuit:
+    name: Dominator
+    maker: Manticore
+    cost: 150000
+    for: The only suit with two primary weapons, and the toughest; for on-foot combat.
+    tools: [Energylink, Profile Analyser]
+
+# Where each suit upgrade item turns up. kind: goods and assets are picked up, data is downloaded from a port.
+# Bartenders in station concourses also sell on-foot goods, assets and data.
+items:
+  Suit Schematic: {kind: goods, settlements: [High Tech, Industrial], buildings: [command, power]}
+  Health Monitor: {kind: goods, settlements: [Industrial], buildings: [industrial], containers: [lockers]}
+  Manufacturing Instructions: {kind: data, settlements: [Industrial, Extraction], buildings: [habitation, processing, storage, extraction], containers: [data ports], also: "Irregular markers and impact sites carry it too."}
+  Aerogel: {kind: assets, buildings: [lab, processing], containers: [industrial lockers, research lockers], also: "On-foot missions pay it as a reward."}
+  Graphene: {kind: assets, buildings: [agriculture, habitation, lab, security], containers: [lockers, research lockers], also: "Plentiful in research buildings."}
+
+navies:
+  Federation:
+    navy: Federal Navy
+    aligned: Federation
+    promotion_words: Federal Navy
+    examples: ["Federal Navy Acquisition Contract", "Federal Navy Covert Transportation Mission"]
+    unlocks:
+      3: {ships: [federation_dropship], other: "The Sarge's invitation"}
+      4: {permits: [Sol]}
+      5: {ships: [federation_dropship_mkii], permits: [Vega, Beta Hydri]}
+      6: {permits: [PLX 695]}
+      7: {ships: [federation_gunship], permits: [Ross 128]}
+      8: {permits: [Exbeur]}
+      10: {permits: [Hors]}
+      12: {ships: [federation_corvette]}
+  Empire:
+    navy: Imperial Navy
+    aligned: Empire
+    promotion_words: Imperial Navy
+    examples: ["Imperial Navy Strike Contract", "Rebel Transmissions Imperial Navy Salvage Mission"]
+    unlocks:
+      1: {other: "Hera Tani's invitation"}
+      3: {ships: [empire_courier]}
+      4: {permits: [Achenar]}
+      7: {ships: [empire_trader], permits: [Summerland]}
+      10: {permits: [Facece]}
+      12: {ships: [cutter]}
+
+# What raises navy rank: missions for minor factions aligned to that superpower.
+rank_missions:
+  - {kind: Donation, how: "Large credit donations for little effort. The fastest way when credits are not the problem."}
+  - {kind: Cargo delivery, how: "High reputation and moderate pay; pirates interdict often."}
+  - {kind: Data courier, how: "Low pay, low risk."}
+  - {kind: Passengers, how: "Plentiful and quick at damaged stations of an aligned faction."}
+  - {kind: Source and return, how: "Common commodities for an aligned faction at a station under repair; slower but safe."}

@@ -158,6 +158,22 @@ def nearest_with_service(cache: Cache, service: str, reference_system: str, size
     return [_station(r) for r in data.get("results", []) or []]
 
 
+def nearest_aligned(cache: Cache, allegiance: str, reference_system: str, size: int = 5) -> list[dict[str, Any]]:
+    """Ordinary ports with a mission board whose controlling faction has `allegiance` (Federation,
+    Empire, Alliance, Independent), nearest first, each with the faction's name: their missions are
+    the ones that raise that superpower's navy rank."""
+    payload = {
+        "filters": {"allegiance": {"value": [allegiance]}, **field_filter("services", "Missions"), "type": {"value": PORT_TYPES}},
+        "sort": [{"distance": {"direction": "asc"}}],
+        "size": size,
+        "page": 0,
+        "reference_system": reference_system,
+    }
+    data, _ = cache.post_json(SEARCH, TTL, payload)
+    return [{**_station(r), "faction": r.get("controlling_minor_faction") or "", "state": r.get("state") or ""}
+            for r in data.get("results", []) or []]
+
+
 def web_search_url(reference_system: str) -> str:
     """The Spansh station search page, for the player to refine a query by hand."""
     return f"{BASE}/stations"

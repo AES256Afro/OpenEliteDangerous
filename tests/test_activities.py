@@ -116,7 +116,8 @@ def test_detail_combat_here():
     tiers = d["tiers"]
     assert [t["tier"] for t in tiers] == sorted((t["tier"] for t in tiers), key=lambda t: {"budget": 0, "mid": 1, "meta": 2, "comfort": 3}[t])
     corvette = next(t for t in tiers if t["symbol"] == "federation_corvette")
-    assert corvette["rank"] == {"track": "Federation", "name": "Rear Admiral", "have": "Post Commander", "met": False}
+    assert corvette["rank"] == {"track": "Federation", "name": "Rear Admiral", "have": "Post Commander", "met": False,
+                                "path": "path/rank/Federation/12"}
     assert all(not t["owned"] for t in tiers)
     assert d["buy"] and d["buy"][0]["symbol"] == "python_nx" and d["buy"][0]["affordable_hull"] is False
     # Story options come through for the civil war.

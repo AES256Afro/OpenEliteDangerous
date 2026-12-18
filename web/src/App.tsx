@@ -28,6 +28,7 @@ import { Trade } from './views/Trade'
 import { Mining } from './views/Mining'
 import { Sights } from './views/Sights'
 import { Exobiology } from './views/Exobiology'
+import { Path } from './views/Path'
 import { Exploration } from './views/Exploration'
 
 const NAV: { group: string; items: { key: string; label: string }[] }[] = [
@@ -294,6 +295,8 @@ function View({ view, route, state, nav, settings, reloadSettings }: { view: str
       return <Route state={state} route={route} nav={nav} />
     case 'finders':
       return <Finders state={state} route={route} nav={nav} />
+    case 'path':
+      return <Path state={state} route={route} nav={nav} />
     case 'sync':
       return <Sync state={state} settings={settings} nav={nav} />
     case 'goals':

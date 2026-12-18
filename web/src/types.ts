@@ -485,6 +485,7 @@ export interface RankNeed {
   name: string
   have: string
   met: boolean
+  path?: string
 }
 
 export interface ShipyardHit {
@@ -606,7 +607,7 @@ export interface ActivityDetail {
   tools: { name: string; url: string; what: string }[]
   sources: string[]
   system: ActivitySystem
-  requirements: { name: string; kind?: string; met: boolean | null; detail: string }[]
+  requirements: { name: string; kind?: string; met: boolean | null; detail: string; path?: string }[]
   your_ships: ActivityShipCard[]
   pick: ActivityShipCard | null
   buy: BuySuggestion[]

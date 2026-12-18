@@ -119,6 +119,7 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
                 lines.append("Artemis suit owned: the genetic sampler is built in.")
             else:
                 lines.append("No Artemis suit seen yet. Only the Artemis carries the genetic sampler; Pioneer Supplies sells it.")
+                c["links"] = [{"label": "Where to buy one and what it costs", "view": "path/suit/explorationsuit"}]
             bio_bodies = [b for b in state.bodies.values() if b.bio_signals or any("Bio" in k for k in b.signals)]
             if bio_bodies:
                 lines.append(f"{len(bio_bodies)} bod{'ies' if len(bio_bodies) != 1 else 'y'} with biological signals in {here}.")

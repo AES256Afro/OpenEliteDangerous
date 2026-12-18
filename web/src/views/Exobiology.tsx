@@ -106,6 +106,14 @@ export function Exobiology({ state, nav }: { state: CommanderState; nav: (to: st
       </div>
       <ErrorLine error={v.error} />
       {d && !d.odyssey && <div className="tip warn">Odyssey is off in this session. Exobiology needs the Odyssey client and the Artemis suit.</div>}
+      {d && !Object.values(state.odyssey.suits_owned).some((s) => /exploration|artemis/i.test(s)) && (
+        <div className="tip warn">
+          No Artemis suit in your journal yet, and only the Artemis carries the Genetic Sampler.{' '}
+          <a href="#/path/suit/explorationsuit" onClick={(e) => (e.preventDefault(), nav('path/suit/explorationsuit'))}>
+            Where to buy one, what it costs, and the route there
+          </a>
+        </div>
+      )}
       {d && (
         <div className="stat-row">
           <Stat value={num(d.unsold.rows.length)} label="Samples aboard, unsold" />

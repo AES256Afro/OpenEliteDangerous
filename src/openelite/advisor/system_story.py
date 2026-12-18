@@ -335,7 +335,7 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None, bgs: dict
             services_out.append(f"Technology broker ({BROKER_BY_ECONOMY.get(econ, 'Human')})")
         if "engineer" in svc:
             services_out.append("Engineer workshop")
-        for key, label in (("shipyard", "Shipyard"), ("outfitting", "Outfitting"), ("blackmarket", "Black market"), ("searchrescue", "Search and rescue"), ("bartender", "Bartender (sells on-foot goods and data)"), ("vistagenomics", "Vista Genomics (sell exobiology)"), ("pioneersupplies", "Pioneer Supplies"), ("exploration", "Universal Cartographics"), ("refinery", "Refinery contact (colonisation)")):
+        for key, label in (("shipyard", "Shipyard"), ("outfitting", "Outfitting"), ("blackmarket", "Black market"), ("searchrescue", "Search and rescue"), ("bartender", "Bartender (sells on-foot goods and data)"), ("vistagenomics", "Vista Genomics (sell exobiology)"), ("shop", "Pioneer Supplies"), ("exploration", "Universal Cartographics"), ("refinery", "Refinery contact (colonisation)")):
             if key in svc:
                 services_out.append(label)
 
