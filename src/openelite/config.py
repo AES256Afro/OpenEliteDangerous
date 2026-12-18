@@ -96,6 +96,7 @@ class AlertSettings(BaseModel):
     quiet: list[str] = Field(default_factory=list)  # rules shown but never spoken
     quiet_on_foot: bool = False  # on foot, speak only danger alerts and the suit warnings
     quiet_mining: bool = False  # while mining, speak only danger alerts, full material stores and wishlist targets
+    lines: dict[str, str] = Field(default_factory=dict)  # rule key -> own spoken line; {line} is the app's words, {title} the alert title
 
 
 class Settings(BaseModel):

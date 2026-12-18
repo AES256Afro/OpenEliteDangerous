@@ -13,7 +13,7 @@ from typing import Any
 
 import httpx
 
-from openelite.advisor.alerts import SEVERITY, AlertEngine, quiet_in, rule_of
+from openelite.advisor.alerts import SEVERITY, AlertEngine, quiet_in, rule_of, spoken_line
 from openelite.advisor.wishlist import Wishlist, material_targets
 from openelite.app.tickwatch import TickWatch
 from openelite.app.voice import Speaker
@@ -376,7 +376,7 @@ class Runtime:
         hushed = bool(ctx) and getattr(cfg, f"quiet_{ctx}", False) and quiet_in(ctx, a)
         if cfg.voice and not hushed and rule_of(a.key) not in cfg.quiet and SEVERITY.get(a.severity, 0) >= SEVERITY.get(cfg.voice_min_severity, 1):
             self.speaker.set_rate(cfg.voice_rate)
-            self.speaker.say(a.speak or a.title)
+            self.speaker.say(spoken_line(a, cfg.lines))
 
     def test_alert(self) -> dict[str, Any]:
         from openelite.advisor.alerts import Alert

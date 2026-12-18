@@ -197,3 +197,48 @@ def test_undocking_without_limpets():
     assert [a.key for a in out] == ["limpets"] and "collector, mining multi limpet controllers" in out[0].detail
     st.cargo = {"drones": 8}
     assert AlertEngine().on_event({"event": "Undocked", "StationName": "Test Port"}, st) == []
+
+
+def test_own_spoken_line_per_rule(tmp_path):
+    from openelite.advisor.alerts import Alert, spoken_line
+    from openelite.app.runtime import Runtime
+    from openelite.config import Store
+
+    hull = Alert(key="hull", severity="danger", title="Hull at 45%", speak="Hull 45 percent")
+    assert spoken_line(hull, {}) == "Hull 45 percent"
+    assert spoken_line(hull, {"hull": "Commander, {line}"}) == "Commander, Hull 45 percent"
+    assert spoken_line(hull, {"hull": "Ouch. {title}"}) == "Ouch. Hull at 45%"
+    assert spoken_line(hull, {"hull": "Get out"}) == "Get out" and spoken_line(hull, {"hull": "  "}) == "Hull 45 percent"
+    assert spoken_line(Alert(key="crime:Assault", severity="warn", title="Crime"), {"crime": "{title} again"}) == "Crime again"
+
+    (tmp_path / "home").mkdir()
+    rt = Runtime(Store(tmp_path / "home"))
+    said: list[str] = []
+    rt.speaker.say = said.append
+    rt.speaker.set_rate = lambda rate: None
+    rt.store.settings.alerts.voice = True
+    rt.store.settings.alerts.lines = {"hull": "Commander, {line}"}
+    rt._alert(hull)
+    assert said == ["Commander, Hull 45 percent"]
+
+
+def test_hear_a_line_before_saving_it(tmp_path):
+    from fastapi.testclient import TestClient
+
+    from openelite.app.runtime import Runtime
+    from openelite.app.server import create_app
+    from openelite.config import Store
+
+    (tmp_path / "home").mkdir()
+    rt = Runtime(Store(tmp_path / "home"))
+    said: list[str] = []
+    rt.speaker.say = said.append
+    rt.speaker.set_rate = lambda rate: None
+    client = TestClient(create_app(rt))
+    headers = {"host": "127.0.0.1:51834", "origin": "http://127.0.0.1:51834"}
+    r = client.post("/api/alerts/say", json={"rule": "hull", "line": "Commander, {line}"}, headers=headers).json()
+    assert r["text"] == "Commander, Hull damage" and said == (["Commander, Hull damage"] if r["spoken"] else [])
+    assert client.post("/api/alerts/say", json={"rule": "nope", "line": "x"}, headers=headers).status_code == 404
+    rt.store.settings.alerts.lines = {"hull": "Get out"}
+    rules = {x["key"]: x for x in client.get("/api/alerts/rules", headers=headers).json()}
+    assert rules["hull"]["line"] == "Get out" and rules["heat"]["line"] == ""

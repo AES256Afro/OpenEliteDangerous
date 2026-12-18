@@ -162,6 +162,13 @@ MINING_EVENTS = {"ProspectedAsteroid", "MiningRefined", "AsteroidCracked"}
 MINING_WINDOW = 600.0
 
 
+def spoken_line(a: Alert, lines: dict[str, str]) -> str:
+    """What the voice says: the rule's own line from the Alerts page when set, else the app's."""
+    own = a.speak or a.title
+    custom = (lines.get(rule_of(a.key)) or "").strip()
+    return custom.replace("{line}", own).replace("{title}", a.title) if custom else own
+
+
 def quiet_in(context: str, a: Alert) -> bool:
     return bool(context) and a.severity != "danger" and rule_of(a.key) not in CONTEXT_RULES.get(context, set())
 

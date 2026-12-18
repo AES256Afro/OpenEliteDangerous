@@ -36,7 +36,7 @@ from openelite.advisor import loadouts as lo
 from openelite.advisor import routes as route_plan
 from openelite.advisor import trade as trade_plan
 from openelite.advisor.activities import activities_index, activity_detail
-from openelite.advisor.alerts import CONTEXT_WORDS
+from openelite.advisor.alerts import CONTEXT_WORDS, Alert, spoken_line
 from openelite.advisor.alerts import RULES as ALERT_RULES
 from openelite.advisor.brokers import brokers_view
 from openelite.advisor.colonisation import colonisation_view
@@ -91,6 +91,11 @@ def static_dir() -> Path | None:
 class AskRequest(BaseModel):
     question: str
     history: list[dict[str, str]] = []
+
+
+class SayLine(BaseModel):
+    rule: str
+    line: str = ""
 
 
 class HideRequest(BaseModel):
@@ -593,6 +598,19 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def alerts_test():
         return runtime.test_alert()
 
+    @app.post("/api/alerts/say")
+    async def alerts_say(body: SayLine):
+        # Plays a rule's line with a sample alert, so the Alerts page can preview an edit before saving it.
+        rule = next((r for r in ALERT_RULES if r["key"] == body.rule), None)
+        if rule is None:
+            raise HTTPException(404, f"No alert rule {body.rule}")
+        sample = Alert(key=body.rule, severity="info", title=rule["label"], speak=rule["label"])
+        text = spoken_line(sample, {body.rule: body.line})
+        if runtime.speaker.available:
+            runtime.speaker.set_rate(runtime.store.settings.alerts.voice_rate)
+            runtime.speaker.say(text)
+        return {"text": text, "spoken": runtime.speaker.available}
+
     @app.get("/api/alerts/context")
     async def alerts_context():
         ctx = runtime.alerts.context()
@@ -603,7 +621,8 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def alerts_rules():
         cfg = runtime.store.settings.alerts
         off, quiet = set(cfg.off), set(cfg.quiet)
-        return [{**r, "on": r["key"] not in off, "mode": "off" if r["key"] in off else "shown" if r["key"] in quiet else "spoken"} for r in ALERT_RULES]
+        return [{**r, "on": r["key"] not in off, "mode": "off" if r["key"] in off else "shown" if r["key"] in quiet else "spoken", "line": cfg.lines.get(r["key"], "")}
+                for r in ALERT_RULES]
 
     @app.get("/api/engineers")
     async def engineers_api():

@@ -180,6 +180,8 @@ input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent);
 .rule-groups h3 { margin-top: 4px; }
 .rule-groups .rule { display: grid; grid-template-columns: 82px 1fr; gap: 8px; align-items: center; font-size: 13px; padding-top: 4px; }
 .rule-groups .rule select { width: 82px; min-width: 0; font-size: 12px; padding: 1px 4px; }
+.rule-groups .rule-line { grid-column: 1 / -1; display: grid; gap: 6px; padding: 4px 0 8px; }
+.rule-groups .rule-line input { width: 100%; }
 .seg { display: inline-flex; border: 1px solid var(--line2); border-radius: var(--radius); overflow: hidden; }
 .seg button { background: var(--panel2); border: 0; border-left: 1px solid var(--line2); padding: 5px 12px; cursor: pointer; color: var(--muted); font-size: 13px; }
 .seg button:first-child { border-left: 0; }

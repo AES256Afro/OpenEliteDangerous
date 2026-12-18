@@ -45,6 +45,14 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
     await reloadSettings()
     ctx.reload()
   }
+  const saveLine = async (key: string, line: string) => {
+    if (!cfg) return
+    const lines = { ...cfg.lines }
+    if (line.trim()) lines[key] = line.trim()
+    else delete lines[key]
+    await setQuiet({ lines })
+    rules.reload()
+  }
   const groups: [string, AlertRule[]][] = []
   for (const r of rules.data || []) {
     const g = groups.find((x) => x[0] === r.group)
@@ -141,7 +149,9 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
         }
       >
         <p className="muted small">
-          Spoken: a toast, and read aloud when voice is on and the alert reaches the voice threshold. Shown: a toast, never spoken. Off: nothing. Saved at once.
+          Spoken: a toast, and read aloud when voice is on and the alert reaches the voice threshold. Shown: a toast, never spoken. Off: nothing. Saved at once. "Line" sets
+          what the voice says for a rule: <code>{'{line}'}</code> is the app's own words and <code>{'{title}'}</code> the alert's title, so{' '}
+          <code>Commander, {'{line}'}</code> says "Commander, Hull 45 percent" and <code>Get out now</code> replaces it.
         </p>
         <ErrorLine error={rules.error || err} />
         <div className="rule-groups">
@@ -149,19 +159,79 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
             <div key={g}>
               <h3>{g}</h3>
               {list.map((r) => (
-                <label key={r.key} className="rule">
-                  <select value={r.mode} disabled={!cfg} onChange={(e) => void setMode(r.key, e.target.value as AlertRule['mode'])} aria-label={r.label}>
-                    <option value="spoken">spoken</option>
-                    <option value="shown">shown</option>
-                    <option value="off">off</option>
-                  </select>
-                  <span className={r.mode === 'off' ? 'faint' : ''}>{r.label}</span>
-                </label>
+                <RuleRow key={r.key} rule={r} disabled={!cfg} setMode={setMode} saveLine={saveLine} />
               ))}
             </div>
           ))}
         </div>
       </Panel>
+    </div>
+  )
+}
+
+function RuleRow({ rule: r, disabled, setMode, saveLine }: { rule: AlertRule; disabled: boolean; setMode: (key: string, mode: AlertRule['mode']) => Promise<void>; saveLine: (key: string, line: string) => Promise<void> }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState(r.line)
+  const [heard, setHeard] = useState('')
+  const hear = async () => {
+    const got = await api.post<{ text: string; spoken: boolean }>('/api/alerts/say', { rule: r.key, line: text })
+    setHeard(got.spoken ? `Said: "${got.text}"` : `Would say: "${got.text}" (no voice on this system)`)
+  }
+  return (
+    <div className="rule">
+      <select value={r.mode} disabled={disabled} onChange={(e) => void setMode(r.key, e.target.value as AlertRule['mode'])} aria-label={r.label}>
+        <option value="spoken">spoken</option>
+        <option value="shown">shown</option>
+        <option value="off">off</option>
+      </select>
+      <span className={r.mode === 'off' ? 'faint' : ''}>
+        {r.label}{' '}
+        <button
+          className="link-btn small"
+          type="button"
+          onClick={() => {
+            setText(r.line)
+            setHeard('')
+            setOpen(!open)
+          }}
+        >
+          {r.line ? 'own line' : 'line'}
+        </button>
+      </span>
+      {open && (
+        <div className="rule-line">
+          <input value={text} onChange={(e) => setText(e.target.value)} placeholder="Commander, {line}" aria-label={`Spoken line for ${r.label}`} />
+          <div className="btn-row">
+            <button className="btn small" type="button" onClick={() => void hear()}>
+              Hear it
+            </button>
+            <button
+              className="btn small primary"
+              type="button"
+              disabled={disabled}
+              onClick={async () => {
+                await saveLine(r.key, text)
+                setOpen(false)
+              }}
+            >
+              Save
+            </button>
+            {r.line && (
+              <button
+                className="btn small"
+                type="button"
+                onClick={async () => {
+                  await saveLine(r.key, '')
+                  setOpen(false)
+                }}
+              >
+                Use the app's line
+              </button>
+            )}
+          </div>
+          {heard && <div className="muted small">{heard}</div>}
+        </div>
+      )}
     </div>
   )
 }
