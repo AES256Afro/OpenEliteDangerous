@@ -29,7 +29,8 @@ jobs:
           python-version: "3.13"
           version: "0.13.5"
 
-      - run: uv sync --locked
+      # Only the dependencies: installing the app itself needs the built page, which this job does not need.
+      - run: uv sync --locked --no-install-project
 
       - name: Download EDSM's populated systems dump
         run: |
@@ -39,7 +40,9 @@ jobs:
           echo "DUMP_DATE=$(grep -i '^last-modified:' headers.txt | tail -1 | cut -d' ' -f2- | tr -d '\r')" >> "$GITHUB_ENV"
 
       - name: Build the compact file
-        run: uv run openelite bubble --dump dump.json.gz --out bubble.json.gz --source-date "$DUMP_DATE"
+        env:
+          PYTHONPATH: src
+        run: uv run --no-sync python -c "from openelite.cli import main; main()" bubble --dump dump.json.gz --out bubble.json.gz --source-date "$DUMP_DATE"
 
       - name: Attach to the bubble-data prerelease
         env:
