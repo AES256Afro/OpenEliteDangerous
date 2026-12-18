@@ -133,7 +133,7 @@ def find_service(cache: Cache, key: str, reference: str, *, pad: str = "", max_l
     if not svc:
         raise ValueError(f"No service called {key}")
     (field, value), = svc["spansh"].items()
-    raw, env = spansh.search(cache, reference, {field: {"value": [value]}}, pad=pad, max_ls=max_ls, carriers=carriers, size=size)
+    raw, env = spansh.search(cache, reference, spansh.field_filter(field, value), pad=pad, max_ls=max_ls, carriers=carriers, size=size)
     rows = _trim([spansh._station(r) for r in raw], pad, size)
     out = _envelope(reference, rows, env, _inara(reference, svc.get("inara")))
     out["service"] = svc

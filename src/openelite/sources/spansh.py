@@ -29,6 +29,16 @@ PORT_TYPES = [
 ]
 
 
+def field_filter(field: str, value: str) -> dict[str, Any]:
+    """One station-search filter. `services` is a combined field: Spansh accepts
+    {"services": {"value": [...]}} without error and ignores it, returning every station (checked
+    live on 2026-12-17), so it gets the list-of-objects shape. Single-value fields such as
+    `material_trader`, `technology_broker` and `ships` take {"value": [...]}."""
+    if field == "services":
+        return {field: [{"name": [value]}]}
+    return {field: {"value": [value]}}
+
+
 def _station(r: dict[str, Any], updated_field: str = "") -> dict[str, Any]:
     return {
         "station": r.get("name", ""),
@@ -134,7 +144,7 @@ def nearest_with_service(cache: Cache, service: str, reference_system: str, size
     """Ordinary ports offering `service` (a Spansh service name such as "Material Trader",
     "Technology Broker", "Vista Genomics", "Black Market", "Frontline Solutions", "Shipyard")."""
     payload = {
-        "filters": {"services": {"value": [service]}, "type": {"value": PORT_TYPES}},
+        "filters": {**field_filter("services", service), "type": {"value": PORT_TYPES}},
         "sort": [{"distance": {"direction": "asc"}}],
         "size": size,
         "page": 0,

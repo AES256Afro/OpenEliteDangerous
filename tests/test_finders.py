@@ -47,8 +47,23 @@ def test_service_filters_and_links(tmp_path):
     assert out["spansh_url"] == "https://spansh.co.uk/stations/search/ABC-123/1"
     assert out["inara_url"].endswith("ps1=Sol&pa1%5B%5D=25-12")
     fd.find_service(c, "vista", "Sol", carriers=True)
-    assert sent[1]["filters"]["services"] == {"value": ["Vista Genomics"]}
+    # The list shape: Spansh ignores {"services": {"value": [...]}} and returns every station.
+    assert sent[1]["filters"]["services"] == [{"name": ["Vista Genomics"]}]
     assert spansh.CARRIER in sent[1]["filters"]["type"]["value"]
+    fd.find_service(c, "broker-guardian", "Sol")
+    assert sent[2]["filters"]["technology_broker"] == {"value": ["Guardian"]}
+
+
+def test_every_service_sends_a_shape_spansh_filters_on(tmp_path):
+    sent: list = []
+    c = cache_with(tmp_path, [], sent)
+    for s in fd.services():
+        fd.find_service(c, s["key"], "Sol")
+        (field, value), = s["spansh"].items()
+        got = sent[-1]["filters"][field]
+        assert got == ([{"name": [value]}] if field == "services" else {"value": [value]}), s["key"]
+    spansh.nearest_with_service(c, "Black Market", "Sol")
+    assert sent[-1]["filters"]["services"] == [{"name": ["Black Market"]}]
 
 
 def test_commodity_sell_reads_price_and_checks_medium_pads(tmp_path):
