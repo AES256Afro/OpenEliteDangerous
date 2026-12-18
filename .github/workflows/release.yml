@@ -67,6 +67,13 @@ jobs:
       - name: Test
         run: uv run pytest -q
 
+      - name: Bundle the offline bubble data
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Optional: without it the app fetches the file on first run.
+        run: gh release download bubble-data --pattern bubble.json.gz --dir src/openelite/galaxy/data --clobber || echo "No bubble-data release yet; building without the offline map copy."
+
       - name: Build with PyInstaller
         run: uv run pyinstaller packaging/openelite.spec --noconfirm
 

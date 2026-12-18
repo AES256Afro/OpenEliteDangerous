@@ -7,14 +7,18 @@ import logging
 import queue
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from openelite.advisor.alerts import SEVERITY, AlertEngine, rule_of
 from openelite.advisor.wishlist import Wishlist, material_targets
 from openelite.app.tickwatch import TickWatch
 from openelite.app.voice import Speaker
-from openelite.config import Store
+from openelite.config import Store, atomic_write_bytes
+from openelite.galaxy import bubble
 from openelite.journal.paths import find_journal_dir
 from openelite.journal.reader import (
     COMPANION_FILES,
@@ -74,6 +78,16 @@ class Runtime:
         self.eddn = EddnBuilder()
         self.eddn_sender = EddnSender(self.store.home / "eddn_pending.json", enabled=lambda: self.store.settings.eddn.enabled)
         self.http = Cache(self.store.cache_dir / "http")
+        self.bubble_path = self.store.home / bubble.FILE
+        self.bubble = bubble.Bubble([self.bubble_path, bubble.PACKAGED])
+        self.bubble_status: dict[str, Any] = {"state": "idle", "error": "", "at": 0.0}
+        self.update: dict[str, Any] = {}
+        self._update_due = 0.0
+        # How the page is shown: "window" (pywebview), "browser" (the system browser, when the window cannot open)
+        # or "server" (openelite serve). The desktop launcher sets it and, in a window, the focus callback.
+        self.shell: dict[str, str] = {"mode": "server", "reason": ""}
+        self.quit_event = threading.Event()
+        self.focus: Callable[[], None] | None = None
         self.edsm = EdsmUploader(
             credentials=lambda: (self.store.settings.edsm.commander_name.strip() or self.state.commander, self.store.secrets.edsm_api_key.strip()),
             cache=self.http,
@@ -103,6 +117,11 @@ class Runtime:
         self.ticks.start()
         # Once at launch too: whether the game is up matters most before starting it.
         threading.Thread(target=self.check_server, name="server-status", daemon=True).start()
+        if self.store.settings.offline_bubble and self.bubble.stale(self.bubble_path):
+            threading.Thread(target=self.refresh_bubble, name="bubble", daemon=True).start()
+        if self.store.settings.update_check:
+            self._update_due = time.monotonic() + 12 * 3600
+            threading.Thread(target=self.check_update, name="update-check", daemon=True).start()
 
     def stop(self) -> None:
         self._stop.set()
@@ -263,6 +282,35 @@ class Runtime:
         if session and session != self._galnet_session:
             self._galnet_session = session
             threading.Thread(target=self.check_galnet, name="galnet", daemon=True).start()
+        if self.store.settings.update_check and time.monotonic() >= self._update_due:
+            self._update_due = time.monotonic() + 12 * 3600
+            threading.Thread(target=self.check_update, name="update-check", daemon=True).start()
+
+    def check_update(self) -> None:
+        from openelite.sources.updates import latest
+
+        try:
+            self.update = {**latest(self.http), "error": ""}
+        except Exception as e:  # network or GitHub rate limit
+            self.update = {**self.update, "error": str(e)}
+
+    def refresh_bubble(self) -> None:
+        """Fetch the weekly offline copy of the populated bubble from this project's `bubble-data` release."""
+        import gzip
+
+        self.bubble_status = {"state": "fetching", "error": "", "at": time.time()}
+        try:
+            r = self.http._client.get(bubble.RELEASE_URL, timeout=120.0)
+            r.raise_for_status()
+            data = json.loads(gzip.decompress(r.content))
+            if int(data.get("count") or 0) < 1000 or len(data.get("name") or []) != data.get("count"):
+                raise ValueError("the file holds too few systems")
+            atomic_write_bytes(self.bubble_path, r.content)
+            self.bubble_status = {"state": "done", "error": "", "at": time.time()}
+        except httpx.HTTPStatusError as e:
+            self.bubble_status = {"state": "error", "error": f"GitHub answered {e.response.status_code}", "at": time.time()}
+        except Exception as e:
+            self.bubble_status = {"state": "error", "error": str(e), "at": time.time()}
 
     def check_server(self) -> None:
         from openelite.sources.serverstatus import server_status

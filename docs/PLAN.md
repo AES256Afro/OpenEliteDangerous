@@ -53,9 +53,9 @@ Journal and Status.json watched for interdictions, attacks, shields, heat, hull,
 
 Every system, station and faction the app names carries an "open in" menu (`OpenIn` in `web/src/ui.tsx`) next to its plot-route link: the station on Inara and on Spansh (by market id), the faction on Inara, the system on Inara, EDSM, Spansh (by id64 when the journal gave one, else Spansh's search page) and Canonn Signals, and a button that copies the name for the in-game galaxy map search. The menu is portalled to the page body so table cells cannot clip it. Spansh's system, station and search pages and Canonn Signals were checked in a browser on 2026-12-18; Inara's search links come from its developer guide (its pages refuse automated readers). Ship hand-off to Coriolis and EDSY is on the Loadouts page (3.8). Not linked: EDSM and Elite BGS faction pages and Inara commodity pages, which need ids the app does not have.
 
-### 3.6 Galaxy map (done; offline bubble dataset later)
+### 3.6 Galaxy map (done)
 
-Three.js scene of the systems around the player (EDSM sphere, Spansh for stations), visited systems from the journal and EDSM, the in-game plotted route and the route plotted in the app (Route page), markers for engineers, traders, brokers and knowledge-base sites, search by name, distance and jumps from here. Clicking a system opens its story. Later: a compact populated-bubble dataset built in CI from Spansh dumps so the map does not depend on a connection.
+Three.js scene of the systems around the player (EDSM sphere, Spansh for stations), visited systems from the journal and EDSM, the in-game plotted route and the route plotted in the app (Route page), markers for engineers, traders, brokers and knowledge-base sites, search by name, distance and jumps from here. Clicking a system opens its story. Offline (done): a compact copy of every populated system (about 160,000 with colonies, 3 MB) built weekly by `.github/workflows/bubble.yml` from EDSM's nightly populated-systems dump and attached to the `bubble-data` prerelease; the release build bundles it and the app refreshes its own copy weekly (Settings > Updates and offline data). When EDSM cannot be reached the map takes its sphere from it, around the journal's coordinates if the centre is unpopulated, and says so; populated systems get coordinates from it without a request (`galaxy/bubble.py`). EDSM's dump rather than Spansh's: Spansh's populated dump is 4.8 GB compressed with every body, EDSM's 0.55 GB.
 
 ### 3.6.1 Routes (done)
 
@@ -118,7 +118,9 @@ Claude, ChatGPT, Gemini or a local OpenAI-compatible server. The app sends only 
 
 Built: PyInstaller one-folder build (`packaging/openelite.spec`, a windowed `OpenEliteDangerous.exe` and a console `openelite-cli.exe` sharing it, about 49 MB), Inno Setup installer (`installer/openelite.iss`, per user, no admin prompt, WebView2 check, data folder kept on uninstall), a release workflow on `v*` tags (`.github/workflows/release.yml`) that builds the web bundle before `uv sync`, tests, smoke-tests the build and the installer, and publishes the setup exe, a zip and SHA256SUMS, and `openelite doctor` to check an install. Data folder `%LOCALAPPDATA%\OpenEliteDangerous` with an `OPENELITE_HOME` override. Details in `docs/ARCHITECTURE.md`.
 
-Left: code signing (SmartScreen warns on first run; the README walks through it); an in-app update check; a browser fallback when WebView2 is missing (pywebview falls back to MSHTML, which shows a blank window); macOS app bundle after the Windows release is stable.
+Also built: an update check (GitHub's latest release, at launch and twice a day; a link next to the version, nothing downloaded; Settings switch); a browser fallback (when pywebview's own test says WebView2 is missing, where it would fall back to a blank MSHTML window, or the window fails, the page opens in the system browser with a bar that links the WebView2 installer and a Quit button); one copy at a time (a second launch brings the running window forward or opens its page, instead of a second server reading the journal and sending to EDDN twice).
+
+Left: code signing (SmartScreen warns on first run; the README walks through it); macOS app bundle after the Windows release is stable.
 
 ## 4. Milestones
 

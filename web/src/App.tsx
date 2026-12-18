@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api, useCommanderState } from './api'
 import { ago, cr } from './format'
-import type { Alert, CommanderState, JournalStatus, SettingsResponse } from './types'
-import { useFetch, useRoute } from './ui'
+import type { Alert, AppInfo, CommanderState, JournalStatus, SettingsResponse } from './types'
+import { Ext, useFetch, useRoute } from './ui'
 import { Tonight } from './views/Tonight'
 import { Commander } from './views/Commander'
 import { Ships } from './views/Ships'
@@ -83,7 +83,8 @@ export default function App() {
   const [route, nav] = useRoute()
   const [settings, setSettings] = useState<SettingsResponse | null>(null)
   const journal = useFetch<JournalStatus>('/api/journal', state?.version ?? 0)
-  const health = useFetch<{ version: string }>('/api/health')
+  const app = useFetch<AppInfo>('/api/app')
+  const [quitting, setQuitting] = useState(false)
   const [toast, setToast] = useState<{ t: string; d: string } | null>(null)
   const [alerts, setAlerts] = useState<(Alert & { id: number })[]>([])
 
@@ -130,7 +131,12 @@ export default function App() {
     <div className="shell">
       <header className="top">
         <div className="brand">
-          OpenEliteDangerous<span>{health.data ? `v${health.data.version}` : ''}</span>
+          OpenEliteDangerous<span>{app.data ? `v${app.data.version}` : ''}</span>
+          {app.data?.update?.newer && (
+            <a className="update-link" href={app.data.update.url} target="_blank" rel="noreferrer noopener" title="Opens the release page; the app downloads nothing">
+              v{app.data.update.latest} is out
+            </a>
+          )}
         </div>
         {state && state.commander && (
           <div className="crumbs">
@@ -188,7 +194,31 @@ export default function App() {
 
       <main className="content">
         <div className="wrap">
-          {error && <p className="tip bad">The app server did not answer: {error}</p>}
+          {error && !quitting && <p className="tip bad">The app server did not answer: {error}</p>}
+          {app.data?.shell.mode === 'browser' && (
+            <div className="tip warn shell-bar">
+              <div>
+                <b>{quitting ? 'The app has stopped. You can close this tab.' : 'Running in your browser.'}</b> {!quitting && app.data.shell.reason}{' '}
+                {!quitting && app.data.shell.reason.includes('WebView2') && (
+                  <>
+                    Install the Evergreen runtime from <Ext href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft&apos;s WebView2 page</Ext> and start the app again to get its own window.
+                  </>
+                )}{' '}
+                {!quitting && 'Closing this tab leaves the app running; use Quit to stop it.'}
+              </div>
+              {!quitting && (
+                <button
+                  className="btn"
+                  onClick={() => {
+                    setQuitting(true)
+                    void api.post('/api/app/quit', {})
+                  }}
+                >
+                  Quit the app
+                </button>
+              )}
+            </div>
+          )}
           {settings && !settings.settings.first_run_done && state?.commander && <FirstRun nav={nav} onDone={reloadSettings} />}
           {!state ? (
             <p className="muted">Loading commander state.</p>

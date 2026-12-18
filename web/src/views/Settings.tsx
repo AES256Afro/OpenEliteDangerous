@@ -127,6 +127,20 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
         <SaveBtn keys={['journal_dir']} />
       </Panel>
 
+      <Panel title="Updates and offline data">
+        <Field label="New versions" help={<>Reads the latest release from <Ext href="https://github.com/AES256Afro/OpenEliteDangerous/releases">the project&apos;s GitHub releases</Ext> when the app opens and twice a day after. A link appears next to the version at the top; nothing is downloaded or installed.</>}>
+          <label className="check">
+            <input type="checkbox" checked={s.update_check} onChange={(e) => patch('update_check', e.target.checked)} /> tell me when a new version is out
+          </label>
+        </Field>
+        <Field label="Offline map" help={<>Keeps a copy of every populated system (about 3 MB, refreshed weekly from <Ext href="https://github.com/AES256Afro/OpenEliteDangerous/releases/tag/bubble-data">this project&apos;s bubble-data release</Ext>, built from EDSM&apos;s nightly dump). The map and distances use it when EDSM cannot be reached. The installer carries a copy too.</>}>
+          <label className="check">
+            <input type="checkbox" checked={s.offline_bubble} onChange={(e) => patch('offline_bubble', e.target.checked)} /> keep the offline copy up to date
+          </label>
+        </Field>
+        <SaveBtn keys={['update_check', 'offline_bubble']} />
+      </Panel>
+
       <Panel title="EDDN (shared market data)" actions={s.eddn.enabled ? <Badge tone="ok">on</Badge> : <Badge>off</Badge>}>
         <Field label="Send to EDDN" help="Sends station market, outfitting, shipyard, system and body scan data as you play. No commander name or credits. This is how every third-party site stays current; the data is public already. Switching it off keeps everything local.">
           <label className="check">

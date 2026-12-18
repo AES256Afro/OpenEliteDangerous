@@ -1,0 +1,52 @@
+name: Offline bubble data
+
+# Weekly: turn EDSM's nightly populated-systems dump (about half a gigabyte) into the compact file the app's
+# map falls back to without a connection, and attach it to the `bubble-data` prerelease. The app fetches it
+# from there; the release workflow bundles it into the installer. A prerelease, so GitHub's "latest release"
+# (the app's update check) never points at it.
+
+on:
+  schedule:
+    - cron: "17 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: bubble-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          python-version: "3.13"
+          version: "0.13.5"
+
+      - run: uv sync --locked
+
+      - name: Download EDSM's populated systems dump
+        run: |
+          curl -fsSL --retry 3 --retry-delay 30 -A "EDCD-OpenEliteDangerous-bubble" -D headers.txt \
+            -o dump.json.gz https://www.edsm.net/dump/systemsPopulated.json.gz
+          ls -l dump.json.gz
+          echo "DUMP_DATE=$(grep -i '^last-modified:' headers.txt | tail -1 | cut -d' ' -f2- | tr -d '\r')" >> "$GITHUB_ENV"
+
+      - name: Build the compact file
+        run: uv run openelite bubble --dump dump.json.gz --out bubble.json.gz --source-date "$DUMP_DATE"
+
+      - name: Attach to the bubble-data prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view bubble-data >/dev/null 2>&1; then
+            gh release create bubble-data --prerelease --title "Offline bubble data" \
+              --notes "Every populated system with its coordinates, main star, allegiance, government, economy, security, population and controlling faction, for the app's map when EDSM cannot be reached. Built weekly by .github/workflows/bubble.yml from EDSM's nightly dump (https://www.edsm.net/en/nightly-dumps); credit to EDSM for the data. Not an app release."
+          fi
+          gh release upload bubble-data bubble.json.gz --clobber

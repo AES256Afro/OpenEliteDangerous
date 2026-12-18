@@ -201,7 +201,26 @@ def create_app(runtime: Runtime) -> FastAPI:
     # ------------------------------------------------------------------ meta
     @app.get("/api/health")
     async def health():
-        return {"ok": True, "version": __version__}
+        return {"ok": True, "app": "openelite", "version": __version__, "shell": runtime.shell["mode"]}
+
+    @app.get("/api/app")
+    async def app_info():
+        return {"version": __version__, "shell": runtime.shell, "update": runtime.update if runtime.store.settings.update_check else None}
+
+    @app.post("/api/app/quit")
+    async def app_quit():
+        if runtime.shell["mode"] != "browser":
+            raise HTTPException(409, "Close the window to quit.")
+        runtime.quit_event.set()
+        return {"ok": True}
+
+    @app.post("/api/app/focus")
+    async def app_focus():
+        # A second launch calls this so the running copy comes to the front instead of a second server starting.
+        if runtime.focus is not None:
+            runtime.focus()
+            return {"ok": True, "shell": runtime.shell["mode"]}
+        return {"ok": False, "shell": runtime.shell["mode"]}
 
     @app.get("/api/journal")
     async def journal():
@@ -341,7 +360,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def activities_list(system: str = ""):
         snap = runtime.snapshot()
         rec = await _sysrec(snap, system)
-        return await asyncio.to_thread(activities_index, snap, rec, EdsmLookup(cache))
+        return await asyncio.to_thread(activities_index, snap, rec, EdsmLookup(cache, runtime.bubble))
 
     @app.get("/api/activities/{key}")
     async def activity_one(key: str, system: str = ""):
@@ -351,7 +370,7 @@ def create_app(runtime: Runtime) -> FastAPI:
         def shipyard(spansh_name: str, reference: str):
             return spansh.nearest_shipyards(cache, spansh_name, reference)
 
-        out = await asyncio.to_thread(activity_detail, key, snap, rec, EdsmLookup(cache), shipyard)
+        out = await asyncio.to_thread(activity_detail, key, snap, rec, EdsmLookup(cache, runtime.bubble), shipyard)
         if out is None:
             raise HTTPException(404, f"No activity called {key}")
         return out
@@ -419,8 +438,9 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def galaxy_map(center: str = "", radius: float = 50):
         radius = max(5.0, min(float(radius), 100.0))
         snap = runtime.snapshot()
-        data = await asyncio.to_thread(map_data, snap, EdsmLookup(cache), center or None, radius, runtime.edsm_history.older_visits())
+        data = await asyncio.to_thread(map_data, snap, EdsmLookup(cache, runtime.bubble), center or None, radius, runtime.edsm_history.older_visits())
         data["plotted"] = route_plan.map_path(route_store)
+        data["offline_info"] = runtime.bubble.info() if data.get("offline") else None
         return data
 
     @app.get("/api/routes")
@@ -492,7 +512,19 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/feeds")
     async def feeds_api():
-        return {"server": runtime.server, "tick": runtime.ticks.last, "galnet_new": len(runtime.galnet_new())}
+        settings = runtime.store.settings
+        info = await asyncio.to_thread(runtime.bubble.info)
+        return {
+            "server": runtime.server, "tick": runtime.ticks.last, "galnet_new": len(runtime.galnet_new()),
+            "update": runtime.update if settings.update_check else None,
+            "bubble": {"enabled": settings.offline_bubble, "info": info, "status": runtime.bubble_status},
+        }
+
+    @app.post("/api/bubble/refresh")
+    async def bubble_refresh():
+        if runtime.bubble_status.get("state") != "fetching":
+            await asyncio.to_thread(runtime.refresh_bubble)
+        return {"info": await asyncio.to_thread(runtime.bubble.info), "status": runtime.bubble_status}
 
     def _cg_rows(snap: Any) -> tuple[list[dict[str, Any]], float | None, str]:
         try:
@@ -501,7 +533,7 @@ def create_app(runtime: Runtime) -> FastAPI:
         except Exception as e:
             # The journal's own goals still show when Frontier's list is down.
             raw, at, error = [], None, f"Frontier's goal list did not answer: {e}"
-        return community.goals(raw, snap, lookup=EdsmLookup(cache)), at, error
+        return community.goals(raw, snap, lookup=EdsmLookup(cache, runtime.bubble)), at, error
 
     @app.get("/api/community-goals")
     async def cg_api():

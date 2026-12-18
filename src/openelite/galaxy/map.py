@@ -2,7 +2,8 @@
 places the knowledge base talks about (engineers, material sites, parked ships).
 
 Coordinates are the game's (x, y, z) in light years. EDSM supplies systems near the centre and the
-coordinates of named systems; both are cached for a long time because they do not change.
+coordinates of named systems; both are cached for a long time because they do not change. When EDSM cannot
+be reached, the offline copy of the populated bubble (galaxy/bubble.py) stands in.
 """
 
 from __future__ import annotations
@@ -10,6 +11,7 @@ from __future__ import annotations
 import math
 from typing import Any, Protocol
 
+from openelite.galaxy.bubble import Bubble
 from openelite.journal.state import CommanderState
 from openelite.kb.loader import load, materials_by_symbol
 from openelite.sources import edsm
@@ -23,14 +25,29 @@ class Lookup(Protocol):
 
 
 class EdsmLookup:
-    def __init__(self, cache: Cache):
+    def __init__(self, cache: Cache, bubble: Bubble | None = None):
         self.cache = cache
+        self.bubble = bubble
 
     def sphere(self, name: str, radius: float) -> list[dict[str, Any]]:
-        return edsm.sphere(self.cache, name, radius)
+        try:
+            got = edsm.sphere(self.cache, name, radius)
+        except Exception:
+            got = []
+        if got or self.bubble is None:
+            return got
+        return self.bubble.sphere(name, radius)
+
+    def sphere_at(self, center: list[float], radius: float) -> list[dict[str, Any]]:
+        return self.bubble.sphere_at(center, radius) if self.bubble else []
 
     def coords(self, names: list[str]) -> dict[str, list[float]]:
-        return edsm.coordinates(self.cache, names)
+        # Populated systems come from the offline copy without a request; EDSM answers for the rest.
+        out = self.bubble.coords(names) if self.bubble else {}
+        rest = [n for n in names if n and n.lower() not in out]
+        if rest:
+            out.update(edsm.coordinates(self.cache, rest))
+        return out
 
 
 def _dist(a: list[float], b: list[float]) -> float:
@@ -110,6 +127,8 @@ def map_data(state: CommanderState, lookup: Lookup, center: str | None, radius: 
             center_coords = got.get(center_name.lower())
     if center_coords is None:
         return {"center": None, "systems": [], "visited": [], "markers": [], "route": [], "error": f"EDSM does not know a system called {center_name}"}
+    if not near and hasattr(lookup, "sphere_at"):
+        near = lookup.sphere_at(center_coords, radius)
 
     systems = []
     seen = set()
@@ -184,5 +203,6 @@ def map_data(state: CommanderState, lookup: Lookup, center: str | None, radius: 
         "visited": visited_out,
         "markers": markers,
         "route": route,
+        "offline": any(s.get("offline") for s in near),
         "error": "",
     }

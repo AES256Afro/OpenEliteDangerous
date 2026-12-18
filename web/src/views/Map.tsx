@@ -37,6 +37,8 @@ interface MapData {
   route: { name: string; coords: number[]; star: string }[]
   plotted: { system: string; x: number; y: number; z: number; neutron: boolean; waypoint: boolean; done: boolean }[]
   error: string
+  offline?: boolean
+  offline_info?: { systems: number; built: string } | null
 }
 interface Filters {
   visited: boolean
@@ -68,6 +70,11 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
         {data.loading && !data.data && <div className="map-note">Loading systems around {center}…</div>}
         {data.data?.error && <div className="map-note warn">{data.data.error}</div>}
         {data.error && <div className="map-note warn">{data.error}</div>}
+        {data.data?.offline && (
+          <div className="map-note">
+            EDSM did not answer, so this shows the offline copy of the populated bubble{data.data.offline_info?.built ? ` (built ${data.data.offline_info.built.slice(0, 10)})` : ''}. Unpopulated systems are missing.
+          </div>
+        )}
         {data.data && !data.data.error && <MapCanvas data={data.data} filters={filters} pick={pick} onPick={setPick} />}
         <div className="map-legend small">
           <span><i className="sw star" /> system</span>

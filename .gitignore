@@ -8,6 +8,9 @@ dist/
 build/
 *.egg-info/
 
+# Built in CI from EDSM's dump (bubble.yml), bundled by the release build
+src/openelite/galaxy/data/
+
 # Web
 web/node_modules/
 web/dist/

@@ -10,6 +10,16 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
   const e = useFetch<EddnStatus>('/api/eddn', state.version)
   const sy = useFetch<SyncStatus>('/api/sync', state.version)
   const [busy, setBusy] = useState(false)
+  const [bubbleBusy, setBubbleBusy] = useState(false)
+  const refreshBubble = async () => {
+    setBubbleBusy(true)
+    try {
+      await api.post('/api/bubble/refresh', {})
+    } finally {
+      setBubbleBusy(false)
+      feeds.reload()
+    }
+  }
   const s = settings?.settings
   const present = settings?.secrets_present || {}
 
@@ -129,6 +139,49 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
               'Community goals',
               <span key="c" className="faint small">
                 Frontier&apos;s goal list, hourly, on the Community goals page
+              </span>,
+            ],
+            [
+              'New version',
+              <span key="u">
+                {!feeds.data?.update ? (
+                  <span className="muted">check off in Settings</span>
+                ) : feeds.data.update.newer ? (
+                  <>
+                    <Badge tone="accent">{feeds.data.update.latest} is out</Badge> <Ext href={feeds.data.update.url}>release page</Ext>
+                  </>
+                ) : feeds.data.update.latest ? (
+                  <span>{feeds.data.update.current} is the latest</span>
+                ) : (
+                  <span className="muted">{feeds.data.update.error ? `could not check: ${feeds.data.update.error}` : 'not checked yet'}</span>
+                )}{' '}
+                <span className="faint small">
+                  twice a day from <Ext href="https://github.com/AES256Afro/OpenEliteDangerous/releases">GitHub releases</Ext>
+                </span>
+              </span>,
+            ],
+            [
+              'Offline map',
+              <span key="b">
+                {feeds.data?.bubble.info ? (
+                  <span>
+                    {num(feeds.data.bubble.info.systems)} populated systems, built {feeds.data.bubble.info.built.slice(0, 10)}
+                    {feeds.data.bubble.info.packaged ? ' (the copy that came with the app)' : ''}
+                  </span>
+                ) : (
+                  <span className="muted">no copy yet</span>
+                )}{' '}
+                {feeds.data?.bubble.status.state === 'error' && (
+                  <>
+                    <Badge tone="bad">fetch failed</Badge> <span className="small muted">{feeds.data.bubble.status.error}</span>{' '}
+                  </>
+                )}
+                <button className="link-btn" disabled={bubbleBusy} onClick={() => void refreshBubble()}>
+                  {bubbleBusy ? 'fetching' : 'fetch now'}
+                </button>{' '}
+                <span className="faint small">
+                  from <Ext href="https://github.com/AES256Afro/OpenEliteDangerous/releases/tag/bubble-data">bubble-data</Ext>, built weekly from EDSM&apos;s <Ext href="https://www.edsm.net/en/nightly-dumps">nightly dump</Ext>
+                </span>
               </span>,
             ],
           ]}

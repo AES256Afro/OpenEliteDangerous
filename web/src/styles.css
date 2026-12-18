@@ -255,3 +255,8 @@ details.fold[open] summary { border-bottom: 1px solid var(--line); }
 .map-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; margin-top: 10px; }
 .map-detail { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .map-detail h2 { font-size: 18px; }
+
+/* ---------- app shell notices ---------- */
+header.top .brand a.update-link { margin-left: 10px; font-size: 12px; font-weight: 500; color: var(--accent); }
+.shell-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.shell-bar button { flex: none; }

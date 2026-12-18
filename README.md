@@ -75,10 +75,10 @@ The app lands in `dist\OpenEliteDangerous\`, the installer in `dist\`. The last 
 
 ## What it reads, what it sends
 
-It reads the journal folder (`%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous`) and nothing else of the game's: no memory, no hooks, no input, no files written. Nothing leaves your PC unless you turn a sharing switch on, and each one says what it sends. API keys live in a separate secrets file in your local app data. Details: [docs/LEGAL.md](docs/LEGAL.md).
+It reads the journal folder (`%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous`) and nothing else of the game's: no memory, no hooks, no input, no files written. Nothing about you leaves your PC unless you turn a sharing switch on, and each one says what it sends. It also reads public pages that carry nothing about you, listed under Data and sync: Frontier's server status, the BGS tick, GalNet, community goals, this project's latest release (the update check) and its weekly offline copy of the populated bubble; the last two can be switched off in Settings. API keys live in a separate secrets file in your local app data. Details: [docs/LEGAL.md](docs/LEGAL.md).
 
 OpenEliteDangerous was created using assets and imagery from Elite Dangerous, with the permission of Frontier Developments plc, for non-commercial purposes. It is not endorsed by nor reflects the views or opinions of Frontier Developments and no employee of Frontier Developments was involved in the making of it.
 
 ## License
 
-MIT. Game data belongs to Frontier Developments plc. Vendored lookup tables come from the EDCD projects at pinned commits (see `kb/vendor/SOURCES.md`).
+MIT. Game data belongs to Frontier Developments plc. Vendored lookup tables come from the EDCD projects at pinned commits (see `kb/vendor/SOURCES.md`). The offline populated-bubble file on the `bubble-data` release is built from [EDSM](https://www.edsm.net/)'s nightly dump; credit to EDSM for that data.

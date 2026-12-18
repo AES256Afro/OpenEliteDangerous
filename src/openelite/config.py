@@ -39,6 +39,18 @@ def atomic_write_text(path: Path, text: str) -> None:
             os.unlink(tmp)
 
 
+def atomic_write_bytes(path: Path, data: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=path.name, suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+
+
 class InaraSettings(BaseModel):
     enabled: bool = False
     commander_name: str = ""
@@ -93,6 +105,8 @@ class Settings(BaseModel):
     eddn: EddnSettings = Field(default_factory=EddnSettings)
     ai: AiSettings = Field(default_factory=AiSettings)
     alerts: AlertSettings = Field(default_factory=AlertSettings)
+    update_check: bool = True  # read GitHub's latest release twice a day; nothing is downloaded
+    offline_bubble: bool = True  # keep a weekly copy of the populated bubble for the map without a connection
     first_run_done: bool = False
 
 

@@ -334,6 +334,8 @@ export interface Settings {
   ai: { provider: string; base_url: string; model: string }
   alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean; off: string[]; quiet: string[] }
   first_run_done: boolean
+  update_check: boolean
+  offline_bubble: boolean
 }
 
 export interface CommunityGoal {
@@ -369,10 +371,36 @@ export interface CommunityGoalsView {
   error: string
 }
 
+export interface UpdateInfo {
+  current: string
+  latest: string
+  url: string
+  published: string
+  newer: boolean
+  error?: string
+}
+
+export interface BubbleInfo {
+  systems: number
+  built: string
+  source_date: string
+  source: string
+  path: string
+  packaged: boolean
+}
+
+export interface AppInfo {
+  version: string
+  shell: { mode: 'window' | 'browser' | 'server'; reason: string }
+  update: UpdateInfo | null
+}
+
 export interface FeedsStatus {
   server: { status: string; message: string; at: number; error: string }
   tick: string | null
   galnet_new: number
+  update: UpdateInfo | null
+  bubble: { enabled: boolean; info: BubbleInfo | null; status: { state: string; error: string; at: number } }
 }
 
 export interface AlertRule {

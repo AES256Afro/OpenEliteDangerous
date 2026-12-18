@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import logging
 import sys
+from pathlib import Path
+from typing import Annotated
 
 import typer
 from rich.console import Console
@@ -52,6 +54,21 @@ def serve(port: int = 51834, verbose: bool = False):
     rt.start()
     console.print(f"OpenEliteDangerous {__version__} on http://127.0.0.1:{port}  (journal: {rt.journal_dir})")
     run_server(rt, port=port, log_level="debug" if verbose else "warning")
+
+
+@cli.command()
+def bubble(
+    dump: Annotated[Path, typer.Option(help="EDSM's populated systems dump, from https://www.edsm.net/dump/systemsPopulated.json.gz")],
+    out: Annotated[Path, typer.Option(help="Where to write the compact file")] = Path("bubble.json.gz"),
+    source_date: Annotated[str, typer.Option(help="When EDSM generated the dump (its Last-Modified header)")] = "",
+):
+    """Build the offline populated-bubble file the map uses without a connection."""
+    from openelite.galaxy.bubble import build
+
+    n = build(dump, out, source_date)
+    console.print(f"{n:,} systems written to {out} ({out.stat().st_size / 1e6:.1f} MB)")
+    if n < 1000:
+        raise typer.Exit(1)
 
 
 @cli.command()
@@ -188,13 +205,22 @@ def doctor():
 
         return True, "pywebview"
 
+    def offline_map():
+        from openelite.config import data_home
+        from openelite.galaxy import bubble
+
+        info = bubble.Bubble([data_home() / bubble.FILE, bubble.PACKAGED]).info()
+        if not info:
+            return True, f"no copy yet; the app fetches one from {bubble.RELEASE_URL}"
+        return True, f"{info['systems']:,} systems, built {info['built'][:10]}{' (bundled)' if info['packaged'] else ''}"
+
     def port():
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
             try:
                 s.bind(("127.0.0.1", 51834))
                 return True, "51834 is free"
             except OSError:
-                return True, "51834 is in use (another copy is running, or the app will pick a free port)"
+                return True, "51834 is in use: by a running copy, which a new launch brings forward, or by another program, and then the app picks a free port"
 
     check("Data folder", data_folder)
     check("Journal folder", journal)
@@ -203,6 +229,7 @@ def doctor():
     check("Window runtime", webview2)
     check("Window library", window_backend)
     check("Local port", port)
+    check("Offline map", offline_map)
 
     table = Table(show_header=False, box=None)
     for name, ok, detail in checks:

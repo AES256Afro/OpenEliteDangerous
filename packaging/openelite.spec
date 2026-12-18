@@ -39,6 +39,11 @@ datas = [
     (str(WEB), "openelite/app/static"),
     (str(ROOT / "kb"), "openelite/kb_data"),
 ]
+# The offline populated bubble, when the release workflow fetched it from the bubble-data prerelease.
+# galaxy/bubble.py looks for it next to itself, which is openelite/galaxy/data when frozen.
+BUBBLE = SRC / "openelite" / "galaxy" / "data" / "bubble.json.gz"
+if BUBBLE.exists():
+    datas.append((str(BUBBLE), "openelite/galaxy/data"))
 hidden = (
     collect_submodules("openelite")
     + collect_submodules("uvicorn")
