@@ -22,6 +22,7 @@ interface BodyRow {
   gain: number
   bio: number
   worth_mapping: boolean
+  notes: string[]
 }
 interface ExploView {
   system: string
@@ -120,6 +121,7 @@ function HerePanel({ d }: { d: ExploView }) {
                   {b.first_discovery && <Badge tone="ok">first discovery</Badge>} {b.first_mapped && !b.mapped && <Badge tone="accent">never mapped</Badge>}{' '}
                   {b.bio > 0 && <a href="#/exobiology">{b.bio} biological</a>}
                 </div>
+                {b.notes.length > 0 && <div className="small muted">{b.notes.join('; ')}</div>}
               </td>
               <td className="small">
                 {b.kind}

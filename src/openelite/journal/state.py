@@ -324,6 +324,10 @@ class Body(BaseModel):
     was_footfalled: bool | None = None  # None when the scan predates the field
     bio_signals: int = 0
     genus_symbols: list[str] = Field(default_factory=list)
+    eccentricity: float = 0.0
+    rotation_period: float = 0.0  # seconds, negative for retrograde
+    orbital_period: float = 0.0  # seconds
+    tidal_lock: bool = False
 
 
 class SystemVisit(BaseModel):
@@ -1506,6 +1510,10 @@ class CommanderState(BaseModel):
             body.was_footfalled = bool(ev["WasFootfalled"])
         body.rings = list(ev.get("Rings") or [])
         body.reserve_level = ev.get("ReserveLevel", "")
+        body.eccentricity = float(ev.get("Eccentricity") or 0.0)
+        body.rotation_period = float(ev.get("RotationPeriod") or 0.0)
+        body.orbital_period = float(ev.get("OrbitalPeriod") or 0.0)
+        body.tidal_lock = bool(ev.get("TidalLock", False))
         is_new = bid not in self.bodies
         self.bodies[bid] = body
         if is_new and ev.get("ScanType") != "NavBeaconDetail":

@@ -201,3 +201,28 @@ def test_map_data_marks_places_and_route():
     assert {"engineer", "material", "here"} <= kinds
     assert len(d["route"]) == 2
     assert map_data(st, FakeLookup(), "Nowhere", 50)["center"]["name"] == "Nowhere"
+
+
+def test_material_reaching_the_wishlist_need(tmp_path):
+    from openelite.advisor.alerts import AlertEngine
+    from openelite.advisor.wishlist import Wishlist, material_targets
+
+    st = make_state()
+    ship = st.current_ship
+    fsd = next(m for m in ship.modules if m.slot == "FrameShiftDrive")
+    wl = Wishlist(tmp_path / "wishlist.json")
+    wl.add({"ship_id": ship.ship_id, "slot": fsd.slot, "item": fsd.item, "group": "fsd", "blueprint": "FSD_LongRange", "target_grade": 5, "experimental": ""})
+    targets = material_targets(st, wl)
+    assert targets["arsenic"]["count"] == 5 and targets["arsenic"]["for"][0].startswith("Frame Shift Drive on")
+    eng = AlertEngine()
+    eng.material_targets = lambda s: material_targets(s, wl)
+
+    def collect(n, ts):
+        ev = {"timestamp": ts, "event": "MaterialCollected", "Category": "Raw", "Name": "arsenic", "Count": n}
+        st.apply(ev)
+        return [a for a in eng.on_event(ev, st) if a.key.startswith("mat-target")]
+
+    assert collect(3, "2026-12-18T10:00:00Z") == []
+    got = collect(3, "2026-12-18T10:01:00Z")
+    assert [(a.key, a.title) for a in got] == [("mat-target:arsenic", "Arsenic: 6 of 5, enough for the wishlist")]
+    assert collect(1, "2026-12-18T10:02:00Z") == []  # already past the line

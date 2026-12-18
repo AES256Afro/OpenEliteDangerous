@@ -262,6 +262,42 @@ def trade_hints(symbol: str, short: int, have: dict[str, int]) -> list[dict[str,
     return hints[:3]
 
 
+def _entry_need(state: CommanderState, e: dict[str, Any], have: dict[str, int]) -> tuple[Any, Any, int, bool, int, list[dict[str, Any]]]:
+    """One wishlist entry: its ship, module, grade now, special done, target grade and the materials still to spend."""
+    ship = state.ships.get(int(e.get("ship_id", -1)))
+    module = None
+    if ship:
+        module = next((m for m in ship.modules if m.slot == e.get("slot")), None)
+    current = 0
+    has_special = False
+    if module and module.engineering and _norm_bp(module.engineering.blueprint_name) == e.get("blueprint"):
+        current = int(module.engineering.level)
+        has_special = bool(module.engineering.experimental_effect) and module.engineering.experimental_effect == e.get("experimental")
+    target = int(e.get("target_grade", 5))
+    cost = bp.cost_for(e.get("blueprint", ""), target, have, ROLLS, from_grade=current)
+    special_rows = [] if (not e.get("experimental") or has_special) else _special_cost(e["experimental"], have)
+    return ship, module, current, has_special, target, cost["need"] + special_rows
+
+
+def material_targets(state: CommanderState, wl: Wishlist) -> dict[str, dict[str, Any]]:
+    """What the wishlist still needs of each material in total, and for which modules: the alert that says a
+    target is reached reads this."""
+    have = _have(state)
+    out: dict[str, dict[str, Any]] = {}
+    for e in wl.entries:
+        ship, _module, current, has_special, target, rows = _entry_need(state, e, have)
+        if current >= target and (has_special or not e.get("experimental")):
+            continue
+        label = f"{group_label(e.get('group', ''))} on {(ship.name or ship_name(ship.ship_type, ship.ship_type_localised)) if ship else e.get('ship_name', '')}"
+        for r in rows:
+            if r["symbol"]:
+                t = out.setdefault(r["symbol"], {"count": 0, "for": []})
+                t["count"] += r["count"]
+                if label not in t["for"]:
+                    t["for"].append(label)
+    return out
+
+
 def wishlist_plan(state: CommanderState, wl: Wishlist, names: dict[str, str], pins: dict[str, str] | None = None) -> dict[str, Any]:
     have = _have(state)
     here = _here(state)
@@ -269,19 +305,7 @@ def wishlist_plan(state: CommanderState, wl: Wishlist, names: dict[str, str], pi
     entries = []
     totals: dict[str, dict[str, Any]] = {}
     for e in wl.entries:
-        ship = state.ships.get(int(e.get("ship_id", -1)))
-        module = None
-        if ship:
-            module = next((m for m in ship.modules if m.slot == e.get("slot")), None)
-        current = 0
-        has_special = False
-        if module and module.engineering and _norm_bp(module.engineering.blueprint_name) == e.get("blueprint"):
-            current = int(module.engineering.level)
-            has_special = bool(module.engineering.experimental_effect) and module.engineering.experimental_effect == e.get("experimental")
-        target = int(e.get("target_grade", 5))
-        cost = bp.cost_for(e.get("blueprint", ""), target, have, ROLLS, from_grade=current)
-        special_rows = [] if (not e.get("experimental") or has_special) else _special_cost(e["experimental"], have)
-        rows = cost["need"] + special_rows
+        ship, module, current, has_special, target, rows = _entry_need(state, e, have)
         for r in rows:
             key = r["symbol"] or r["name"]
             t = totals.setdefault(key, {"symbol": r["symbol"], "name": r["name"], "count": 0})

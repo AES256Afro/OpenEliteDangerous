@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from openelite.advisor.alerts import SEVERITY, AlertEngine, rule_of
+from openelite.advisor.wishlist import Wishlist, material_targets
 from openelite.app.tickwatch import TickWatch
 from openelite.app.voice import Speaker
 from openelite.config import Store
@@ -66,7 +67,9 @@ class Runtime:
         self._server_due = 0.0
         self._galnet_session = ""
         self.galnet_path = self.store.home / "galnet_seen.json"
+        self.wishlist = Wishlist(self.store.home / "wishlist.json")
         self.alerts = AlertEngine()
+        self.alerts.material_targets = lambda state: material_targets(state, self.wishlist)
         self.speaker = Speaker(self.store.settings.alerts.voice_rate)
         self.eddn = EddnBuilder()
         self.eddn_sender = EddnSender(self.store.home / "eddn_pending.json", enabled=lambda: self.store.settings.eddn.enabled)

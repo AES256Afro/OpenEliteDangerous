@@ -171,3 +171,29 @@ def test_exobiology_loop_route(tmp_path):
     st.apply({"timestamp": T, "event": "FSDJump", "StarSystem": "Herculis Sector LX-U b2-2", "SystemAddress": 5067658962361, "StarPos": [-98.71875, 36.0625, 43.5]})
     v = rt.view(st, store)["route"]
     assert v["reached"] == len(v["path"]) - 1 and v["jumps_left"] == 0
+
+
+def test_far_enough_and_analysed_alerts():
+    from openelite.advisor.alerts import F2_ON_FOOT, AlertEngine
+
+    st = bio_state()
+    eng = AlertEngine()
+
+    def status(lat, ts):
+        obj = {"timestamp": ts, "event": "Status", "Flags": 0, "Flags2": F2_ON_FOOT, "Latitude": lat, "Longitude": 20.0, "PlanetRadius": 3_000_000.0, "BodyName": "Bio Test 1"}
+        st.apply_status(obj)
+        return [a.key for a in eng.on_status(obj, st) if a.key.startswith("bio")]
+
+    def scan(kind, ts):
+        ev = {"timestamp": ts, "event": "ScanOrganic", "ScanType": kind, "Genus": "$Codex_Ent_Stratum_Genus_Name;", "Species": "$Codex_Ent_Stratum_07_Name;",
+              "Species_Localised": "Stratum Tectonicas", "SystemAddress": SYS, "Body": 5}
+        st.apply(ev)
+        return eng.on_event(ev, st)
+
+    status(10.0, "2026-12-17T11:05:00Z")
+    scan("Log", "2026-12-17T11:05:01Z")
+    assert status(10.005, "2026-12-17T11:06:00Z") == []  # about 262 m, short of 500 m
+    assert status(10.01, "2026-12-17T11:07:00Z") == ["bio-far:Stratum Tectonicas:1"]
+    assert status(10.011, "2026-12-17T11:07:10Z") == []  # said once
+    done = scan("Analyse", "2026-12-17T11:10:00Z")
+    assert [(a.title, a.detail) for a in done if a.key.startswith("bio-done")] == [("Analysed: Stratum Tectonicas", "19,010,800 Cr at Vista Genomics.")]

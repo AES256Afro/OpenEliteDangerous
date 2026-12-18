@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -119,13 +120,18 @@ RULES: list[dict[str, str]] = [
     {"key": "health", "group": "On foot", "label": "Suit health low"},
     {"key": "temp", "group": "On foot", "label": "Suit temperature critical"},
     {"key": "body", "group": "Exploration", "label": "Valuable body scanned"},
+    {"key": "notable", "group": "Exploration", "label": "Notable body: landable with rings or air, high g, fast spin, many life signals and more"},
+    {"key": "premium", "group": "Exploration", "label": "All six premium jump boost materials in this system"},
     {"key": "bio", "group": "Exploration", "label": "Biological signals on a body"},
+    {"key": "bio-far", "group": "Exploration", "label": "Far enough from earlier samples for the next one"},
+    {"key": "bio-done", "group": "Exploration", "label": "Species analysed, with its value"},
     {"key": "codex", "group": "Exploration", "label": "New codex entry"},
     {"key": "hge", "group": "Exploration", "label": "High grade emissions"},
     {"key": "unsold", "group": "Exploration", "label": "Much unsold data aboard"},
     {"key": "invite", "group": "Progress", "label": "Engineer invitation"},
     {"key": "promo", "group": "Progress", "label": "Promotion"},
     {"key": "cap", "group": "Progress", "label": "Material store full"},
+    {"key": "mat-target", "group": "Progress", "label": "A material reaches what the engineering wishlist needs"},
     {"key": "mission", "group": "Progress", "label": "Mission expiring (1 h, 30 min, 10 min)"},
     {"key": "mission-left", "group": "Progress", "label": "Left a mission's destination with under 30 minutes on it"},
     {"key": "handin", "group": "Progress", "label": "Missions that end at the station you dock at"},
@@ -159,6 +165,10 @@ class AlertEngine:
         # NPC message keys seen, stem to count ("Pirate_OnStartScanCargo"), so the intent table can grow.
         self.npc_keys: dict[str, int] = {}
         self.npc_keys_new = False
+        self._bio_far: tuple[str, int, int] | None = None
+        self._notable: dict[str, int] = {}
+        # Set by the runtime: the wishlist's material needs, {symbol: {count, for}}.
+        self.material_targets: Callable[[CommanderState], dict[str, dict[str, Any]]] | None = None
         self._seen_flags = False
         self._sco_since = 0.0
 
@@ -284,6 +294,7 @@ class AlertEngine:
                     self._emit(out, f"promo:{k}", "info", f"Promoted: {k} rank {v}", speak=f"{k} rank up", cooldown=60, event=name)
         elif name == "MaterialCollected":
             sym = str(ev.get("Name") or "").lower()
+            self._material_target(out, state, sym, int(ev.get("Count") or 1), name)
             info = materials_by_symbol().get(sym)
             if info and info.cap:
                 have = 0
@@ -345,6 +356,23 @@ class AlertEngine:
 
         if name in ("FSDJump", "Location"):
             self._law_on_arrival(out, ev, state, name)
+        if name in ("Scan", "FSSBodySignals", "SAASignalsFound") and ev.get("BodyID") is not None:
+            self._notable_body(out, state, int(ev["BodyID"]), name)
+        elif name == "FSSAllBodiesFound":
+            from openelite.advisor.callouts import premium_system
+
+            where = premium_system(state)
+            if where:
+                self._emit(out, f"premium:{ev.get('SystemAddress') or state.location.system}", "info", "All six premium jump boost materials here",
+                           "; ".join(f"{m.capitalize()} on {b}" for m, b in where.items()) + ".", speak="Premium boost materials in this system", cooldown=3600, event=name)
+        if name == "ScanOrganic" and ev.get("ScanType") == "Analyse":
+            from openelite.advisor.exobiology import species_of
+
+            sp = species_of(str(ev.get("Species") or ""), str(ev.get("Species_Localised") or ""))
+            label = (sp or {}).get("name") or ev.get("Species_Localised") or "Species"
+            value = (sp or {}).get("value")
+            self._emit(out, f"bio-done:{ev.get('Species')}:{ev.get('Body')}", "info", f"Analysed: {label}",
+                       f"{value:,} Cr at Vista Genomics." if value else "Sell it at Vista Genomics.", speak=f"{label} complete", cooldown=60, event=name)
         if name == "FSDJump":
             self._left_mission_space(out, state, self._system)
             self._thargoid(out, ev)
@@ -561,6 +589,10 @@ class AlertEngine:
             if rising2 & (F2_VERY_HOT | F2_VERY_COLD):
                 self._emit(out, "temp", "warn", "Suit temperature critical", speak="Temperature critical", cooldown=120)
 
+        cur = state.organic_current
+        if cur and int(cur.get("stage") or 0) in (1, 2):
+            self._bio_distance(out, state)
+
         legal = str(status.get("LegalState") or "")
         if legal != self._legal:
             self._legal = legal
@@ -569,6 +601,52 @@ class AlertEngine:
                 self._emit(out, f"legal:{legal}", sev, LEGAL_WORDS[legal], speak=LEGAL_WORDS[legal], cooldown=60)
 
         return out
+
+    def _notable_body(self, out: list[Alert], state: CommanderState, body_id: int, event: str) -> None:
+        from openelite.advisor.callouts import body_notes
+
+        b = state.bodies.get(body_id)
+        if not b or not b.body_name:
+            return
+        notes = body_notes(b)
+        # Said again only when a later scan adds to what was said (life signals come after the first scan).
+        if len(notes) > self._notable.get(b.body_name, 0):
+            self._notable[b.body_name] = len(notes)
+            self._emit(out, f"notable:{b.body_name}:{len(notes)}", "info", f"Notable: {b.body_name}", _sentence("; ".join(notes)).strip(), cooldown=5, event=event)
+
+    def _material_target(self, out: list[Alert], state: CommanderState, sym: str, gained: int, event: str) -> None:
+        if not self.material_targets or not sym or gained <= 0:
+            return
+        try:
+            target = self.material_targets(state).get(sym)
+        except Exception:
+            return
+        if not target:
+            return
+        have = max(int(store.get(sym, 0)) for store in (state.materials.raw, state.materials.manufactured, state.materials.encoded))
+        # Once, at the event that brings the count up to the total the wishlist needs.
+        need = target["count"]
+        if have >= need > have - gained:
+            info = materials_by_symbol().get(sym)
+            label = info.name if info else sym
+            self._emit(out, f"mat-target:{sym}", "info", f"{label}: {have} of {need}, enough for the wishlist", "For " + "; ".join(target["for"][:3]) + ".",
+                       speak=f"{label} enough for the wishlist", cooldown=300, event=event)
+
+    def _bio_distance(self, out: list[Alert], state: CommanderState) -> None:
+        from openelite.advisor.exobiology import sampling
+
+        smp = sampling(state)
+        if not smp or not smp["positioned"]:
+            return
+        mark = (smp["species"], smp["stage"], len(smp["distances"]))
+        if smp["far_enough"] and self._bio_far != mark:
+            self._bio_far = mark
+            near = min(d for d in smp["distances"] if d is not None)
+            self._emit(out, f"bio-far:{smp['species']}:{smp['stage']}", "info", f"Far enough for the next {smp['species']} sample",
+                       f"{near:,} m from the nearest earlier sample; this genus needs {smp['colony_m']:,} m.", speak="Far enough for the next sample", cooldown=20)
+        elif smp["far_enough"] is False and self._bio_far == mark:
+            # Walked back inside the range: say it again when out of it.
+            self._bio_far = None
 
     # ------------------------------------------------------------------ public feeds
     def on_server(self, before: str, now: dict[str, Any]) -> list[Alert]:

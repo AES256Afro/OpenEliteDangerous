@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
+from openelite.advisor.callouts import body_notes
 from openelite.journal.state import Body, CommanderState
 from openelite.kb.loader import load
 from openelite.kb.names import RANK_NAMES
@@ -152,6 +153,7 @@ def body_row(state: CommanderState, b: Body, ody: bool) -> dict[str, Any]:
         "first_mapped": first_map and bool(b.planet_class), "mapped": b.mapped_by_me, "efficient": b.mapped_efficiently,
         "value": now, "mapped_value": mapped, "gain": 0 if b.mapped_by_me or not b.planet_class else mapped - now,
         "bio": b.bio_signals,
+        "notes": body_notes(b),
     }
 
 

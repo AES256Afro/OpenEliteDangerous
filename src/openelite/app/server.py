@@ -44,7 +44,7 @@ from openelite.advisor.powerplay import powerplay_view
 from openelite.advisor.system_story import from_journal, story
 from openelite.advisor.tips import tips_view
 from openelite.advisor.tonight import tonight
-from openelite.advisor.wishlist import Wishlist, ship_plan, wishlist_plan
+from openelite.advisor.wishlist import ship_plan, wishlist_plan
 from openelite.advisor.workshop import Pins, engineer_blueprints
 from openelite.advisor.worth_doing import worth_doing
 from openelite.app.runtime import Runtime
@@ -647,7 +647,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def tips_api():
         return tips_view(runtime.snapshot(), runtime.alerts)
 
-    wishlist = Wishlist(runtime.store.home / "wishlist.json")
+    wishlist = runtime.wishlist
     pins = Pins(runtime.store.home / "pins.json")
     route_store = route_plan.RouteStore(runtime.store.home / "route.json")
     trade_store = trade_plan.TradeStore(runtime.store.home / "trade.json")
