@@ -588,9 +588,11 @@ def create_app(runtime: Runtime) -> FastAPI:
         except ValueError:
             pass
         try:
-            return runtime.capi.pull(fid=snap.fid, docked_station=snap.location.station if snap.location.docked else "", legacy=legacy, has_carrier=bool(snap.carrier))
+            out = runtime.capi.pull(fid=snap.fid, docked_station=snap.location.station if snap.location.docked else "", legacy=legacy, has_carrier=bool(snap.carrier))
         except CapiError as e:
             raise HTTPException(400, str(e)) from e
+        out["filled"] = runtime.capi_station() if not legacy else []
+        return out
 
     @app.get("/api/capi/journals")
     async def capi_journals_status():
@@ -690,6 +692,10 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/builder/catalog")
     async def builder_catalog():
         return bld.catalog()
+
+    @app.get("/api/builder/where")
+    async def builder_where():
+        return bld.where(runtime.snapshot())
 
     @app.get("/api/builder/hulls")
     async def builder_hulls():

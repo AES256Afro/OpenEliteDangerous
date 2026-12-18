@@ -446,6 +446,10 @@ class CommanderState(BaseModel):
     codex: dict[str, dict[str, Any]] = Field(default_factory=dict)
     journal_since: str = ""
     market_stock: dict[str, dict[str, Any]] = Field(default_factory=dict)
+    # The outfitting and shipyard of the station last opened, from Outfitting.json and Shipyard.json or
+    # the companion API: {market_id, station, at, source, items|ships: {symbol: price}}.
+    outfitting_here: dict[str, Any] = Field(default_factory=dict)
+    shipyard_here: dict[str, Any] = Field(default_factory=dict)
     carrier: dict[str, Any] = Field(default_factory=dict)
     recent_events: list[dict[str, Any]] = Field(default_factory=list)
     engineer_crafts: list[dict[str, Any]] = Field(default_factory=list)  # newest last, capped
@@ -576,6 +580,42 @@ class CommanderState(BaseModel):
             self._set_locker(obj)
         elif name == "Market.json":
             self._set_market(obj)
+        elif name == "Outfitting.json" and obj.get("MarketID"):
+            self.outfitting_here = {"market_id": int(obj["MarketID"]), "station": obj.get("StationName", ""), "at": str(obj.get("timestamp", "")), "source": "journal",
+                                    "items": {str(i.get("Name", "")).lower(): int(i.get("BuyPrice") or 0) for i in obj.get("Items") or [] if i.get("Name")}}
+        elif name == "Shipyard.json" and obj.get("MarketID") and obj.get("PriceList") is not None:
+            self.shipyard_here = {"market_id": int(obj["MarketID"]), "station": obj.get("StationName", ""), "at": str(obj.get("timestamp", "")), "source": "journal",
+                                  "ships": {str(i.get("ShipType", "")).lower(): int(i.get("ShipPrice") or 0) for i in obj.get("PriceList") or [] if i.get("ShipType")}}
+
+    def apply_capi_station(self, market: dict[str, Any] | None, shipyard: dict[str, Any] | None, at: str) -> list[str]:
+        """Fill the station's market, outfitting and shipyard from the companion API's last-docked
+        station, when it is the station the journal says we are docked at and the journal has nothing
+        for it yet. Returns what was filled."""
+        here = self.location.market_id if self.location.docked else 0
+        done = []
+        if not here:
+            return done
+        if market and int(market.get("id") or 0) == here and self.market_stock_id != here:
+            self.market_stock_id = here
+            self.market_stock = {
+                _commodity(c.get("name", "")): {"stock": int(c.get("stock") or 0), "price": int(c.get("buyPrice") or 0), "label": c.get("locName") or ""}
+                for c in market.get("commodities") or [] if int(c.get("stock") or 0) > 0
+            }
+            done.append("market")
+        if shipyard and int(shipyard.get("id") or 0) == here:
+            station = str(shipyard.get("name") or self.location.station)
+            mods = shipyard.get("modules") or {}
+            if self.outfitting_here.get("market_id") != here and isinstance(mods, dict) and mods:
+                self.outfitting_here = {"market_id": here, "station": station, "at": at, "source": "capi",
+                                        "items": {str(m.get("name", "")).lower(): int(m.get("cost") or 0) for m in mods.values() if isinstance(m, dict) and m.get("name")}}
+                done.append("outfitting")
+            ships = shipyard.get("ships") or {}
+            listed = ships.get("shipyard_list") or {} if isinstance(ships, dict) else {}
+            if self.shipyard_here.get("market_id") != here and isinstance(listed, dict) and listed:
+                self.shipyard_here = {"market_id": here, "station": station, "at": at, "source": "capi",
+                                      "ships": {str(v.get("name", k)).lower(): int(v.get("basevalue") or 0) for k, v in listed.items() if isinstance(v, dict)}}
+                done.append("shipyard")
+        return done
 
     def _set_market(self, obj: dict[str, Any]) -> None:
         self.market_stock_id = int(obj.get("MarketID") or 0)

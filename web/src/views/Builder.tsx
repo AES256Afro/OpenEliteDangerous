@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { cr, num } from '../format'
-import type { BuildCompare, BuilderCatalog, BuilderExport, BuilderHull, BuilderModule, BuilderSlot, BuilderStart, BuilderStats, FitModule, LoadoutsSummary } from '../types'
+import type { BuildCompare, BuilderCatalog, BuilderExport, BuilderHull, BuilderModule, BuilderSlot, BuilderStart, BuilderStats, BuilderWhere, FitModule, LoadoutsSummary } from '../types'
 import { Badge, Empty, ErrorLine, KV, Panel, useFetch } from '../ui'
 import { blueprintName } from './Ships'
 
@@ -100,6 +100,7 @@ export function Builder({
 }) {
   const cat = useFetch<BuilderCatalog>('/api/builder/catalog', 0)
   const hulls = useFetch<{ hulls: BuilderHull[] }>('/api/builder/hulls', 0)
+  const where = useFetch<BuilderWhere>('/api/builder/where', 0)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [stats, setStats] = useState<BuilderStats | null>(null)
   const [exp, setExp] = useState<BuilderExport | null>(null)
@@ -239,6 +240,7 @@ export function Builder({
                 {h.name}, {short(h.cost)}
                 {h.owned ? `, ${h.owned} owned` : ''}
                 {h.available === 'arx' ? ', ARX only' : ''}
+                {h.sold_here != null ? ` · sold here${h.sold_here ? `, ${short(h.sold_here)} with stock modules` : ''}` : ''}
               </option>
             ))}
           </select>
@@ -290,6 +292,8 @@ export function Builder({
                   Loading the module list.
                 </p>
               ) : (
+                <>
+                <WhereNote w={where.data} />
                 <table className="grid">
                   <tbody>
                     {SECTIONS.map((sec) => {
@@ -302,12 +306,13 @@ export function Builder({
                           </th>
                         </tr>,
                         ...slots.map((sl) => (
-                          <SlotRow key={sl.slot} slot={sl} fit={fitted[sl.slot]} draft={draft} cat={cat.data!.modules} labels={labels} bySymbol={bySymbol} onPick={(item) => setSlot(sl.slot, item)} />
+                          <SlotRow key={sl.slot} slot={sl} fit={fitted[sl.slot]} draft={draft} cat={cat.data!.modules} labels={labels} bySymbol={bySymbol} where={where.data} onPick={(item) => setSlot(sl.slot, item)} />
                         )),
                       ]
                     })}
                   </tbody>
                 </table>
+                </>
               )}
             </Panel>
           </div>
@@ -416,6 +421,7 @@ function SlotRow({
   cat,
   labels,
   bySymbol,
+  where,
   onPick,
 }: {
   slot: BuilderSlot
@@ -424,6 +430,7 @@ function SlotRow({
   cat: BuilderModule[]
   labels: Record<string, string>
   bySymbol: Record<string, BuilderModule>
+  where: BuilderWhere | null
   onPick: (item: string) => void
 }) {
   const opts = useMemo(() => (slot.slot === 'Armour' ? [] : grouped(optionsFor(slot, cat), labels)), [slot, cat, labels])
@@ -460,12 +467,14 @@ function SlotRow({
                   <option key={m.symbol} value={m.symbol}>
                     {m.name}
                     {m.mount && !/\((fixed|gimballed|turreted|gimbal|turret)\)/i.test(m.name) ? ` (${m.mount})` : ''}, {num(m.mass)} t, {m.grp === 'pp' ? `${m.stats.pgen ?? 0} MW out` : `${m.power} MW`}, {short(m.cost)}
+                    {marks(m.symbol, where)}
                   </option>
                 ))}
               </optgroup>
             ))}
           </select>
         )}
+        {fit && <Have symbol={fit.item} where={where} />}
         {eng && eng.BlueprintName && (
           <div className="small" style={{ marginTop: 4 }}>
             <Badge tone="accent">
@@ -537,5 +546,47 @@ function StatsPanel({ st, draft, credits }: { st: BuilderStats | null; draft: Dr
       ) : null}
       {st.cost!.unpriced.length > 0 && <p className="small muted">No shop price for: {st.cost!.unpriced.join(', ')}.</p>}
     </Panel>
+  )
+}
+
+function marks(symbol: string, w: BuilderWhere | null): string {
+  if (!w) return ''
+  const out = []
+  if (w.sold_here[symbol] !== undefined) out.push('sold here')
+  const st = w.stored[symbol]
+  if (st?.length) out.push(st.some((x) => x.engineered) ? 'stored, engineered' : 'stored')
+  return out.length ? ` · ${out.join(', ')}` : ''
+}
+
+function Have({ symbol, where }: { symbol: string; where: BuilderWhere | null }) {
+  if (!where) return null
+  const price = where.sold_here[symbol]
+  const st = where.stored[symbol] || []
+  if (price === undefined && !st.length) return null
+  return (
+    <div className="small muted" style={{ marginTop: 4 }}>
+      {price !== undefined && <span>Sold here for {cr(price)}. </span>}
+      {st.length > 0 && (
+        <span>
+          In storage: {st.map((x) => `${x.system || 'unknown'}${x.in_transit ? ' (in transit)' : ''}${x.engineered ? ` (${blueprintName(x.blueprint)} G${x.level})` : ''}`).join('; ')}.
+        </span>
+      )}
+    </div>
+  )
+}
+
+function WhereNote({ w }: { w: BuilderWhere | null }) {
+  if (!w) return null
+  const stored = Object.values(w.stored).reduce((n, l) => n + l.length, 0)
+  const sold = Object.keys(w.sold_here).length
+  return (
+    <p className="small muted" style={{ margin: '8px 12px' }}>
+      {w.station
+        ? `Docked at ${w.station}: ${num(sold)} modules on sale there are marked "sold here" (${w.source === 'capi' ? 'from the companion API' : 'from the outfitting screen'}).`
+        : w.docked
+          ? 'Docked, but this station\'s outfitting has not been read: open Outfitting in game once, or press Pull in Settings if the companion API is connected.'
+          : 'Dock at a station with outfitting and the modules it sells are marked here.'}{' '}
+      {stored > 0 ? `${num(stored)} stored modules are marked "stored".` : 'No stored modules in the journal yet; the list arrives when you open Outfitting or a shipyard.'}
+    </p>
   )
 }

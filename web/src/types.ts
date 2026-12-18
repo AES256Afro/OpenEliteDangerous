@@ -789,6 +789,7 @@ export interface BuilderHull {
   sco: boolean
   roles: string[]
   available: string
+  sold_here?: number | null
 }
 
 export interface FinderService {
@@ -1379,4 +1380,13 @@ export interface CapiJournalsStatus {
   minutes_left: number
   folder: string
   days: string[]
+}
+
+export interface BuilderWhere {
+  station: string
+  source: '' | 'journal' | 'capi'
+  read_at: string
+  sold_here: Record<string, number>
+  stored: Record<string, { system: string; in_transit: boolean; engineered: boolean; blueprint: string; level: number; hot: boolean }[]>
+  docked: boolean
 }

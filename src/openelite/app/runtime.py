@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 import queue
 import threading
@@ -157,6 +158,7 @@ class Runtime:
             obj = read_companion(self.journal_dir, name)
             if obj is not None:
                 state.apply_companion(name, obj)
+        self._capi_station(state)
         tail = Tail(self.journal_dir)
         tail.start_at_end()
         for name in COMPANION_FILES:
@@ -269,6 +271,29 @@ class Runtime:
             self._subscribers.remove(q)
         except ValueError:
             pass
+
+    def _capi_station(self, state: CommanderState) -> list[str]:
+        """The companion API's market and shipyard files, for the station we are docked at."""
+        def read(name: str) -> tuple[dict[str, Any] | None, float]:
+            p = self.capi.folder / name
+            try:
+                obj = json.loads(p.read_text(encoding="utf-8"))
+                return (obj if isinstance(obj, dict) else None), p.stat().st_mtime
+            except (OSError, ValueError):
+                return None, 0.0
+
+        market, _ = read("market.json")
+        yard, at = read("shipyard.json")
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(at)) if at else ""
+        return state.apply_capi_station(market, yard, stamp)
+
+    def capi_station(self) -> list[str]:
+        """After a Pull: fold the station data into the live state and tell the pages."""
+        with self._lock:
+            done = self._capi_station(self.state)
+        if done:
+            self._bump("capi")
+        return done
 
     # ------------------------------------------------------------------ views
     def snapshot(self) -> CommanderState:

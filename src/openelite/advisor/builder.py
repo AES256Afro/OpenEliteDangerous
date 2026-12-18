@@ -529,6 +529,8 @@ def hulls(state: CommanderState) -> list[dict[str, Any]]:
     owned: dict[str, int] = {}
     for s in state.ships.values():
         owned[s.ship_type] = owned.get(s.ship_type, 0) + 1
+    here = state.location.market_id if state.location.docked else 0
+    yard = state.shipyard_here.get("ships") or {} if here and state.shipyard_here.get("market_id") == here else {}
     out = []
     for sym, row in hull_rows().items():
         h = hull(sym) or {}
@@ -536,7 +538,7 @@ def hulls(state: CommanderState) -> list[dict[str, Any]]:
         out.append({
             "symbol": sym, "name": row.get("name") or ship_name(sym), "maker": row.get("maker", ""), "size": row.get("size", ""),
             "cost": int(p.get("hullCost") or row.get("hull_cost") or 0), "owned": owned.get(sym, 0), "sco": bool(row.get("sco")),
-            "roles": row.get("roles") or [], "available": row.get("available", ""),
+            "roles": row.get("roles") or [], "available": row.get("available", ""), "sold_here": yard.get(sym),
         })
     out.sort(key=lambda r: (r["cost"], r["name"]))
     return out
@@ -587,3 +589,23 @@ def start(state: CommanderState, *, ship_id: int | None = None, hull_symbol: str
     st = stats(symbol, mods, state.credits, mass_offset=calibration["mass_offset"])
     return {"ship": symbol, "ship_display": ship_name(symbol), "name": name, "source": source, "layout": lay, "armour": armour_options(symbol),
             "modules": mods, "stats": st, "calibration": calibration, "export": export(symbol, mods, name, st)}
+
+
+def where(state: CommanderState) -> dict[str, Any]:
+    """For the module picker: modules the commander has in storage, and what the station they are docked
+    at sells (Outfitting.json, or the companion API when the outfitting screen was not opened)."""
+    stored: dict[str, list[dict[str, Any]]] = {}
+    for m in state.stored_modules:
+        # StoredModules names come as "$int_hyperdrive_size5_class5_name;".
+        sym = m.name.lower().removeprefix("$").removesuffix("_name;")
+        stored.setdefault(sym, []).append({
+            "system": m.system, "in_transit": m.in_transit, "engineered": bool(m.engineer_modifications),
+            "blueprint": m.engineer_modifications, "level": m.level, "hot": m.hot,
+        })
+    here = state.location.market_id if state.location.docked else 0
+    out = state.outfitting_here if here and state.outfitting_here.get("market_id") == here else {}
+    return {
+        "station": out.get("station", "") if out else "", "source": out.get("source", "") if out else "",
+        "read_at": out.get("at", "") if out else "", "sold_here": dict(out.get("items") or {}) if out else {},
+        "stored": stored, "docked": bool(here),
+    }

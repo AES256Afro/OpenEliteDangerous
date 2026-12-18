@@ -91,20 +91,20 @@ One guide per activity: core and laser mining, exobiology, exploration, bounty h
 
 Builder on the module database (coriolis-data plus FDevIDs names): start from one of the commander's ships (engineering kept, modifiers applied by Value / OriginalValue), a stock hull or a saved build; every slot offers only what fits it; jump range (empty, laden, one tank), mass, fuel, cargo, power with and without hardpoints, shield, armour, speed and boost, price new and rebuy, recomputed on every change with Coriolis' formulas. A ship started from the journal is calibrated to the journal's UnladenMass, so changes move from the game's own figure (the Caspian Explorer's tables add up 110 t heavier than the game). Warnings for empty core slots, power over budget, no boost, duplicates, wrong slot class, military-slot rules and rebuy over credits; the comfort kit with one-click add for supercruise assist and the docking computer. Export to Coriolis, EDSY and SLEF, save, compare with any ship. Import from Coriolis, EDSY and Inara through SLEF with a slot-by-slot compare; suggested fits per activity at the four tiers, priced against credits, each with a builder link.
 
-Left: stored modules as parts (the journal lists them, the picker does not mark them yet); weapon damage and resistances stay with Coriolis and EDSY.
+The module picker marks modules sold at the docked station and modules in storage ("sold here", "stored", "stored, engineered"), and under each fitted module says the price here and where stored copies are, with their engineering; the stock-hull list marks hulls the docked shipyard sells. Weapon damage and resistances stay with Coriolis and EDSY.
 
 ### 3.9 Tips and dangers (done, rules grow)
 
 Short cards that surface when they apply, driven by journal conditions: neutron and white dwarf cones, black holes, high-gravity landings, heat while scooping, Thargoid systems, notoriety and fines, how to scan special bodies for the mapping and first-footfall bonuses, exobiology sample distances.
 
-### 3.10 Data and sync (done, station views from cAPI left)
+### 3.10 Data and sync (done)
 
 Done: journal status; EDDN uploader (default on, first-run notice, live schemas, personal fields stripped); Inara sync (one batch every 35 s, only changes, startup snapshot of ranks, reputation, engineers, ship, loadout and credits, never the friends list, never beta or Legacy data; `sources/inara.py`); EDSM flight-log upload (EDSM's own discard list fetched daily with a vendored fallback, transient system, coordinates, station and ship fields, msgnum handling; `sources/edsm_sync.py`); Frontier cAPI (PKCE sign-in through the GitHub Pages relay `docs/auth/index.html`, state and customer-id checks against the journal FID, refresh-token rotation, one query set a minute, profile, market, shipyard and fleet carrier saved as JSON under the data folder; `sources/capi.py`). Settings has Connect, Pull, Disconnect and a paste-the-link fallback for the sign-in, plus "Check the key" for Inara and EDSM; Data and sync shows what left the PC for each service.
 
 Left:
 1. Done: EDSM travel-history import (`sources/edsm_history.py`, Data and sync). `api-logs-v1/get-logs` one week a request, walking back from the first journal event to the game's launch on 2014-12-16, one request every 11 s (EDSM allows 360 an hour), then coordinates from `api-v1/systems` 25 names a request; saved after each request so it resumes; read-only. The map marks the imported systems and adds their visits.
 2. Done: journals from Frontier (`sources/capi_journals.py`, Data and sync under the companion API). For each of the last 25 days with no local journal file, `/journal/YYYY/MM/DD` once a minute (the pace shared with Pull); 204 is recorded as no play, 206 (day still open) is asked again on the next run; files are saved under `capi/journals/` in the data folder and replayed in time order, skipping events at or before the last timestamp already read so a local session that ran past midnight is not counted twice.
-3. cAPI market, outfitting and shipyard folded into the station views (today the JSON is saved and summarized only).
+3. Done: station data from the companion API. After a Pull, and after each replay, `capi/market.json` and `capi/shipyard.json` fill the market, outfitting and shipyard of the station the journal says we are docked at, when the journal's own Market.json, Outfitting.json or Shipyard.json have nothing for it (the journal files win: they come from the game directly). The market feeds the trade live check and the colonisation market alert; outfitting and shipyard feed the builder (3.8).
 
 ### 3.11 Assistant (later, opt-in)
 
