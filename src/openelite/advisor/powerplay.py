@@ -2,12 +2,15 @@
 pledged commander stands, and which Power reaches a chosen set of modules for the fewest merits.
 
 Pledge, rank and merits come from the journal (Powerplay at startup, PowerplayMerits, PowerplayRank).
+The weekly cycle sums PowerplayMerits gains between Thursday turns (cycle_view).
 The unlock matrix, rank thresholds and merit rates are community-collected (kb/powerplay.yaml), and
 the page says so.
 """
 
 from __future__ import annotations
 
+import math
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from openelite.advisor.brokers import owned_modules
@@ -105,6 +108,7 @@ def powerplay_view(state: CommanderState, want: list[str] | None = None) -> dict
         "powers": powers,
         "modules": [{k: m[k] for k in ("key", "name", "what", "ranks")} for m in kb["modules"]],
         "earliest": earliest, "merit_rates": kb["merit_rates"],
+        "cycle": cycle_view(state),
     }
 
 
@@ -126,3 +130,56 @@ def _advice(powers: list[dict[str, Any]], want: list[str], pledge: dict[str, Any
     ties = [p["name"] for p in powers if p["merits_all"] == best["merits_all"]]
     who = ties[0] if len(ties) == 1 else ", ".join(ties[:-1]) + f" and {ties[-1]}"
     return f"{who} {'reaches' if len(ties) == 1 else 'reach'} {n} soonest, at rank {best['rank_all']} ({best['merits_all']:,} merits)."
+
+
+# ----------------------------------------------------------------------------- the weekly cycle
+def cycle_bounds(now: datetime, kb: dict[str, Any] | None = None) -> tuple[datetime, datetime]:
+    """(start, end) of the Powerplay cycle that holds `now`: the last turn at or before it and the next."""
+    c = (kb or load("powerplay"))["cycle"]
+    now = now.astimezone(UTC)
+    turn = now.replace(hour=int(c["hour_utc"]), minute=0, second=0, microsecond=0) - timedelta(days=(now.weekday() - int(c["weekday"])) % 7)
+    if turn > now:
+        turn -= timedelta(days=7)
+    return turn, turn + timedelta(days=7)
+
+
+def _sum_between(gains: list[tuple[str, int]], start: datetime, end: datetime) -> int:
+    lo, hi = start.strftime("%Y-%m-%dT%H:%M:%SZ"), end.strftime("%Y-%m-%dT%H:%M:%SZ")
+    return sum(g for ts, g in gains if lo <= ts < hi)
+
+
+def cycle_view(state: CommanderState, now: datetime | None = None) -> dict[str, Any]:
+    """The weekly cycle: when it turns, merits earned in it and the last one (from this PC's journals),
+    rank progress, and the current system's Powerplay figures from the last arrival."""
+    kb = load("powerplay")
+    now = now or datetime.now(UTC)
+    start, end = cycle_bounds(now, kb)
+    pp = state.powerplay
+    out: dict[str, Any] = {
+        "start": start.isoformat(), "end": end.isoformat(), "seconds_left": int((end - now).total_seconds()),
+        "at_turn": kb["cycle"]["at_turn"], "pledged": bool(pp.power), "power": pp.power,
+    }
+    if pp.power:
+        this = _sum_between(pp.gains, start, now + timedelta(seconds=1))
+        last = _sum_between(pp.gains, start - timedelta(days=7), start)
+        floor, ceil = merits_for_rank(pp.rank, kb), merits_for_rank(pp.rank + 1, kb)
+        to_next = max(0, ceil - pp.merits)
+        pace = this if this > last else last
+        out.update({
+            "rank": pp.rank, "merits": pp.merits, "this_cycle": this, "last_cycle": last,
+            "next_rank": pp.rank + 1, "to_next": to_next,
+            "rank_progress": round(min(1.0, max(0.0, (pp.merits - floor) / (ceil - floor))), 3) if ceil > floor and pp.rank > 0 else None,
+            "cycles_to_next": math.ceil(to_next / pace) if pace and to_next else None,
+            "assignments_first": pp.rank == 0,
+            "tracked_since": pp.gains[0][0] if pp.gains else None,
+        })
+    loc = state.location
+    if loc.system and (loc.controlling_power or loc.powers or loc.powerplay_state):
+        out["here"] = {
+            "system": loc.system, "state": loc.powerplay_state, "controlling": loc.controlling_power, "powers": loc.powers,
+            "progress": loc.powerplay_progress, "reinforcement": loc.powerplay_reinforcement, "undermining": loc.powerplay_undermining,
+            "race": sorted(({"power": c.get("Power", ""), "progress": float(c.get("ConflictProgress") or 0.0)} for c in loc.powerplay_conflict),
+                           key=lambda r: -r["progress"]),
+            "yours": bool(pp.power) and pp.power in ({loc.controlling_power} | set(loc.powers)),
+        }
+    return out

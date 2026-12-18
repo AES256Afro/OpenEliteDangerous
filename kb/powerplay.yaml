@@ -6,6 +6,17 @@
 # merit_rates are community figures from late 2024 to 2025 and are not verified. Module class, mount,
 # damage type and price come from the vendored coriolis-data. Built by a one-off script from those tables.
 
+# The weekly cycle turns during Thursday's server maintenance (fandom Powerplay page). Frontier's release
+# schedules put the servers offline from 07:00 UTC and call the time approximate (for example Ascendancy
+# Update 1, https://forums.frontier.co.uk/threads/elite-dangerous-ascendancy-update-1-thursday-21st-november.630523/).
+cycle:
+  weekday: 3  # Monday is 0
+  hour_utc: 7
+  at_turn:  # fandom Powerplay page
+    - Each system's control state moves by at most one step (Exploited, Fortified, Stronghold), from the cycle's reinforcement and undermining.
+    - Acquisition races end; the first Power past the control threshold takes the system, two or more past the conflict threshold contest it next cycle.
+    - Weekly assignments in the Powerplay panel refresh.
+
 ranks:
   thresholds: {2: 2000, 3: 5000, 4: 9000, 5: 15000}
   per_rank_after_5: 8000

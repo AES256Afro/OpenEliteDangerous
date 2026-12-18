@@ -1001,6 +1001,37 @@ export interface PowerplayView {
   modules: { key: string; name: string; what: string; ranks: Record<string, number> }[]
   earliest: Record<string, { rank: number; powers: string[] }>
   merit_rates: { activity: string; per_hour: number; up_to?: number; kind: string; note?: string }[]
+  cycle: PowerplayCycle
+}
+
+export interface PowerplayCycle {
+  start: string
+  end: string
+  seconds_left: number
+  at_turn: string[]
+  pledged: boolean
+  power: string
+  rank?: number
+  merits?: number
+  this_cycle?: number
+  last_cycle?: number
+  next_rank?: number
+  to_next?: number
+  rank_progress?: number | null
+  cycles_to_next?: number | null
+  assignments_first?: boolean
+  tracked_since?: string | null
+  here?: {
+    system: string
+    state: string
+    controlling: string
+    powers: string[]
+    progress: number | null
+    reinforcement: number
+    undermining: number
+    race: { power: string; progress: number }[]
+    yours: boolean
+  }
 }
 
 export interface RouteShip {

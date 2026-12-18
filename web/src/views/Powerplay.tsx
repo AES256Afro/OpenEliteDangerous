@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { num } from '../format'
-import type { PowerModuleStep, PowerRow, PowerplayView as View } from '../types'
-import { Badge, ErrorLine, Ext, Panel, Stat, useFetch } from '../ui'
+import type { PowerModuleStep, PowerRow, PowerplayCycle, PowerplayView as View } from '../types'
+import { Badge, Bar, ErrorLine, Ext, Panel, Stat, useFetch } from '../ui'
 
 const WIKI = 'https://elite-dangerous.fandom.com/wiki/Powerplay'
 
@@ -18,6 +18,77 @@ function hours(merits: number, r: Rate): string {
 
 function rate(r: Rate): string {
   return r.up_to ? `${num(r.per_hour)} to ${num(r.up_to)}` : num(r.per_hour)
+}
+
+const TURN = new Intl.DateTimeFormat('en-US', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' })
+
+function countdown(iso: string, now: number): string {
+  const s = Math.max(0, Math.round((Date.parse(iso) - now) / 1000))
+  const d = Math.floor(s / 86400)
+  const h = Math.floor((s % 86400) / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min`
+}
+
+function useNow(ms: number): number {
+  const [now, setNow] = useState(Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), ms)
+    return () => clearInterval(t)
+  }, [ms])
+  return now
+}
+
+function Cycle({ c }: { c: PowerplayCycle }) {
+  const now = useNow(30_000)
+  const here = c.here
+  const since = c.tracked_since && Date.parse(c.tracked_since) > Date.parse(c.start) - 7 * 86400_000 ? c.tracked_since : null
+  return (
+    <Panel title="This cycle" actions={<span className="muted">turns {TURN.format(new Date(c.end))} UTC</span>}>
+      <div className="stat-row">
+        <Stat value={countdown(c.end, now)} label="Until the cycle turns" />
+        {c.pledged && !c.assignments_first && (
+          <>
+            <Stat value={num(c.this_cycle)} label="Merits this cycle" />
+            <Stat value={num(c.last_cycle)} label="Merits last cycle" />
+          </>
+        )}
+      </div>
+      {c.pledged && !c.assignments_first && c.rank_progress != null && (
+        <div style={{ marginTop: 10 }}>
+          <div className="small muted" style={{ marginBottom: 4 }}>
+            Rank {c.rank} to {c.next_rank}: {Math.round(c.rank_progress * 100)}%, {num(c.to_next)} merits to go
+            {c.cycles_to_next ? `, about ${c.cycles_to_next} cycle${c.cycles_to_next === 1 ? '' : 's'} at your best recent pace` : ''}
+          </div>
+          <Bar value={c.rank_progress} max={1} />
+        </div>
+      )}
+      {here && (
+        <p className="small" style={{ marginTop: 10 }}>
+          <b>{here.system}</b>:{' '}
+          {here.race.length > 0 ? (
+            <>acquisition race, {here.race.map((r) => `${r.power} ${(r.progress * 100).toFixed(1)}%`).join(', ')}.</>
+          ) : (
+            <>
+              {here.state || 'no Powerplay state'}
+              {here.controlling ? ` for ${here.controlling}` : ''}
+              {here.progress != null ? `, control ${Math.round(here.progress * 100)}%` : ''}. This cycle {num(here.reinforcement)} reinforcement against {num(here.undermining)} undermining.
+            </>
+          )}{' '}
+          <span className="muted">From your last arrival there.</span>
+        </p>
+      )}
+      <ul className="small" style={{ margin: '10px 0 0', paddingLeft: 18 }}>
+        {c.at_turn.map((t) => (
+          <li key={t}>{t}</li>
+        ))}
+      </ul>
+      <p className="small muted" style={{ marginTop: 8 }}>
+        The turn happens during Thursday's server maintenance, which Frontier starts at about 07:00 UTC.
+        {c.pledged && ` Merits are summed from this PC's journals${since ? ` since ${new Date(since).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}` : ''}; play on another PC is not counted.`}
+      </p>
+    </Panel>
+  )
 }
 
 function stepBadge(s: PowerModuleStep) {
@@ -50,6 +121,7 @@ export function Powerplay({ version, want, nav }: { version: number; want: strin
 
   return (
     <div className="stack">
+      <Cycle c={data.cycle} />
       {pledge ? (
         <Panel title={`Pledged to ${pledge.power}`}>
           <div className="stat-row">

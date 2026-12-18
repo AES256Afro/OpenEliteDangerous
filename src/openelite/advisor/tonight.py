@@ -185,4 +185,29 @@ def tonight(state: CommanderState) -> list[dict[str, Any]]:
         c["lines"] = lines
         c["ready"] = ready
         out.append(c)
+        if key == "engineer" and state.powerplay.power:
+            out.append(_powerplay_card(state))
     return out
+
+
+def _left(seconds: int) -> str:
+    d, rest = divmod(max(0, seconds), 86400)
+    h, rest = divmod(rest, 3600)
+    return f"{d} d {h} h" if d else f"{h} h {rest // 60} min"
+
+
+def _powerplay_card(state: CommanderState) -> dict[str, Any]:
+    # Imported here so the Powerplay KB loads only for a pledged commander.
+    from openelite.advisor.powerplay import cycle_view
+
+    cy = cycle_view(state)
+    lines = [f"The cycle turns in {_left(cy['seconds_left'])} (Thursday, about 07:00 UTC)."]
+    if cy["assignments_first"]:
+        lines.append("Rank 0: finish five weekly assignments from the Powerplay panel to start ranking.")
+    else:
+        lines.append(f"{cy['this_cycle']:,} merits this cycle. Rank {cy['rank']}, {cy['to_next']:,} merits to rank {cy['next_rank']}.")
+    here = cy.get("here")
+    if here and here["yours"] and here["undermining"] > here["reinforcement"]:
+        lines.append(f"{here['system']} is being undermined: {here['undermining']:,} against {here['reinforcement']:,} reinforcement this cycle.")
+    return {"key": "powerplay", "title": f"Powerplay for {state.powerplay.power}", "tag": "weekly", "view": "engineering/powerplay",
+            "lines": lines, "ready": "Cycle countdown, rank progress, module unlocks"}

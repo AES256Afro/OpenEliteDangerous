@@ -11,7 +11,7 @@ jump) goes to SQLite through `journal.store`.
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -23,6 +23,15 @@ BIO_SIGNAL = "$SAA_SignalType_Biological;"
 
 def _ts(ev: dict[str, Any]) -> str:
     return str(ev.get("timestamp", ""))
+
+
+def _iso_days_before(ts: str, days: int) -> str:
+    """The journal timestamp `days` earlier, in the same "YYYY-MM-DDTHH:MM:SSZ" form so strings compare."""
+    try:
+        t = datetime.fromisoformat(ts.replace("Z", "+00:00"))
+    except ValueError:
+        return ""
+    return (t - timedelta(days=days)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _lower(name: Any) -> str:
@@ -160,6 +169,10 @@ class Location(BaseModel):
     controlling_faction_state: str = ""
     controlling_power: str = ""
     powerplay_state: str = ""
+    powerplay_progress: float | None = None  # PowerplayStateControlProgress at arrival
+    powerplay_reinforcement: int = 0
+    powerplay_undermining: int = 0
+    powerplay_conflict: list[dict[str, Any]] = Field(default_factory=list)  # acquisition race: [{Power, ConflictProgress}]
     powers: list[str] = Field(default_factory=list)
     factions: list[dict[str, Any]] = Field(default_factory=list)
     factions_at: str = ""  # journal time of the arrival the factions and conflicts above come from
@@ -256,6 +269,8 @@ class Powerplay(BaseModel):
     rank: int = 0
     merits: int = 0
     time_pledged: int = 0
+    # (journal time, merits gained) from PowerplayMerits, the last 35 days, so the advisor can total a cycle.
+    gains: list[tuple[str, int]] = Field(default_factory=list)
 
 
 class SuitLoadout(BaseModel):
@@ -432,6 +447,11 @@ class CommanderState(BaseModel):
         loc.controlling_faction_state = sf.get("FactionState", "") if isinstance(sf, dict) else ""
         loc.controlling_power = ev.get("ControllingPower", "")
         loc.powerplay_state = ev.get("PowerplayState", "")
+        prog = ev.get("PowerplayStateControlProgress")
+        loc.powerplay_progress = float(prog) if isinstance(prog, (int, float)) else None
+        loc.powerplay_reinforcement = int(ev.get("PowerplayStateReinforcement") or 0)
+        loc.powerplay_undermining = int(ev.get("PowerplayStateUndermining") or 0)
+        loc.powerplay_conflict = [c for c in (ev.get("PowerplayConflictProgress") or []) if isinstance(c, dict)]
         loc.powers = list(ev.get("Powers") or [])
         loc.factions = list(ev.get("Factions") or [])
         loc.factions_at = ev.get("timestamp", "")
@@ -548,11 +568,13 @@ class CommanderState(BaseModel):
         self.statistics = {k: v for k, v in ev.items() if k not in ("event", "timestamp")}
 
     def _on_Powerplay(self, ev: dict[str, Any]) -> None:
+        same = ev.get("Power", "") == self.powerplay.power
         self.powerplay = Powerplay(
             power=ev.get("Power", ""),
             rank=int(ev.get("Rank") or 0),
             merits=int(ev.get("Merits") or 0),
             time_pledged=int(ev.get("TimePledged") or 0),
+            gains=self.powerplay.gains if same else [],
         )
 
     def _on_PowerplayJoin(self, ev: dict[str, Any]) -> None:
@@ -561,9 +583,19 @@ class CommanderState(BaseModel):
     def _on_PowerplayLeave(self, ev: dict[str, Any]) -> None:
         self.powerplay = Powerplay()
 
+    def _on_PowerplayDefect(self, ev: dict[str, Any]) -> None:
+        # Changing Power starts merits again from zero.
+        self.powerplay = Powerplay(power=ev.get("ToPower", ""))
+
     def _on_PowerplayMerits(self, ev: dict[str, Any]) -> None:
-        self.powerplay.power = ev.get("Power", self.powerplay.power)
-        self.powerplay.merits = int(ev.get("TotalMerits") or self.powerplay.merits)
+        pp = self.powerplay
+        pp.power = ev.get("Power", pp.power)
+        pp.merits = int(ev.get("TotalMerits") or pp.merits)
+        gained = int(ev.get("MeritsGained") or 0)
+        ts = ev.get("timestamp", "")
+        if gained and ts:
+            cutoff = _iso_days_before(ts, 35)
+            pp.gains = [g for g in pp.gains if g[0] >= cutoff] + [(ts, gained)]
 
     def _on_PowerplayRank(self, ev: dict[str, Any]) -> None:
         self.powerplay.rank = int(ev.get("Rank") or self.powerplay.rank)

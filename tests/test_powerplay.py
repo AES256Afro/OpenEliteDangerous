@@ -75,3 +75,74 @@ def test_rank_zero_waits_for_assignments_and_leave_clears():
     assert v["pledge"]["assignments_first"] and v["pledge"]["to_next_rank"] == 0
     st.apply({"timestamp": "2026-12-17T11:00:00Z", "event": "PowerplayLeave", "Power": "Yuri Grom"})
     assert powerplay_view(st)["pledge"] is None
+
+
+def test_cycle_turns_thursday_0700_utc():
+    from datetime import UTC, datetime
+
+    from openelite.advisor.powerplay import cycle_bounds
+
+    # 2026-12-17 is a Thursday.
+    assert cycle_bounds(datetime(2026, 12, 17, 6, 59, tzinfo=UTC)) == (datetime(2026, 12, 10, 7, tzinfo=UTC), datetime(2026, 12, 17, 7, tzinfo=UTC))
+    assert cycle_bounds(datetime(2026, 12, 17, 7, 0, tzinfo=UTC))[0] == datetime(2026, 12, 17, 7, tzinfo=UTC)
+    assert cycle_bounds(datetime(2026, 12, 22, 23, 0, tzinfo=UTC)) == (datetime(2026, 12, 17, 7, tzinfo=UTC), datetime(2026, 12, 24, 7, tzinfo=UTC))
+
+
+def test_cycle_sums_merits_since_the_turn():
+    from datetime import UTC, datetime
+
+    from openelite.advisor.powerplay import cycle_view
+    from openelite.advisor.tonight import tonight
+
+    st = CommanderState()
+    st.apply({"timestamp": "2026-12-09T20:00:00Z", "event": "Powerplay", "Power": "Yuri Grom", "Rank": 12, "Merits": 72000, "TimePledged": 7200})
+    gains = [("2026-11-01T10:00:00Z", 999), ("2026-12-09T21:00:00Z", 300), ("2026-12-16T22:00:00Z", 1200),
+             ("2026-12-17T07:30:00Z", 400), ("2026-12-18T12:00:00Z", 250)]
+    total = 72000
+    for ts, g in gains:
+        total += g
+        st.apply({"timestamp": ts, "event": "PowerplayMerits", "Power": "Yuri Grom", "MeritsGained": g, "TotalMerits": total})
+    # The 1 Nov gain is more than 35 days before the last one, so it is dropped.
+    assert [g for _, g in st.powerplay.gains] == [300, 1200, 400, 250]
+    # A new session's Powerplay event for the same Power keeps the log.
+    st.apply({"timestamp": "2026-12-18T13:00:00Z", "event": "Powerplay", "Power": "Yuri Grom", "Rank": 12, "Merits": total, "TimePledged": 9000})
+    assert len(st.powerplay.gains) == 4
+
+    c = cycle_view(st, datetime(2026, 12, 19, 7, 0, tzinfo=UTC))
+    # 9 Dec 21:00 falls in the cycle before last (3 to 10 Dec).
+    assert (c["this_cycle"], c["last_cycle"]) == (650, 1200)
+    # Rank 12 starts at 15,000 + 7 x 8,000 = 71,000 and rank 13 at 79,000.
+    assert (c["next_rank"], c["to_next"]) == (13, 79000 - total)
+    assert c["rank_progress"] == round((total - 71000) / 8000, 3)
+    # 3,851 to go at last cycle's 1,200.
+    assert c["cycles_to_next"] == 4
+    assert c["seconds_left"] == 5 * 86400 and c["end"] == "2026-12-24T07:00:00+00:00"
+
+    cards = tonight(st)
+    pp = next(x for x in cards if x["key"] == "powerplay")
+    assert [x["key"] for x in cards].index("powerplay") == [x["key"] for x in cards].index("engineer") + 1
+    assert pp["view"] == "engineering/powerplay" and "merits this cycle" in pp["lines"][1]
+
+    st.apply({"timestamp": "2026-12-19T08:00:00Z", "event": "PowerplayDefect", "FromPower": "Yuri Grom", "ToPower": "Zemina Torval"})
+    assert st.powerplay.power == "Zemina Torval" and st.powerplay.gains == [] and st.powerplay.merits == 0
+
+
+def test_cycle_reads_the_system_on_arrival():
+    from datetime import UTC, datetime
+
+    from openelite.advisor.powerplay import cycle_view
+
+    st = CommanderState()
+    st.apply({"timestamp": "2026-12-17T10:00:00Z", "event": "Powerplay", "Power": "Yuri Grom", "Rank": 0, "Merits": 0, "TimePledged": 60})
+    st.apply({"timestamp": "2026-12-17T10:05:00Z", "event": "FSDJump", "StarSystem": "Fusang", "SystemAddress": 1, "StarPos": [0, 0, 0],
+              "ControllingPower": "Yuri Grom", "Powers": ["Yuri Grom", "Jerome Archer"], "PowerplayState": "Fortified",
+              "PowerplayStateControlProgress": 0.430706, "PowerplayStateReinforcement": 273, "PowerplayStateUndermining": 9232})
+    c = cycle_view(st, datetime(2026, 12, 17, 11, tzinfo=UTC))
+    assert c["assignments_first"] and c["rank_progress"] is None
+    h = c["here"]
+    assert (h["state"], h["progress"], h["reinforcement"], h["undermining"], h["yours"]) == ("Fortified", 0.430706, 273, 9232, True)
+    st.apply({"timestamp": "2026-12-17T10:30:00Z", "event": "FSDJump", "StarSystem": "Nowhere", "SystemAddress": 2, "StarPos": [1, 0, 0],
+              "Powers": ["Yuri Grom", "Jerome Archer"], "PowerplayState": "Unoccupied",
+              "PowerplayConflictProgress": [{"Power": "Yuri Grom", "ConflictProgress": 0.2}, {"Power": "Jerome Archer", "ConflictProgress": 0.55}]})
+    h = cycle_view(st, datetime(2026, 12, 17, 11, tzinfo=UTC))["here"]
+    assert h["race"] == [{"power": "Jerome Archer", "progress": 0.55}, {"power": "Yuri Grom", "progress": 0.2}] and h["progress"] is None
