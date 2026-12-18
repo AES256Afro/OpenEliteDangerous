@@ -32,7 +32,7 @@ CARDS: list[dict[str, Any]] = [
     {"key": "exobio", "title": "Exobiology", "tag": "Odyssey", "view": "exobiology"},
     {"key": "fight", "title": "Fight", "tag": "bounties", "view": "activities/combat"},
     {"key": "engineer", "title": "Engineer", "tag": "progress", "view": "engineers"},
-    {"key": "haul", "title": "Trade and haul", "tag": "credits", "view": "activities/trading"},
+    {"key": "haul", "title": "Trade and haul", "tag": "credits", "view": "trade"},
     {"key": "onfoot", "title": "On foot", "tag": "Odyssey", "view": "activities/onfoot"},
     {"key": "missions", "title": "Missions", "tag": "", "view": "missions"},
 ]
@@ -60,7 +60,7 @@ def _has(ship: Ship | None, needle: str) -> bool:
     return bool(ship and any(needle in m.item for m in ship.modules))
 
 
-def tonight(state: CommanderState) -> list[dict[str, Any]]:
+def tonight(state: CommanderState, trade_line: str = "") -> list[dict[str, Any]]:
     cur = state.current_ship
     cur_name = (cur.name or ship_name(cur.ship_type, cur.ship_type_localised)) if cur else "no ship"
     here = state.location.system or "unknown system"
@@ -159,7 +159,9 @@ def tonight(state: CommanderState) -> list[dict[str, Any]]:
             else:
                 lines.append("No hauler owned; a Type-8 or Type-9 is the usual pick.")
             lines.append(f"Trade rank {state.ranks.get('Trade', 0)}, {state.progress.get('Trade', 0)}% to the next.")
-            ready = "Best loop from here, colonization hauling, what to watch for"
+            if trade_line:
+                lines.append(trade_line)
+            ready = "The best trades and loops from here, sized to your hold and credits"
         elif key == "onfoot":
             if not state.session.odyssey:
                 lines.append("Odyssey is off in this session.")

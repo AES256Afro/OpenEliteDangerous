@@ -33,6 +33,7 @@ from openelite.advisor import exploration as explo
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
 from openelite.advisor import routes as route_plan
+from openelite.advisor import trade as trade_plan
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.brokers import brokers_view
 from openelite.advisor.colonisation import colonisation_view
@@ -105,6 +106,22 @@ class BuilderFit(BaseModel):
     name: str = ""
     note: str = ""
     mass_offset: float = 0.0
+
+
+class TradeRequest(BaseModel):
+    kind: Literal["trade", "loops"] = "trade"
+    origin: Literal["docked", "last", "near"] = "docked"
+    system: str = ""
+    capital: int | None = None
+    cargo: int | None = None
+    max_hops: int = 3
+    max_hop_distance: float = 30
+    within: float = 40
+    loop_size: int = 2
+    max_ls: int = 5000
+    max_age_days: float = 3
+    planetary: bool = False
+    avoid_loops: bool = False
 
 
 class RouteRequest(BaseModel):
@@ -246,7 +263,8 @@ def create_app(runtime: Runtime) -> FastAPI:
     # ------------------------------------------------------------------ advisor
     @app.get("/api/advisor/tonight")
     async def advisor_tonight():
-        return tonight(runtime.snapshot())
+        snap = runtime.snapshot()
+        return tonight(snap, trade_plan.tonight_line(snap, trade_store))
 
     @app.get("/api/advisor/worth-doing")
     async def advisor_worth_doing():
@@ -422,6 +440,36 @@ def create_app(runtime: Runtime) -> FastAPI:
         route_store.clear()
         return route_plan.view(runtime.snapshot(), route_store)
 
+    @app.get("/api/trade")
+    async def trade_view():
+        await asyncio.to_thread(trade_store.refresh, cache)
+        return trade_plan.view(runtime.snapshot(), trade_store)
+
+    @app.post("/api/trade")
+    async def trade_start(body: TradeRequest):
+        snap = runtime.snapshot()
+        info = trade_plan.ship_info(snap)
+        if body.cargo:
+            info["cargo"] = body.cargo
+        req = body.model_dump()
+        try:
+            start = await asyncio.to_thread(trade_plan.origin, cache, snap, body.origin, body.system, info["pad"])
+            form = trade_plan.build_form(body.kind, req, start, info, snap.credits)
+            meta = {**start, **info, "credits": int(body.capital or snap.credits or 0), "request": req}
+            await asyncio.to_thread(trade_store.start, cache, body.kind, form, meta)
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+        except spansh.SpanshError as e:
+            raise HTTPException(502, f"Spansh: {e}") from e
+        except httpx.HTTPError as e:
+            raise HTTPException(502, f"Spansh did not answer: {e}") from e
+        return trade_plan.view(snap, trade_store)
+
+    @app.delete("/api/trade")
+    async def trade_clear():
+        trade_store.clear()
+        return trade_plan.view(runtime.snapshot(), trade_store)
+
     @app.get("/api/galnet")
     async def galnet_api(mention: str = ""):
         try:
@@ -533,6 +581,7 @@ def create_app(runtime: Runtime) -> FastAPI:
     wishlist = Wishlist(runtime.store.home / "wishlist.json")
     pins = Pins(runtime.store.home / "pins.json")
     route_store = route_plan.RouteStore(runtime.store.home / "route.json")
+    trade_store = trade_plan.TradeStore(runtime.store.home / "trade.json")
     builds = lo.Builds(runtime.store.builds_path)
 
     @app.get("/api/loadouts")

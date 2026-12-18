@@ -1172,3 +1172,97 @@ export interface ColonyMarkets {
   max_ly: number
   max_age_days: number
 }
+
+export interface TradeStop {
+  station: string
+  system: string
+  distance_ls: number
+  market_id: number | null
+  updated: string
+}
+
+export interface TradeGood {
+  name: string
+  amount: number
+  buy: number
+  sell: number
+  profit: number
+  total: number
+  supply: number
+  demand: number
+}
+
+export interface TradeHop {
+  from: TradeStop
+  to: TradeStop
+  distance_ly: number
+  jumps: number | null
+  goods: TradeGood[]
+  tonnes: number
+  cost: number
+  profit: number
+  cumulative: number
+}
+
+export interface LoopHop {
+  from: TradeStop
+  to: TradeStop
+  distance_ly: number
+  jumps: number | null
+  commodity: string
+  buy: number
+  sell: number
+  profit_t: number
+  supply: number
+  demand: number
+  load: number
+}
+
+export interface TradeLoop {
+  hops: LoopHop[]
+  profit_t: number
+  per_loop: number
+  capital: number
+  affordable: boolean
+  distance_ly: number
+  jumps: number | null
+  oldest: string
+}
+
+export interface TradePlan {
+  kind: 'trade' | 'loops'
+  job: string
+  state: 'running' | 'ready' | 'error'
+  error: string
+  created_at: number
+  spansh_url: string
+  meta: { station: string; system: string; distance_ly?: number; ship: string; cargo: number; laden_range: number; pad: string; credits: number }
+  result: null | TradeRouteResult | { loops: TradeLoop[] }
+}
+
+export interface TradeRouteResult {
+  hops: TradeHop[]
+  profit: number
+  distance_ly: number
+  jumps: number | null
+  oldest: string
+  start_updated: string
+}
+
+export interface TradeLive {
+  name: string
+  planned: number
+  price: number | null
+  stock: number
+  short: boolean
+}
+
+export interface TradeView {
+  here: string
+  credits: number
+  ship: { ship: string; cargo: number; laden_range: number; pad: string }
+  docked: { station: string; system: string } | null
+  last_dock: { station: string; system: string; at: string } | null
+  plan: TradePlan | null
+  live: TradeLive[] | null
+}

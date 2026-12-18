@@ -220,8 +220,12 @@ ROUTE = f"{BASE}/api/route"
 GENERIC_ROUTE = f"{BASE}/api/generic/route"
 EXOBIOLOGY_ROUTE = f"{BASE}/api/exobiology/route"
 RICHES_ROUTE = f"{BASE}/api/riches/route"
-ROUTE_URLS = {"neutron": ROUTE, "galaxy": GENERIC_ROUTE, "exobiology": EXOBIOLOGY_ROUTE, "riches": RICHES_ROUTE}
-ROUTE_PAGES = {"neutron": "plotter", "galaxy": "exact-plotter", "exobiology": "exobiology", "riches": "riches"}
+TRADE_ROUTE = f"{BASE}/api/trade/route"
+TRADE_LOOPS = f"{BASE}/api/trade/loops"
+ROUTE_URLS = {"neutron": ROUTE, "galaxy": GENERIC_ROUTE, "exobiology": EXOBIOLOGY_ROUTE, "riches": RICHES_ROUTE,
+              "trade": TRADE_ROUTE, "loops": TRADE_LOOPS}
+ROUTE_PAGES = {"neutron": "plotter", "galaxy": "exact-plotter", "exobiology": "exobiology", "riches": "riches",
+               "trade": "trade", "loops": "milk-run"}
 RESULTS = f"{BASE}/api/results/"
 
 

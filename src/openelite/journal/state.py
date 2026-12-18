@@ -429,6 +429,8 @@ class CommanderState(BaseModel):
     claims: list[ColonyClaim] = Field(default_factory=list)
     # The commodity market of the station last opened (Market.json): symbol -> {stock, price, label}.
     market_stock_id: int = 0
+    # The last station with a market docked at, so trade plans can start there after undocking.
+    last_dock: dict[str, Any] = Field(default_factory=dict)
     market_stock: dict[str, dict[str, Any]] = Field(default_factory=dict)
     carrier: dict[str, Any] = Field(default_factory=dict)
     recent_events: list[dict[str, Any]] = Field(default_factory=list)
@@ -750,15 +752,24 @@ class CommanderState(BaseModel):
         if loc.on_foot and ev.get("BodyType") == "Station" and ev.get("Body"):
             loc.station = ev["Body"]
             loc.docked = True
+            loc.station_type = ev.get("StationType", "")
+            loc.market_id = int(ev.get("MarketID") or 0)
         # A Location written while docked carries the station block Docked would have given.
         if loc.docked:
-            if ev.get("StationServices"):
-                loc.station_services = list(ev["StationServices"])
+            # Another station's services must not carry over to this one.
+            loc.station_services = list(ev.get("StationServices") or [])
             if ev.get("StationEconomy") or ev.get("StationEconomy_Localised"):
                 loc.station_economy = ev.get("StationEconomy_Localised") or ev.get("StationEconomy", "")
             if isinstance(ev.get("StationFaction"), dict):
                 loc.station_faction = ev["StationFaction"].get("Name", "")
+            self._note_market(ev)
         self._visit(ev)
+
+    def _note_market(self, ev: dict[str, Any]) -> None:
+        loc = self.location
+        if loc.market_id and "ConstructionDepot" not in loc.station_type and (not loc.station_services or "commodities" in loc.station_services):
+            self.last_dock = {"market_id": loc.market_id, "station": loc.station, "system": loc.system, "station_type": loc.station_type,
+                              "at": ev.get("timestamp", "")}
 
     def _on_FSDJump(self, ev: dict[str, Any]) -> None:
         self._set_system(ev)
@@ -799,6 +810,7 @@ class CommanderState(BaseModel):
         loc.station_faction = sf.get("Name", "") if isinstance(sf, dict) else str(sf)
         loc.landing_pads = dict(ev.get("LandingPads") or {})
         loc.dist_from_star_ls = float(ev.get("DistFromStarLS") or loc.dist_from_star_ls)
+        self._note_market(ev)
 
     def _on_Undocked(self, ev: dict[str, Any]) -> None:
         loc = self.location
@@ -847,6 +859,8 @@ class CommanderState(BaseModel):
             loc.docked = bool(ev.get("OnStation", True))
         if ev.get("StarSystem"):
             loc.system = ev["StarSystem"]
+        if loc.docked:
+            self._note_market(ev)
 
     def _on_Disembark(self, ev: dict[str, Any]) -> None:
         self.location.on_foot = True
