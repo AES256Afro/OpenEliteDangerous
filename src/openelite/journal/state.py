@@ -321,6 +321,7 @@ class CommanderState(BaseModel):
     current_ship_id: int | None = None
     ships: dict[int, Ship] = Field(default_factory=dict)
     stored_modules: list[StoredModule] = Field(default_factory=list)
+    broker_unlocks: list[dict[str, Any]] = Field(default_factory=list)  # TechnologyBroker ItemsUnlocked
     materials: Materials = Field(default_factory=Materials)
     cargo: dict[str, int] = Field(default_factory=dict)
     cargo_names: dict[str, str] = Field(default_factory=dict)
@@ -918,6 +919,15 @@ class CommanderState(BaseModel):
             self._cargo_remove(_lower(ev["Commodity"]), int(ev.get("Quantity") or 0))
 
     def _on_TechnologyBroker(self, ev: dict[str, Any]) -> None:
+        known = {u["name"] for u in self.broker_unlocks}
+        for it in ev.get("ItemsUnlocked") or []:
+            name = _lower(it.get("Name", ""))
+            if name and name not in known:
+                known.add(name)
+                self.broker_unlocks.append({
+                    "name": name, "localised": it.get("Name_Localised", ""),
+                    "broker": _lower(ev.get("BrokerType", "")), "when": ev.get("timestamp", ""),
+                })
         for m in ev.get("Materials") or []:
             self.materials.remove_any(m.get("Name", ""), int(m.get("Count") or 0))
         for c in ev.get("Commodities") or []:

@@ -14,8 +14,9 @@ from typing import Any
 from urllib.parse import quote
 
 from openelite.advisor.activities import ships_kb
+from openelite.advisor.wishlist import sources_for, trade_hints
 from openelite.journal.state import CommanderState
-from openelite.kb.loader import kb_dir, load
+from openelite.kb.loader import kb_dir, load, material
 from openelite.kb.names import ship_name
 from openelite.sources import spansh
 from openelite.sources.http import Cache
@@ -213,3 +214,176 @@ def find_ship(cache: Cache, ship_symbol: str, reference: str, *, pad: str = "", 
     out = _envelope(reference, _trim(rows, pad or str(row.get("size") or ""), size), env)
     out.update({"ship": ship_symbol.lower(), "label": row.get("name", name), "available": row.get("available", "")})
     return out
+
+
+# ------------------------------------------------------------------ materials
+NON_SUPERPOWER = ["Independent", "Alliance"]
+
+
+def hge_rule(symbol: str) -> dict[str, Any] | None:
+    """Which faction makes a High Grade Emission hold this material, as Spansh filter values."""
+    src = next((s for s in load("material_sources").get("sources", []) if s.get("key") == "hge"), None)
+    for row in (src or {}).get("by_faction", []) or []:
+        if symbol in (row.get("materials") or []):
+            return {
+                "condition": row["condition"],
+                "allegiance": row.get("allegiance") or NON_SUPERPOWER,
+                "states": row.get("states") or [],
+                "min_population": int((src or {}).get("min_population") or 0),
+            }
+    return None
+
+
+def _guard(fn, *args, **kw) -> tuple[Any, str]:
+    """One Spansh section of a material answer; a failure there leaves the others standing."""
+    try:
+        return fn(*args, **kw), ""
+    except Exception as e:  # network or a Spansh error page
+        return None, f"Spansh did not answer ({type(e).__name__}). Try again in a minute."
+
+
+def _hge_systems(cache: Cache, rule: dict[str, Any], reference: str, max_ly: float, max_age_days: int, size: int) -> dict[str, Any]:
+    want: dict[str, Any] = {"allegiance": rule["allegiance"]}
+    if rule["states"]:
+        want["state"] = rule["states"]
+    filt: dict[str, Any] = {"minor_faction_presences": [want]}
+    if rule["min_population"]:
+        filt["population"] = {"comparison": "<=>", "value": [rule["min_population"], 10**13]}
+    raw, env = spansh.search_systems(cache, reference, filt, max_ly=max_ly, max_age_days=max_age_days, size=size)
+    rows = []
+    for s in raw:
+        facs = []
+        for f in s.get("minor_faction_presences") or []:
+            states = {f.get("state")} | set(f.get("active_states") or [])
+            if f.get("allegiance") in rule["allegiance"] and (not rule["states"] or states & set(rule["states"])):
+                facs.append({
+                    "name": f.get("name", ""), "allegiance": f.get("allegiance", ""), "state": f.get("state", ""),
+                    "influence": round(float(f.get("influence") or 0) * 100, 1),
+                })
+        rows.append({
+            "system": s.get("name", ""), "distance_ly": round(float(s.get("distance") or 0), 1), "population": int(s.get("population") or 0),
+            "security": s.get("security", ""), "factions": facs, "updated": s.get("updated_at", ""),
+        })
+    who = " or ".join(rule["allegiance"])
+    return {
+        "condition": f"{who} faction" + (f" in {' or '.join(rule['states'])}" if rule["states"] else ""),
+        "count": int(env.get("count") or 0), "rows": rows, "fetched_at": env.get("fetched_at"),
+        "spansh_url": spansh.systems_page_url(str(env.get("search_reference") or "")),
+    }
+
+
+def _rich_bodies(cache: Cache, name: str, reference: str, max_ly: float, max_gravity: float, size: int) -> dict[str, Any]:
+    filt: dict[str, Any] = {"is_landable": {"value": True}}
+    if max_gravity:
+        filt["gravity"] = {"comparison": "<=>", "value": [0, max_gravity]}
+    raw, env = spansh.search_bodies(cache, reference, filt, [{"materials": [{"name": name, "direction": "desc"}]}], max_ly=max_ly, size=size)
+    rows = []
+    for b in raw:
+        share = next((float(m.get("share") or 0) for m in b.get("materials") or [] if m.get("name") == name), 0.0)
+        if share <= 0:
+            continue
+        geo = next((int(x.get("count") or 0) for x in b.get("signals") or [] if x.get("name") == "Geological"), 0)
+        rows.append({
+            "system": b.get("system_name", ""), "body": b.get("name", ""), "distance_ly": round(float(b.get("distance") or 0), 1),
+            "distance_ls": round(float(b.get("distance_to_arrival") or 0)), "gravity": round(float(b.get("gravity") or 0), 2),
+            "share": round(share, 2), "volcanism": b.get("volcanism_type") or "", "geological": geo,
+        })
+    return {"count": int(env.get("count") or 0), "rows": rows, "fetched_at": env.get("fetched_at"), "spansh_url": spansh.bodies_page_url(str(env.get("search_reference") or ""))}
+
+
+def _fixed_sources(cache: Cache, symbol: str, reference: str) -> tuple[list[dict[str, Any]], str]:
+    kb = {s["key"]: s for s in load("material_sources").get("sources", [])}
+    out = []
+    for hit in sources_for(symbol):
+        src = kb.get(hit["key"], {})
+        places = []
+        for b in src.get("bodies") or []:
+            if symbol in (b.get("materials") or [symbol]):
+                places.append({"system": b.get("system") or src.get("system", ""), "body": b.get("body", ""), "notes": b.get("notes", "")})
+        if not places and src.get("system"):
+            places.append({"system": src["system"], "body": "", "notes": ""})
+        out.append({**hit, "bring": src.get("bring") or [], "notes": src.get("notes", ""), "places": places})
+    names = sorted({p["system"] for s in out for p in s["places"] if p["system"]})
+    err = ""
+    if names:
+        raw, err = _guard(spansh.search_systems, cache, reference, {"name": {"value": names}}, size=len(names), ttl=spansh.TTL)
+        dist = {r.get("name", "").lower(): round(float(r.get("distance") or 0), 1) for r in (raw[0] if raw else [])}
+        for s in out:
+            for p in s["places"]:
+                p["distance_ly"] = dist.get(p["system"].lower())
+            near = [p["distance_ly"] for p in s["places"] if p.get("distance_ly") is not None]
+            s["nearest_ly"] = min(near) if near else None
+    return out, err
+
+
+def find_material(
+    cache: Cache, symbol: str, have: dict[str, int], reference: str, *, need: int = 0, max_ly: float = 60,
+    max_age_days: int = 3, max_gravity: float = 1.0, size: int = 10,
+) -> dict[str, Any]:
+    """Every way to get one material from where the commander is: a trade from what is held, the
+    nearest systems whose factions make High Grade Emissions hold it (grade 5 manufactured), the
+    landable bodies richest in it (raw), and the fixed sites from the knowledge base with their
+    distance from here."""
+    info = material(symbol)
+    if not info:
+        raise ValueError(f"No material called {symbol}")
+    got = int(have.get(symbol, 0))
+    need = int(need) if need and need > 0 else max(1, min(info.cap - got, 10))
+    out: dict[str, Any] = {
+        "reference": reference,
+        "material": {"symbol": symbol, "name": info.name, "type": info.type, "grade": info.grade, "category": info.category, "tradeable": info.tradeable, "have": got, "cap": info.cap},
+        "need": need,
+        "trade": trade_hints(symbol, need, have) if info.tradeable else [],
+        "hge": None, "bodies": None, "errors": [],
+    }
+    rule = hge_rule(symbol)
+    if rule:
+        res, err = _guard(_hge_systems, cache, rule, reference, max_ly, max_age_days, size)
+        out["hge"] = res
+        out["hge_rule"] = rule["condition"]
+        if err:
+            out["errors"].append(f"High grade emission systems: {err}")
+    if info.type == "raw":
+        res, err = _guard(_rich_bodies, cache, info.name, reference, max_ly, max_gravity, size)
+        out["bodies"] = res
+        if err:
+            out["errors"].append(f"Bodies: {err}")
+    fixed, err = _fixed_sources(cache, symbol, reference)
+    out["fixed"] = fixed
+    if err:
+        out["errors"].append(f"Distances to fixed sites: {err}")
+    out["best"] = _best(out)
+    return out
+
+
+def _best(r: dict[str, Any]) -> str:
+    """The one line at the top: the quickest route to the material from here."""
+    name = r["material"]["name"]
+    hge = r.get("hge") or {}
+    trade = r["trade"][0] if r["trade"] else None
+    # A trade that spends more than three units per unit wanted (a category change, say) costs more
+    # than an evening at a nearby HGE system, so the system goes first then.
+    if trade and (trade["units"] <= 3 * r["need"] or not hge.get("rows")):
+        return f"{trade['text']}. That is the quickest way: one stop at the nearest {trade['trader'].lower()} trader."
+    if hge.get("rows"):
+        h = hge["rows"][0]
+        why = ""
+        if h["factions"]:
+            f = h["factions"][0]
+            state = f", {f['state']}" if f["state"] and f["state"] != "None" else ""
+            why = f" {f['name']} ({f['allegiance']}{state}) is the faction that makes them hold {name}."
+        also = f" Or, without the trip: {trade['text'][0].lower()}{trade['text'][1:]}." if trade else ""
+        return f"Fly to {h['system']} ({h['distance_ly']} ly) and drop into High Grade Emissions signals there.{why}{also}"
+    bodies = r.get("bodies") or {}
+    if bodies.get("rows"):
+        b = bodies["rows"][0]
+        return f"Land on {b['body']} ({b['distance_ly']} ly, {b['gravity']} g), {b['share']}% {name}. Look for a geological signal or shoot outcrops in the SRV."
+    near = [s for s in r.get("fixed") or [] if s.get("specific") and s.get("nearest_ly") is not None]
+    if near:
+        s = min(near, key=lambda x: x["nearest_ly"])
+        then = " Farm the grade 5 there, then trade 6 to 1 at an Encoded trader." if s.get("via_trade") else ""
+        return f"{s['name']}, {s['nearest_ly']} ly from here.{then}"
+    specific = [s for s in r.get("fixed") or [] if s.get("specific")]
+    if specific:
+        return specific[0]["name"] + "."
+    return "No source in the knowledge base yet. Mission rewards can pay any material."

@@ -29,16 +29,15 @@ An experienced but inattentive commander: hundreds of hours, 15 ships, engineers
 
 Eight cards (relax, mine, exobiology, fight, engineer, trade and haul, on foot, missions), each written from the player's own ships, ranks and materials, each leading to a guide. A "worth doing" list of account-wide chores with a reason and a next step: unclaimed vouchers, unsold data, promotions waiting, invitations, engineers below grade 5, rebuy risk, missing SCO drive, comfort modules, fuel, hot ships, stolen cargo, loans, expiring missions, ships in transit, engineered modules in storage.
 
-### 3.3 Engineering (partial)
+### 3.3 Engineering (partial: Powerplay matrix and remote workshop left)
 
 Done: every ship and on-foot engineer with location, discovery path, invite requirement evaluated from the journal where it can be, unlock hand-in against what is on board, access grade, the one next action; a coverage table of the best grade per module now versus anywhere; blueprint and experimental costs from the vendored coriolis-data, normalised to journal symbols; material sources with coordinates and the HGE faction table.
 
+Also done: the wishlist (module and target grade, materials summed for the rolls left against the inventory, each shortfall linked to the material finder), "Finish this ship", and Technology brokers (Engineering, `#/engineering/brokers`): every Guardian, human and rescue megaship broker item from `kb/brokers.yaml` with each variant's cost against materials and cargo, unlocked when the journal's TechnologyBroker event or an owned module (fitted or stored) proves it, and the pre-engineered V1 SCO drive per ship (from the journal loadout, or the hull's FSD slot size for ships not boarded since the oldest journal). Every ingredient links to the material finder or a commodity buy search.
+
 Next, in order:
-1. Wishlist: pick a module and a target grade; the app sums the materials for the rolls left, subtracts the inventory, and points each shortfall at the nearest source (trader rates included).
-2. "Finish this ship": for the current loadout, list every module that is not at grade 5 with the engineer who can take it there and whether that engineer is unlocked.
-3. Technology broker unlocks (Guardian and human) with the same have-against-need view; pre-engineered V1 SCO drives as the recommended FSD path.
-4. Powerplay 2.0 module matrix: what rank unlocks what for the pledged power.
-5. Pinned blueprints and remote workshop: say when a trip is unnecessary.
+1. Powerplay 2.0 module matrix: what rank unlocks what for the pledged power.
+2. Pinned blueprints and remote workshop: say when a trip is unnecessary.
 
 ### 3.4 This system (done for the current system, EDSM for any other)
 
@@ -48,11 +47,11 @@ The story of a system in prose: who rules, who is close behind, who is at war wi
 
 Journal and Status.json watched for interdictions, attacks, shields, heat, hull, fuel, legal state, crimes, pirates, docking, dangerous stars on the next jump, expiring missions, full material stores, invitations, promotions, codex entries, valuable bodies, high grade emissions and biological signals. Three severities, toasts in the app, optional spoken alerts through the Windows voice with a threshold and speed. Next: per-rule switches; a "wanted here" check on arrival from the faction list; cargo-scan warnings tied to the destination's law.
 
-### 3.6 Galaxy map (next)
+### 3.6 Galaxy map (done; offline bubble dataset later)
 
 Three.js scene of the systems around the player (EDSM sphere, Spansh for stations), visited systems from the journal and EDSM, the plotted route, markers for engineers, traders, brokers and knowledge-base sites, search by name, distance and jumps from here. Clicking a system opens its story. Later: a compact populated-bubble dataset built in CI from Spansh dumps so the map does not depend on a connection.
 
-### 3.7 Activities (next, from the research reports)
+### 3.7 Activities (done, 16 guides)
 
 One guide per activity: core and laser mining, exobiology, exploration, bounty hunting, conflict zones, AX, trading, smuggling, passengers, on-foot missions, Powerplay, colonisation, Operations. Each guide says what you need, which of your ships fits, the loadout at four tiers (budget, mid, meta, comfort), the first three steps from where you are, what it pays, and the dangers. Guides are YAML with journal conditions so the Tonight cards can quote them.
 
@@ -62,7 +61,7 @@ Builder on the module database (coriolis-data plus FDevIDs names): start from on
 
 Left: stored modules as parts (the journal lists them, the picker does not mark them yet); weapon damage and resistances stay with Coriolis and EDSY.
 
-### 3.9 Tips and dangers (next)
+### 3.9 Tips and dangers (done, rules grow)
 
 Short cards that surface when they apply, driven by journal conditions: neutron and white dwarf cones, black holes, high-gravity landings, heat while scooping, Thargoid systems, notoriety and fines, how to scan special bodies for the mapping and first-footfall bonuses, exobiology sample distances.
 
@@ -93,7 +92,7 @@ Left: code signing (SmartScreen warns on first run; the README walks through it)
 | M1 Story and alerts | This system, Galnet, alert engine, voice | done |
 | M2 Knowledge | Activities, tips, loadout tiers, Powerplay and broker tables from the research reports | done (Powerplay and broker tables still from the kb only) |
 | M3 Map | Three.js map, EDSM and Spansh lookups, markers, system selection into the story | done |
-| M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, remote-workshop advice | next |
+| M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, material target finder, Powerplay matrix, remote-workshop advice | in progress: wishlist, finish-this-ship, brokers and the material finder done |
 | M5 Sync | EDDN, Inara, EDSM, cAPI | done |
 | M6 Loadouts | Builder, SLEF import and export, suggested fits | done |
 | M7 Release | Installer, CI, first tagged release | done: installer, release workflow, `doctor`, v0.1.0 |
@@ -110,7 +109,7 @@ All three reports are in. What they changed, and what is queued from them:
 
 - Sweep 1 (companion apps) gave the alert rules for on-foot and ship status bits, the EDDN message set and the first-run notice.
 - Sweep 3 (voice, overlays) found two on-foot status bugs (fixed) and set the spoken-alert wording.
-- Sweep 2 (websites, `docs/sweeps/2-websites.md`, "Top 15 additions") ranks what is worth building against the sites. Already done from that list: 1 and 2 (Find a station: nearest service of 17 kinds, sell and buy a commodity, buy a module, buy a ship, all on the Spansh station search with pad, range, arrival, price age and carrier filters, each answer linked to the same search on Spansh and, where Inara has a code, on Inara; entry links from Materials, the Tonight cargo line and every builder slot), 4 (build import and retrofit diff: Loadouts), 15 (Coriolis and EDSY hand-off; deep links partly). Queued, in the report's order, for M4: 3 routes inside the app (Spansh plotter jobs drawn on the map), 5 HGE and material target finder on the wishlist, 6 exobiology values from Canonn's codex table, 7 exploration earnings and Road to Riches, 8 BGS history and the tick, 9 Powerplay cycle card, 10 colonisation depot tracker, 11 trade routes, 12 mining hotspots, 13 codex gaps, 14 sights near you from EDAstro's GEC. Its "Link out instead of rebuilding" section is the source for the "Open in" rows (Inara, EDSM, Spansh, Canonn, EDAstro patterns), and "Not worth copying" is the list we hold to.
+- Sweep 2 (websites, `docs/sweeps/2-websites.md`, "Top 15 additions") ranks what is worth building against the sites. Already done from that list: 5 (material target finder: Find a station, A material: trades from what is held, nearest systems with a faction whose allegiance or state fills High Grade Emissions with the material (Spansh system search on `minor_faction_presences`), the landable bodies richest in a raw material (Spansh body search sorted by share), and the knowledge-base sites with their distance from you), 1 and 2 (Find a station: nearest service of 17 kinds, sell and buy a commodity, buy a module, buy a ship, all on the Spansh station search with pad, range, arrival, price age and carrier filters, each answer linked to the same search on Spansh and, where Inara has a code, on Inara; entry links from Materials, the Tonight cargo line and every builder slot), 4 (build import and retrofit diff: Loadouts), 15 (Coriolis and EDSY hand-off; deep links partly). Queued, in the report's order, for M4: 3 routes inside the app (Spansh plotter jobs drawn on the map), 6 exobiology values from Canonn's codex table, 7 exploration earnings and Road to Riches, 8 BGS history and the tick, 9 Powerplay cycle card, 10 colonisation depot tracker, 11 trade routes, 12 mining hotspots, 13 codex gaps, 14 sights near you from EDAstro's GEC. Its "Link out instead of rebuilding" section is the source for the "Open in" rows (Inara, EDSM, Spansh, Canonn, EDAstro patterns), and "Not worth copying" is the list we hold to.
 - Inara inventory (`docs/research/inara-inventory.md`): confirmed the two read events, the 48 write events, the two-requests-a-minute figure and the registration steps (message Artie with the exact appName, purpose, description and URL). The sender runs with `isBeingDeveloped: true` until the name is accepted.
 
 ## 6. Not planned

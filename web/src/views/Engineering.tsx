@@ -3,6 +3,7 @@ import { api } from '../api'
 import { num } from '../format'
 import type { CommanderState } from '../types'
 import { Badge, Bar, Empty, ErrorLine, Ext, Panel, Stat, Tabs, useFetch } from '../ui'
+import { Brokers } from './Brokers'
 import { blueprintName } from './Ships'
 
 interface EngRow {
@@ -111,7 +112,7 @@ function pickLabel(p: Pick): string {
 }
 
 export function Engineering({ state, route, nav }: { state: CommanderState; route: string[]; nav: (to: string) => void }) {
-  const tab = (route[1] === 'wishlist' ? 'wishlist' : 'ship') as 'ship' | 'wishlist'
+  const tab = (route[1] === 'wishlist' || route[1] === 'brokers' ? route[1] : 'ship') as 'ship' | 'wishlist' | 'brokers'
   const shipId = route[1] === 'ship' && route[2] ? Number(route[2]) : state.current_ship_id
   const [role, setRole] = useState<Role>('general')
   const [version, setVersion] = useState(0)
@@ -130,9 +131,10 @@ export function Engineering({ state, route, nav }: { state: CommanderState; rout
         tabs={[
           { key: 'ship', label: 'Finish this ship' },
           { key: 'wishlist', label: 'Wishlist and shopping list', count: wish.data?.summary.entries },
+          { key: 'brokers', label: 'Technology brokers' },
         ]}
         value={tab}
-        onChange={(k) => nav(k === 'ship' ? `engineering/ship/${shipId ?? ''}` : 'engineering/wishlist')}
+        onChange={(k) => nav(k === 'ship' ? `engineering/ship/${shipId ?? ''}` : `engineering/${k}`)}
       />
       {tab === 'ship' ? (
         <>
@@ -166,6 +168,8 @@ export function Engineering({ state, route, nav }: { state: CommanderState; rout
           {plan.data && <ShipTable plan={plan.data} role={role} onAdded={() => setVersion((v) => v + 1)} />}
           {shipId == null && <Empty>No ship in the journal yet.</Empty>}
         </>
+      ) : tab === 'brokers' ? (
+        <Brokers version={state.version} />
       ) : (
         <WishlistView plan={wish.data} error={wish.error} onChange={() => setVersion((v) => v + 1)} nav={nav} />
       )}
@@ -390,10 +394,10 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
                       </td>
                       <td className={`num ${s.short ? 'warn' : 'ok'}`}>
                         {s.short || 'ok'}
-                        {s.short > 0 && s.trade.length > 0 && (
+                        {s.short > 0 && s.symbol && (
                           <div className="small">
-                            <a href={`#/finders/service/trader-${s.type.toLowerCase()}`} onClick={(e) => e.stopPropagation()}>
-                              trade for it
+                            <a href={`#/finders/material/${s.symbol}/${s.short}`} onClick={(e) => e.stopPropagation()}>
+                              {s.trade.length > 0 ? 'trade or find it' : 'find it'}
                             </a>
                           </div>
                         )}
@@ -436,6 +440,12 @@ function WishlistView({ plan, error, onChange, nav }: { plan: Plan | null; error
                               <div className="muted" style={{ marginTop: 6 }}>Also: {s.sources.filter((x) => !x.specific).map((x) => x.name).join(', ')}.</div>
                             )}
                             <div style={{ marginTop: 6 }}>
+                              {s.symbol && (
+                                <>
+                                  <a href={`#/finders/material/${s.symbol}/${s.short}`}>Where to get {s.short} near you</a>
+                                  {' · '}
+                                </>
+                              )}
                               <a href={`#/materials/${s.type.toLowerCase()}/${s.symbol || ''}`}>This material on the Materials page</a>
                             </div>
                           </div>

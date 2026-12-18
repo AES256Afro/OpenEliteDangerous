@@ -803,6 +803,7 @@ export interface FinderMeta {
   services: FinderService[]
   commodities: { symbol: string; name: string; category: string; rare: boolean }[]
   ships: { symbol: string; name: string; size: string; available: string }[]
+  materials: { symbol: string; name: string; type: string; grade: number; hge: boolean }[]
 }
 
 export interface FinderRow {
@@ -837,4 +838,121 @@ export interface FinderResult {
   label?: string
   ship?: string
   available?: string
+}
+
+// ---------------------------------------------------------------- material finder
+export interface MaterialTrade {
+  symbol: string
+  name: string
+  grade: number
+  units: number
+  have: number
+  trader: string
+  text: string
+}
+
+export interface HgeSystemRow {
+  system: string
+  distance_ly: number
+  population: number
+  security: string
+  factions: { name: string; allegiance: string; state: string; influence: number }[]
+  updated: string
+}
+
+export interface RichBodyRow {
+  system: string
+  body: string
+  distance_ly: number
+  distance_ls: number
+  gravity: number
+  share: number
+  volcanism: string
+  geological: number
+}
+
+export interface FixedSource {
+  key: string
+  name: string
+  kind: string
+  how: string
+  specific: boolean
+  via_trade?: boolean
+  bring: string[]
+  notes: string
+  nearest_ly?: number | null
+  places: { system: string; body: string; notes: string; distance_ly?: number | null }[]
+}
+
+export interface MaterialFinderResult {
+  reference: string
+  material: { symbol: string; name: string; type: string; grade: number; category: string; tradeable: boolean; have: number; cap: number }
+  need: number
+  best: string
+  trade: MaterialTrade[]
+  hge: { condition: string; count: number; rows: HgeSystemRow[]; fetched_at: number | null; spansh_url: string } | null
+  hge_rule?: string
+  bodies: { count: number; rows: RichBodyRow[]; fetched_at: number | null; spansh_url: string } | null
+  fixed: FixedSource[]
+  errors: string[]
+}
+
+// ---------------------------------------------------------------- technology brokers
+export interface BrokerCostRow {
+  kind: 'material' | 'commodity' | 'untracked'
+  symbol: string
+  name: string
+  count: number
+  have: number | null
+  short: number | null
+  type?: string
+  grade?: number
+  tradeable?: boolean
+  category?: string
+  buyable?: boolean
+  how?: string
+  source?: string
+}
+
+export interface BrokerVariant {
+  variant: string
+  status: 'unlocked' | 'ready' | 'short' | 'maybe'
+  evidence: string
+  times: number | null
+  cost: BrokerCostRow[]
+}
+
+export interface BrokerItem {
+  key: string
+  name: string
+  broker: 'guardian' | 'human' | 'rescue'
+  kind: 'unlock' | 'purchase' | 'cosmetic'
+  what: string
+  variants: BrokerVariant[]
+  unlocked: number
+  ready: number
+  journal_note: string
+}
+
+export interface ScoAdvice {
+  ship_id: number
+  ship: string
+  hull: string
+  current: boolean
+  drive?: string
+  status: 'buy' | 'has' | 'none' | 'unknown'
+  seen?: boolean
+  text: string
+  variant?: string
+  cost?: BrokerCostRow[]
+  ready?: boolean
+  times?: number | null
+}
+
+export interface BrokersView {
+  brokers: Record<string, { name: string; finder: string | null; where: string }>
+  items: BrokerItem[]
+  sco: ScoAdvice[]
+  sco_item: { name: string; what: string } | null
+  unlocks_seen: number
 }

@@ -16,6 +16,9 @@ from openelite.sources.http import Cache
 
 BASE = "https://spansh.co.uk"
 SEARCH = f"{BASE}/api/stations/search"
+SYSTEMS = f"{BASE}/api/systems/search"
+BODIES = f"{BASE}/api/bodies/search"
+TTL_STATES = 60 * 60
 TTL = 6 * 60 * 60
 TTL_MARKET = 30 * 60
 CARRIER = "Drake-Class Carrier"
@@ -157,3 +160,53 @@ def nearest_with_service(cache: Cache, service: str, reference_system: str, size
 def web_search_url(reference_system: str) -> str:
     """The Spansh station search page, for the player to refine a query by hand."""
     return f"{BASE}/stations"
+
+
+def _since(days: int) -> dict[str, Any]:
+    # Whole days, so the cache key (the payload) holds for the rest of the day.
+    since = (datetime.now(UTC) - timedelta(days=int(days))).strftime("%Y-%m-%dT00:00:00Z")
+    return {"comparison": "<=>", "value": [since, "2100-01-01T00:00:00Z"]}
+
+
+def search_systems(
+    cache: Cache, reference_system: str, filters: dict[str, Any], *, max_ly: float = 0, max_age_days: int = 0,
+    size: int = 10, ttl: float = TTL_STATES,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Spansh system search, nearest first. Faction filters go in `minor_faction_presences` as a
+    list of objects ({"state": [...], "allegiance": [...]}, both matched on the same faction);
+    a {"value": ...} wrapper there returns nothing (checked live on 2026-12-17). `updated_at` is
+    the last EDDN report for the system, which carries the faction states, so it is the age limit."""
+    f = dict(filters)
+    if max_ly:
+        f["distance"] = {"min": "0", "max": str(max_ly)}
+    if max_age_days:
+        f["updated_at"] = _since(max_age_days)
+    payload = {"filters": f, "sort": [{"distance": {"direction": "asc"}}], "size": min(size, 50), "page": 0, "reference_system": reference_system}
+    data, at = cache.post_json(SYSTEMS, ttl, payload)
+    env = {k: v for k, v in data.items() if k != "results"}
+    env["fetched_at"] = at
+    return list(data.get("results", []) or []), env
+
+
+def search_bodies(
+    cache: Cache, reference_system: str, filters: dict[str, Any], sort: list[dict[str, Any]], *, max_ly: float = 0,
+    size: int = 10, ttl: float = TTL,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Spansh body search. A share range on `materials` is accepted and ignored (checked live on
+    2026-12-17), so callers sort by the material's share instead and read it from each result."""
+    f = dict(filters)
+    if max_ly:
+        f["distance"] = {"min": "0", "max": str(max_ly)}
+    payload = {"filters": f, "sort": sort, "size": min(size, 50), "page": 0, "reference_system": reference_system}
+    data, at = cache.post_json(BODIES, ttl, payload)
+    env = {k: v for k, v in data.items() if k != "results"}
+    env["fetched_at"] = at
+    return list(data.get("results", []) or []), env
+
+
+def systems_page_url(search_reference: str) -> str:
+    return f"{BASE}/systems/search/{search_reference}/1" if search_reference else ""
+
+
+def bodies_page_url(search_reference: str) -> str:
+    return f"{BASE}/bodies/search/{search_reference}/1" if search_reference else ""

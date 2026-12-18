@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react'
 import { ago, cr, num } from '../format'
 import type { BuilderCatalog, CommanderState, FinderMeta, FinderResult, FinderRow } from '../types'
 import { Badge, Empty, ErrorLine, Ext, Panel, Tabs, useFetch } from '../ui'
+import { MaterialFinder } from './MaterialFinder'
 
-type Tab = 'service' | 'sell' | 'buy' | 'module' | 'ship'
+type Tab = 'service' | 'sell' | 'buy' | 'module' | 'ship' | 'material'
 
 const TABS: { key: Tab; label: string; intro: string }[] = [
   { key: 'service', label: 'Nearest service', intro: 'Material traders, technology brokers, Interstellar Factors, Universal Cartographics, Vista Genomics, black markets and more, nearest first.' },
@@ -11,6 +12,7 @@ const TABS: { key: Tab; label: string; intro: string }[] = [
   { key: 'buy', label: 'Buy a commodity', intro: 'Where a commodity is cheapest within range, with enough stock to fill your hold.' },
   { key: 'module', label: 'Buy a module', intro: 'Nearest stations whose outfitting lists the exact module, with the price they ask.' },
   { key: 'ship', label: 'Buy a ship', intro: 'Nearest shipyards selling a hull, with its price. Only ordinary ports, not carriers.' },
+  { key: 'material', label: 'A material', intro: '' },
 ]
 
 const PADS: { key: string; label: string }[] = [
@@ -54,6 +56,8 @@ function buildUrl(tab: Tab, arg: string, q: Query): string | null {
     case 'ship':
       p.set('symbol', arg)
       return `/api/finders/ship?${p}`
+    case 'material':
+      return null
   }
 }
 
@@ -103,6 +107,32 @@ export function Finders({ state, route, nav }: { state: CommanderState; route: s
   const svc = meta.data?.services.find((s) => s.key === (tab === 'service' ? draft : ''))
   const needPad = d?.pad ? `${d.ship ? `Your ${d.ship}` : 'Your ship'} needs a ${d.pad === 'L' ? 'large' : d.pad === 'M' ? 'medium' : 'small'} pad` : ''
 
+  const tabs = (
+    <Tabs<Tab>
+      tabs={TABS.map((t) => ({ key: t.key, label: t.label }))}
+      value={tab}
+      onChange={(k) => {
+        setSubmitted(null)
+        nav(`finders/${k}`)
+      }}
+    />
+  )
+  if (tab === 'material') {
+    return (
+      <div className="stack">
+        <div>
+          <h1>Find a material</h1>
+          <p className="sub">
+            System and body data come from <Ext href="https://spansh.co.uk/systems">Spansh</Ext>, built from what players' game clients upload to EDDN. Farming sites come from the knowledge base in this app.
+          </p>
+        </div>
+        {tabs}
+        <ErrorLine error={meta.error} />
+        <MaterialFinder state={state} meta={meta.data} symbol={arg} linkQty={linkQty} nav={nav} />
+      </div>
+    )
+  }
+
   return (
     <div className="stack">
       <div>
@@ -111,14 +141,7 @@ export function Finders({ state, route, nav }: { state: CommanderState; route: s
           Answers come from <Ext href="https://spansh.co.uk/stations">Spansh</Ext>, which collects what players' game clients upload to EDDN. Searches start from your current system unless you type another. Carriers are left out unless you tick them in: they move and their prices are set by their owners.
         </p>
       </div>
-      <Tabs<Tab>
-        tabs={TABS.map((t) => ({ key: t.key, label: t.label }))}
-        value={tab}
-        onChange={(k) => {
-          setSubmitted(null)
-          nav(`finders/${k}`)
-        }}
-      />
+      {tabs}
       <ErrorLine error={meta.error} />
 
       <Panel title={info.label}>

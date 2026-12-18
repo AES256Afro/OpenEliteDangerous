@@ -67,15 +67,18 @@ sources:
     name: High Grade Emissions (grade 5 manufactured)
     kind: signal
     materials: [fedcorecomposites, fedproprietarycomposites, imperialshielding, improvisedcomponents, militarygradealloys, militarysupercapacitors, protoheatradiators, protolightalloys, protoradiolicalloys, pharmaceuticalisolators]
-    how: Find a populated system whose controlling faction has the right allegiance or state, drop into the High Grade Emissions signal, scoop the canisters (collector limpets help), relog inside the instance to respawn the contents until the signal expires.
+    how: Find a populated system with a faction of the right allegiance or state (any faction there, not only the controlling one), drop into the High Grade Emissions signal, scoop the canisters (collector limpets help), relog inside the instance to respawn the contents until the signal expires.
     bring: [collector limpet controller, limpets, cargo scoop]
+    # allegiance and states are the Spansh system-search values for one faction in the system. A row
+    # with states and no allegiance means an Independent or Alliance faction (allegiance wins).
     by_faction:
-      - {condition: Federation faction (any state), materials: [fedcorecomposites, fedproprietarycomposites]}
-      - {condition: Empire faction (any state), materials: [imperialshielding]}
-      - {condition: Civil Unrest, materials: [improvisedcomponents]}
-      - {condition: War or Civil War, materials: [militarygradealloys, militarysupercapacitors]}
-      - {condition: Boom or Expansion, materials: [protoheatradiators, protolightalloys, protoradiolicalloys]}
-      - {condition: "Outbreak, population over 1,000,000", materials: [pharmaceuticalisolators]}
+      - {condition: Federation faction (any state), materials: [fedcorecomposites, fedproprietarycomposites], allegiance: [Federation]}
+      - {condition: Empire faction (any state), materials: [imperialshielding], allegiance: [Empire]}
+      - {condition: Civil Unrest, materials: [improvisedcomponents], states: [Civil Unrest]}
+      - {condition: War or Civil War, materials: [militarygradealloys, militarysupercapacitors], states: [War, Civil War]}
+      - {condition: Boom or Expansion, materials: [protoheatradiators, protolightalloys, protoradiolicalloys], states: [Boom, Expansion]}
+      - {condition: "Outbreak, population over 1,000,000", materials: [pharmaceuticalisolators], states: [Outbreak]}
+    min_population: 1000000
     notes: Allegiance wins over state. Independent and Alliance factions follow the state rows. Signals spawn mostly in systems with population over 1,000,000; scanning the nav beacon can make one appear.
 
   - key: crashed-anacondas
@@ -98,6 +101,8 @@ sources:
     bodies:
       - {body: 1 B, coords: [-54.3, -50.3]}
     materials: [adaptiveencryptors, embeddedfirmware, encryptionarchives, industrialfirmware]
+    # Grade 5 encoded that this site covers through one 6 to 1 trade at an Encoded trader.
+    trade_into: [dataminedwake, compactemissionsdata, shieldfrequencydata, classifiedscandata]
     how: Land next to the Cobra Mk III wreck, scan the comms beacons with the SRV data link scanner, relog, repeat until capped.
     bring: [SRV]
     notes: Adaptive Encryptors Capture and Modified Embedded Firmware trade 6 to 1 at an Encoded trader into Datamined Wake Exceptions, Abnormal Compact Emissions Data, Peculiar Shield Frequency Data and Classified Scan Fragment, so this one site covers every encoded grade 5.

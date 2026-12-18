@@ -126,6 +126,12 @@ main.content > .wrap { max-width: 1400px; }
 .badge.warn { color: var(--warn); border-color: var(--warn); }
 .badge.bad { color: var(--bad); border-color: var(--bad); }
 .badge.accent { color: var(--accent); border-color: var(--accent); }
+.need { display: inline-flex; gap: 6px; align-items: baseline; padding: 1px 6px; margin: 2px 4px 2px 0; border: 1px solid var(--line2); border-radius: var(--radius); font-size: 12px; color: var(--text); text-decoration: none; }
+.need .n { font-family: var(--mono); color: var(--ok); }
+.need.short { border-color: var(--warn); }
+.need.short .n { color: var(--warn); }
+.need.unknown .n { color: var(--faint); }
+a.need:hover { border-color: var(--accent); }
 
 .bar { height: 4px; background: var(--bar); border-radius: 1px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--bar-fill); }

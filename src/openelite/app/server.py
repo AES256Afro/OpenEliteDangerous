@@ -26,6 +26,7 @@ from openelite.advisor import builder as bld
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
 from openelite.advisor.activities import activities_index, activity_detail
+from openelite.advisor.brokers import brokers_view
 from openelite.advisor.engineering import engineers as engineers_view
 from openelite.advisor.system_story import from_journal, story
 from openelite.advisor.tips import tips_view
@@ -276,7 +277,11 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/finders")
     async def finders_meta():
-        return {"defaults": fd.defaults(runtime.snapshot()), "services": fd.services(), "commodities": fd.commodities(), "ships": fd.ships()}
+        mats = [
+            {"symbol": m.symbol, "name": m.name, "type": m.type, "grade": m.grade, "hge": fd.hge_rule(m.symbol) is not None}
+            for m in sorted(materials_by_symbol().values(), key=lambda m: (m.type, m.name))
+        ]
+        return {"defaults": fd.defaults(runtime.snapshot()), "services": fd.services(), "commodities": fd.commodities(), "ships": fd.ships(), "materials": mats}
 
     @app.get("/api/finders/service")
     async def finder_service(key: str, system: str = "", pad: str = "", max_ls: int = 0, carriers: bool = False):
@@ -294,6 +299,12 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/finders/module")
     async def finder_module(symbol: str, system: str = "", pad: str = "", carriers: bool = False):
         return await _finder(system, fd.find_module, symbol, pad=pad, carriers=carriers)
+
+    @app.get("/api/finders/material")
+    async def finder_material(symbol: str, system: str = "", need: int = 0, max_ly: float = 60, max_age: int = 3, max_gravity: float = 1.0):
+        m = runtime.snapshot().materials
+        have = {**m.raw, **m.manufactured, **m.encoded}
+        return await _finder(system, fd.find_material, symbol.lower(), have, need=need, max_ly=max_ly, max_age_days=max_age, max_gravity=max_gravity)
 
     @app.get("/api/finders/ship")
     async def finder_ship(symbol: str, system: str = "", pad: str = ""):
@@ -560,6 +571,10 @@ def create_app(runtime: Runtime) -> FastAPI:
         if not ship:
             raise HTTPException(404, f"No ship with id {ship_id}")
         return ship_plan(snap, ship, outfitting_names())
+
+    @app.get("/api/engineering/brokers")
+    async def engineering_brokers():
+        return brokers_view(runtime.snapshot())
 
     @app.get("/api/engineering/wishlist")
     async def engineering_wishlist():

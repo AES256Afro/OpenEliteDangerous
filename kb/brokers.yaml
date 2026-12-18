@@ -1,0 +1,660 @@
+# Technology broker items: what each costs, which broker sells it, and per variant the module symbol
+# prefixes that prove it is unlocked (an empty list: only the journal's TechnologyBroker event can tell).
+# kind: unlock (once, then bought for credits at any broker of that type), purchase (materials spent on every purchase),
+# cosmetic. Costs name a material by journal symbol, or a commodity by its lowercase FDevIDs symbol.
+# Source: docs/research/engineering-and-materials.md section 7 (Fandom "Technology Broker" and
+# "Frame Shift Drive (SCO)", verified 2026-12-17). Built by a one-off script from those tables.
+
+brokers:
+  guardian: {name: Guardian technology broker, finder: broker-guardian, where: "High Tech economy stations, and colony Dodec starports."}
+  human: {name: Human technology broker, finder: broker-human, where: "Industrial and other economies, and colony Dodec starports."}
+  rescue: {name: Rescue megaship broker, finder: null, where: "The rescue megaships left from the Thargoid war. Their station names start with Rescue Ship."}
+
+# Commodities in the costs that markets do not sell. Any other commodity gets a buy search.
+commodity_notes:
+  thargoidtitandrivecomponent: {how: "Only at Titan graveyards: fly through the debris field and scoop. Markets do not sell it.", source: titan-graveyards}
+  thargoidheart: {how: "Dropped by a Thargoid Interceptor when it is destroyed. Markets do not sell it."}
+  ancientrelictg: {how: "Thargoid salvage. Markets do not sell it, and it is scarce since the war ended."}
+  thargoidgeneratortissuesample: {how: "Thargoid salvage. Markets do not sell it, and it is scarce since the war ended."}
+
+items:
+- key: sco-v1
+  name: Pre-engineered V1 SCO frame shift drive
+  broker: human
+  kind: purchase
+  what: SCO frame shift drive with Increased Range and Faster Boot Sequence both applied, which normal engineering cannot combine. Takes an experimental
+    such as Mass Manager at any FSD engineer. Each purchase uses the materials again.
+  variants:
+  - variant: Class 2A
+    size: 2
+    modules: []
+    cost:
+    - {symbol: dataminedwake, count: 10}
+    - {symbol: tellurium, count: 14}
+    - {symbol: electrochemicalarrays, count: 6}
+    - {symbol: chemicalprocessors, count: 9}
+    - {symbol: tg_propulsionelement, count: 4}
+    - {commodity: thargoidtitandrivecomponent, name: Titan Drive Component, count: 1}
+  - variant: Class 3A
+    size: 3
+    modules: []
+    cost:
+    - {symbol: dataminedwake, count: 12}
+    - {symbol: tellurium, count: 16}
+    - {symbol: electrochemicalarrays, count: 9}
+    - {symbol: chemicalprocessors, count: 11}
+    - {symbol: tg_propulsionelement, count: 5}
+    - {commodity: thargoidtitandrivecomponent, name: Titan Drive Component, count: 1}
+  - variant: Class 4A
+    size: 4
+    modules: []
+    cost:
+    - {symbol: dataminedwake, count: 13}
+    - {symbol: tellurium, count: 20}
+    - {symbol: electrochemicalarrays, count: 9}
+    - {symbol: chemicalprocessors, count: 13}
+    - {symbol: tg_propulsionelement, count: 6}
+    - {commodity: thargoidtitandrivecomponent, name: Titan Drive Component, count: 1}
+  - variant: Class 5A
+    size: 5
+    modules: []
+    cost:
+    - {symbol: dataminedwake, count: 15}
+    - {symbol: tellurium, count: 24}
+    - {symbol: electrochemicalarrays, count: 12}
+    - {symbol: chemicalprocessors, count: 14}
+    - {symbol: tg_propulsionelement, count: 7}
+    - {commodity: thargoidtitandrivecomponent, name: Titan Drive Component, count: 1}
+  - variant: Class 6A
+    size: 6
+    modules: []
+    cost:
+    - {symbol: dataminedwake, count: 15}
+    - {symbol: tellurium, count: 28}
+    - {symbol: electrochemicalarrays, count: 12}
+    - {symbol: chemicalprocessors, count: 16}
+    - {symbol: tg_propulsionelement, count: 8}
+    - {commodity: thargoidtitandrivecomponent, name: Titan Drive Component, count: 1}
+  - variant: Class 7A
+    size: 7
+    modules: []
+    cost:
+    - {symbol: dataminedwake, count: 16}
+    - {symbol: tellurium, count: 28}
+    - {symbol: electrochemicalarrays, count: 14}
+    - {symbol: chemicalprocessors, count: 18}
+    - {symbol: tg_propulsionelement, count: 12}
+    - {commodity: thargoidtitandrivecomponent, name: Titan Drive Component, count: 1}
+- key: guardian-fsd-booster
+  name: Guardian Frame Shift Drive Booster
+  broker: guardian
+  kind: unlock
+  what: 'Adds jump range in an optional slot: +4.0, 6.0, 7.75, 9.25 or 10.5 ly for sizes 1 to 5. Cannot be engineered.'
+  variants:
+  - variant: ''
+    modules: [int_guardianfsdbooster_]
+    cost:
+    - {symbol: guardian_moduleblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 21}
+    - {symbol: guardian_techcomponent, count: 21}
+    - {symbol: focuscrystals, count: 24}
+    - {commodity: hnshockmount, name: HN Shock Mount, count: 8}
+- key: guardian-hrp
+  name: Guardian Hull Reinforcement Package
+  broker: guardian
+  kind: unlock
+  what: Hull reinforcement for anti-Thargoid fits, with caustic resistance. Cannot be engineered.
+  variants:
+  - variant: ''
+    modules: [int_guardianhullreinforcement_]
+    cost:
+    - {symbol: guardian_moduleblueprint, count: 1}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 21}
+    - {symbol: ancientculturaldata, count: 16}
+    - {symbol: ancienthistoricaldata, count: 16}
+    - {commodity: reinforcedmountingplate, name: Reinforced Mounting Plate, count: 12}
+- key: guardian-pd
+  name: Guardian Hybrid Power Distributor
+  broker: guardian
+  kind: unlock
+  what: Power distributor with fast recharge and small capacity, made for Guardian weapons. Cannot be engineered.
+  variants:
+  - variant: ''
+    modules: [int_guardianpowerdistributor_]
+    cost:
+    - {symbol: guardian_moduleblueprint, count: 1}
+    - {symbol: ancientbiologicaldata, count: 20}
+    - {symbol: guardian_powercell, count: 24}
+    - {symbol: phasealloys, count: 18}
+    - {commodity: heatsinkinterlink, name: Heatsink Interlink, count: 6}
+- key: guardian-pp
+  name: Guardian Hybrid Power Plant
+  broker: guardian
+  kind: unlock
+  what: More power for its weight than a standard power plant, at more heat. Cannot be engineered.
+  variants:
+  - variant: ''
+    modules: [int_guardianpowerplant_]
+    cost:
+    - {symbol: guardian_moduleblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 18}
+    - {symbol: ancienttechnologicaldata, count: 21}
+    - {symbol: heatresistantceramics, count: 15}
+    - {commodity: powergridassembly, name: Energy Grid Assembly, count: 10}
+- key: guardian-mrp
+  name: Guardian Module Reinforcement Package
+  broker: guardian
+  kind: unlock
+  what: Module reinforcement for anti-Thargoid fits. Cannot be engineered.
+  variants:
+  - variant: ''
+    modules: [int_guardianmodulereinforcement_]
+    cost:
+    - {symbol: guardian_moduleblueprint, count: 1}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 18}
+    - {symbol: ancienttechnologicaldata, count: 15}
+    - {symbol: guardian_powerconduit, count: 20}
+    - {commodity: reinforcedmountingplate, name: Reinforced Mounting Plate, count: 9}
+- key: guardian-srp
+  name: Guardian Shield Reinforcement Package
+  broker: guardian
+  kind: unlock
+  what: Adds a fixed amount of shield strength from an optional slot. Cannot be engineered.
+  variants:
+  - variant: ''
+    modules: [int_guardianshieldreinforcement_]
+    cost:
+    - {symbol: guardian_moduleblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 17}
+    - {symbol: guardian_techcomponent, count: 20}
+    - {symbol: ancientlanguagedata, count: 24}
+    - {commodity: diagnosticsensor, name: Hardware Diagnostic Sensor, count: 8}
+- key: guardian-gauss
+  name: Guardian Gauss Cannon
+  broker: guardian
+  kind: unlock
+  what: Charged long-range anti-Thargoid weapon.
+  variants:
+  - variant: Fixed, Class 1
+    modules: [hpt_guardian_gausscannon_fixed_small]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 12}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 12}
+    - {symbol: guardian_sentinel_weaponparts, count: 15}
+  - variant: Fixed, Class 2
+    modules: [hpt_guardian_gausscannon_fixed_medium]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 18}
+    - {symbol: guardian_techcomponent, count: 20}
+    - {symbol: manganese, count: 15}
+    - {commodity: magneticemittercoil, name: Magnetic Emitter Coil, count: 6}
+- key: guardian-plasma
+  name: Guardian Plasma Charger
+  broker: guardian
+  kind: unlock
+  what: Charged plasma anti-Thargoid weapon; runs hot.
+  variants:
+  - variant: Fixed, Class 1
+    modules: [hpt_guardian_plasmalauncher_fixed_small]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 12}
+    - {symbol: guardian_sentinel_weaponparts, count: 12}
+    - {symbol: guardian_techcomponent, count: 15}
+  - variant: Fixed, Class 2
+    modules: [hpt_guardian_plasmalauncher_fixed_medium]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 19}
+    - {symbol: guardian_sentinel_weaponparts, count: 16}
+    - {symbol: chromium, count: 14}
+    - {commodity: coolinghoses, name: Micro-Weave Cooling Hoses, count: 8}
+  - variant: Fixed, Class 3
+    modules: [hpt_guardian_plasmalauncher_fixed_large]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 28}
+    - {symbol: guardian_sentinel_weaponparts, count: 20}
+    - {symbol: chromium, count: 28}
+    - {commodity: coolinghoses, name: Micro-Weave Cooling Hoses, count: 10}
+  - variant: Turreted, Class 1
+    modules: [hpt_guardian_plasmalauncher_turret_small]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 12}
+    - {symbol: guardian_techcomponent, count: 12}
+    - {symbol: guardian_sentinel_weaponparts, count: 15}
+  - variant: Turreted, Class 2
+    modules: [hpt_guardian_plasmalauncher_turret_medium]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 2}
+    - {symbol: guardian_powerconduit, count: 21}
+    - {symbol: guardian_sentinel_weaponparts, count: 20}
+    - {symbol: chromium, count: 16}
+    - {commodity: articulationmotors, name: Articulation Motors, count: 8}
+  - variant: Turreted, Class 3
+    modules: [hpt_guardian_plasmalauncher_turret_large]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 2}
+    - {symbol: guardian_powerconduit, count: 26}
+    - {symbol: guardian_sentinel_weaponparts, count: 24}
+    - {symbol: chromium, count: 26}
+    - {commodity: articulationmotors, name: Articulation Motors, count: 10}
+- key: guardian-shard
+  name: Guardian Shard Cannon
+  broker: guardian
+  kind: unlock
+  what: Short-range spread anti-Thargoid weapon.
+  variants:
+  - variant: Fixed, Class 1
+    modules: [hpt_guardian_shardcannon_fixed_small]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 12}
+    - {symbol: guardian_techcomponent, count: 12}
+    - {symbol: guardian_sentinel_weaponparts, count: 15}
+  - variant: Fixed, Class 2
+    modules: [hpt_guardian_shardcannon_fixed_medium]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 20}
+    - {symbol: guardian_techcomponent, count: 18}
+    - {symbol: carbon, count: 14}
+    - {commodity: powertransferconduits, name: Power Transfer Bus, count: 12}
+  - variant: Fixed, Class 3
+    modules: [hpt_guardian_shardcannon_fixed_large]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 20}
+    - {symbol: guardian_techcomponent, count: 28}
+    - {symbol: carbon, count: 20}
+    - {commodity: microcontrollers, name: Micro Controllers, count: 18}
+  - variant: Turreted, Class 1
+    modules: [hpt_guardian_shardcannon_turret_small]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 12}
+    - {symbol: guardian_techcomponent, count: 15}
+    - {symbol: guardian_sentinel_weaponparts, count: 12}
+  - variant: Turreted, Class 2
+    modules: [hpt_guardian_shardcannon_turret_medium]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 2}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 16}
+    - {symbol: guardian_techcomponent, count: 20}
+    - {symbol: carbon, count: 15}
+    - {commodity: microcontrollers, name: Micro Controllers, count: 12}
+  - variant: Turreted, Class 3
+    modules: [hpt_guardian_shardcannon_turret_large]
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 2}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 20}
+    - {symbol: guardian_techcomponent, count: 28}
+    - {symbol: carbon, count: 28}
+    - {commodity: microcontrollers, name: Micro Controllers, count: 12}
+- key: xg7-trident
+  name: XG7 Trident
+  broker: guardian
+  kind: unlock
+  what: Guardian hybrid fighter for a ship with a fighter hangar.
+  variants:
+  - variant: fighter
+    modules: []
+    cost:
+    - {symbol: guardian_vesselblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 25}
+    - {symbol: ancienttechnologicaldata, count: 26}
+    - {symbol: ancientculturaldata, count: 18}
+    - {symbol: guardian_techcomponent, count: 25}
+- key: xg8-javelin
+  name: XG8 Javelin
+  broker: guardian
+  kind: unlock
+  what: Guardian hybrid fighter for a ship with a fighter hangar.
+  variants:
+  - variant: fighter
+    modules: []
+    cost:
+    - {symbol: guardian_vesselblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 25}
+    - {symbol: ancienttechnologicaldata, count: 26}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 18}
+    - {symbol: guardian_techcomponent, count: 25}
+- key: xg9-lance
+  name: XG9 Lance
+  broker: guardian
+  kind: unlock
+  what: Guardian hybrid fighter for a ship with a fighter hangar.
+  variants:
+  - variant: fighter
+    modules: []
+    cost:
+    - {symbol: guardian_vesselblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 25}
+    - {symbol: ancienttechnologicaldata, count: 26}
+    - {symbol: guardian_sentinel_weaponparts, count: 18}
+    - {symbol: guardian_techcomponent, count: 25}
+- key: modified-gauss
+  name: Modified Gauss Cannon
+  broker: guardian
+  kind: unlock
+  what: Salvation variant of the Guardian Gauss Cannon.
+  variants:
+  - variant: Fixed, Class 1
+    modules: []
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 12}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 12}
+    - {symbol: guardian_sentinel_weaponparts, count: 15}
+    - {symbol: niobium, count: 9}
+  - variant: Fixed, Class 2
+    modules: []
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 18}
+    - {symbol: guardian_techcomponent, count: 20}
+    - {symbol: niobium, count: 15}
+    - {commodity: thermalcoolingunits, name: Thermal Cooling Units, count: 6}
+- key: modified-plasma
+  name: Modified Plasma Charger
+  broker: guardian
+  kind: unlock
+  what: Salvation variant of the Guardian Plasma Charger.
+  variants:
+  - variant: Fixed, Class 1
+    modules: []
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powercell, count: 3}
+    - {symbol: guardian_sentinel_weaponparts, count: 3}
+    - {symbol: guardian_techcomponent, count: 4}
+    - {symbol: arsenic, count: 2}
+  - variant: Fixed, Class 2
+    modules: []
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 5}
+    - {symbol: guardian_sentinel_weaponparts, count: 5}
+    - {symbol: arsenic, count: 4}
+    - {commodity: powertransferconduits, name: Power Transfer Bus, count: 2}
+- key: modified-shard
+  name: Modified Shard Cannon
+  broker: guardian
+  kind: unlock
+  what: Salvation variant of the Guardian Shard Cannon.
+  variants:
+  - variant: Fixed, Class 1
+    modules: []
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_powerconduit, count: 12}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 12}
+    - {symbol: guardian_sentinel_weaponparts, count: 15}
+    - {symbol: germanium, count: 6}
+  - variant: Fixed, Class 2
+    modules: []
+    cost:
+    - {symbol: guardian_weaponblueprint, count: 1}
+    - {symbol: guardian_techcomponent, count: 18}
+    - {symbol: guardian_sentinel_wreckagecomponents, count: 20}
+    - {symbol: germanium, count: 14}
+    - {commodity: powerconverter, name: Power Converter, count: 2}
+- key: corrosion-rack
+  name: Corrosion Resistant Cargo Rack
+  broker: human
+  kind: unlock
+  what: Carries caustic cargo such as Thargoid items without damage.
+  variants:
+  - variant: Class 4
+    modules: [int_corrosionproofcargorack_size4]
+    cost:
+    - {commodity: metaalloys, name: Meta-Alloys, count: 16}
+    - {symbol: iron, count: 26}
+    - {symbol: chemicalmanipulators, count: 18}
+    - {commodity: radiationbaffle, name: Radiation Baffle, count: 22}
+    - {commodity: neofabricinsulation, name: Neofabric Insulation, count: 12}
+- key: enzyme-missile
+  name: Enzyme Missile Rack
+  broker: human
+  kind: unlock
+  what: Anti-Thargoid missiles with caustic damage.
+  variants:
+  - variant: Fixed, Class 2
+    modules: [hpt_causticmissile_fixed_medium]
+    cost:
+    - {symbol: tungsten, count: 15}
+    - {symbol: unknownenergycell, count: 16}
+    - {symbol: unknownorganiccircuitry, count: 18}
+    - {symbol: molybdenum, count: 16}
+    - {commodity: radiationbaffle, name: Radiation Baffle, count: 6}
+- key: meta-alloy-hrp
+  name: Meta Alloy Hull Reinforcement
+  broker: human
+  kind: unlock
+  what: Hull reinforcement with caustic resistance for anti-Thargoid fits.
+  variants:
+  - variant: ''
+    modules: [int_metaalloyhullreinforcement_]
+    cost:
+    - {commodity: metaalloys, name: Meta-Alloys, count: 16}
+    - {symbol: focuscrystals, count: 25}
+    - {symbol: shieldpatternanalysis, count: 22}
+    - {symbol: configurablecomponents, count: 20}
+    - {commodity: reinforcedmountingplate, name: Reinforced Mounting Plate, count: 12}
+- key: flechette
+  name: Remote Release Flechette Launcher
+  broker: human
+  kind: unlock
+  what: Darts that stick to the target and explode on command.
+  variants:
+  - variant: Fixed, Class 2
+    modules: [hpt_flechettelauncher_fixed_medium]
+    cost:
+    - {symbol: rhenium, count: 22}
+    - {symbol: iron, count: 30}
+    - {symbol: molybdenum, count: 24}
+    - {symbol: germanium, count: 26}
+    - {commodity: cmmcomposite, name: CMM Composite, count: 8}
+  - variant: Turreted, Class 2
+    modules: [hpt_flechettelauncher_turret_medium]
+    cost:
+    - {symbol: rhenium, count: 20}
+    - {symbol: iron, count: 28}
+    - {symbol: molybdenum, count: 28}
+    - {symbol: germanium, count: 24}
+    - {commodity: articulationmotors, name: Articulation Motors, count: 10}
+- key: shock-cannon
+  name: Shock Cannon
+  broker: human
+  kind: unlock
+  what: Short range, fast-firing kinetic weapon.
+  variants:
+  - variant: Fixed, Class 1
+    modules: [hpt_plasmashockcannon_fixed_small]
+    cost:
+    - {symbol: vanadium, count: 8}
+    - {symbol: tungsten, count: 10}
+    - {symbol: rhenium, count: 8}
+    - {symbol: technetium, count: 12}
+    - {commodity: powerconverter, name: Power Converter, count: 4}
+  - variant: Fixed, Class 2
+    modules: [hpt_plasmashockcannon_fixed_medium]
+    cost:
+    - {symbol: vanadium, count: 24}
+    - {symbol: tungsten, count: 22}
+    - {symbol: rhenium, count: 20}
+    - {symbol: technetium, count: 28}
+    - {commodity: iondistributor, name: Ion Distributor, count: 6}
+  - variant: Fixed, Class 3
+    modules: [hpt_plasmashockcannon_fixed_large]
+    cost:
+    - {symbol: vanadium, count: 28}
+    - {symbol: tungsten, count: 26}
+    - {symbol: rhenium, count: 24}
+    - {symbol: technetium, count: 26}
+    - {commodity: powerconverter, name: Power Converter, count: 8}
+  - variant: Gimballed, Class 1
+    modules: [hpt_plasmashockcannon_gimbal_small]
+    cost:
+    - {symbol: vanadium, count: 10}
+    - {symbol: tungsten, count: 11}
+    - {symbol: rhenium, count: 8}
+    - {symbol: technetium, count: 10}
+    - {commodity: powertransferconduits, name: Power Transfer Bus, count: 4}
+  - variant: Gimballed, Class 2
+    modules: [hpt_plasmashockcannon_gimbal_medium]
+    cost:
+    - {symbol: tungsten, count: 22}
+    - {symbol: rhenium, count: 20}
+    - {symbol: technetium, count: 28}
+    - {symbol: vanadium, count: 24}
+    - {commodity: powerconverter, name: Power Converter, count: 10}
+  - variant: Gimballed, Class 3
+    modules: [hpt_plasmashockcannon_gimbal_large]
+    cost:
+    - {symbol: vanadium, count: 28}
+    - {symbol: tungsten, count: 24}
+    - {symbol: rhenium, count: 24}
+    - {symbol: technetium, count: 22}
+    - {commodity: powertransferconduits, name: Power Transfer Bus, count: 12}
+  - variant: Turreted, Class 1
+    modules: [hpt_plasmashockcannon_turret_small]
+    cost:
+    - {symbol: vanadium, count: 8}
+    - {symbol: tungsten, count: 12}
+    - {symbol: rhenium, count: 10}
+    - {symbol: technetium, count: 10}
+    - {commodity: iondistributor, name: Ion Distributor, count: 4}
+  - variant: Turreted, Class 2
+    modules: [hpt_plasmashockcannon_turret_medium]
+    cost:
+    - {symbol: vanadium, count: 24}
+    - {symbol: tungsten, count: 22}
+    - {symbol: rhenium, count: 20}
+    - {symbol: technetium, count: 28}
+    - {commodity: powertransferconduits, name: Power Transfer Bus, count: 8}
+  - variant: Turreted, Class 3
+    modules: [hpt_plasmashockcannon_turret_large]
+    cost:
+    - {symbol: vanadium, count: 26}
+    - {symbol: tungsten, count: 28}
+    - {symbol: rhenium, count: 22}
+    - {symbol: technetium, count: 24}
+    - {commodity: iondistributor, name: Ion Distributor, count: 10}
+- key: dss-v1
+  name: Engineered Detailed Surface Scanner V1
+  broker: human
+  kind: purchase
+  what: Detailed Surface Scanner with Expanded Probe Scanning Radius applied.
+  variants:
+  - variant: ''
+    modules: []
+    cost:
+    - {symbol: niobium, count: 24}
+    - {symbol: mechanicalcomponents, count: 28}
+    - {symbol: germanium, count: 22}
+    - {symbol: mechanicalscrap, count: 26}
+- key: fsd-v1
+  name: Engineered FSD V1
+  broker: human
+  kind: purchase
+  what: Class 5 frame shift drive (not SCO) with Increased Range and Faster Boot Sequence applied.
+  variants:
+  - variant: Class 5, non-SCO
+    modules: []
+    cost:
+    - {symbol: dataminedwake, count: 18}
+    - {symbol: tellurium, count: 26}
+    - {symbol: electrochemicalarrays, count: 26}
+    - {symbol: chemicalprocessors, count: 28}
+- key: seeker-v1
+  name: Engineered Seeker Missile Rack V1
+  broker: human
+  kind: purchase
+  what: Seeker missile rack with High Capacity and Lightweight applied, plus Thermal Cascade.
+  variants:
+  - variant: Fixed, Class 2
+    modules: []
+    cost:
+    - {symbol: protoradiolicalloys, count: 16}
+    - {symbol: conductiveceramics, count: 24}
+    - {symbol: hybridcapacitors, count: 26}
+    - {symbol: phosphorus, count: 28}
+    - {commodity: osmium, name: Osmium, count: 10}
+- key: mining-laser-v1
+  name: Modified Mining Laser
+  broker: human
+  kind: purchase
+  what: Mining laser with Long Range applied.
+  variants:
+  - variant: Fixed, Class 1
+    modules: []
+    cost:
+    - {symbol: arsenic, count: 20}
+    - {symbol: rhenium, count: 24}
+    - {symbol: phosphorus, count: 28}
+    - {commodity: osmium, name: Osmium, count: 16}
+- key: bobblehead
+  name: Thargoid Bobblehead
+  broker: human
+  kind: cosmetic
+  what: Cockpit bobblehead.
+  variants:
+  - variant: ''
+    modules: []
+    cost:
+    - {commodity: metaalloys, name: Meta-Alloys, count: 10}
+    - {commodity: thargoidheart, name: Thargoid Heart, count: 1}
+- key: azimuth-axmc
+  name: Azimuth Enhanced AX Multi-cannon
+  broker: rescue
+  kind: unlock
+  what: Gimballed anti-Thargoid multi-cannon.
+  variants:
+  - variant: Gimbal, Class 2
+    modules: [hpt_atmulticannon_gimbal_medium]
+    cost:
+    - {symbol: iron, count: 9}
+    - {symbol: zirconium, count: 11}
+    - {symbol: tg_biomechanicalconduits, count: 6}
+    - {symbol: tg_wreckagecomponents, count: 7}
+    - {symbol: tg_weaponparts, count: 14}
+  - variant: Gimbal, Class 3
+    modules: [hpt_atmulticannon_gimbal_large]
+    cost:
+    - {symbol: iron, count: 11}
+    - {symbol: zirconium, count: 16}
+    - {symbol: tg_shipsystemsdata, count: 6}
+    - {symbol: tg_biomechanicalconduits, count: 9}
+    - {symbol: tg_wreckagecomponents, count: 12}
+    - {symbol: tg_weaponparts, count: 17}
+- key: tg-pulse
+  name: TG Pulse Neutraliser
+  broker: rescue
+  kind: unlock
+  what: Utility that clears the Thargoid shutdown pulse and caustic.
+  variants:
+  - variant: ''
+    modules: [hpt_antiunknownshutdown_tiny_v2]
+    cost:
+    - {commodity: ancientrelictg, name: Unclassified Relic, count: 1}
+    - {name: Massive Energy Surge Analytics, count: 5}
+    - {symbol: tg_propulsionelement, count: 5}
+    - {symbol: unknownenergysource, count: 5}
+- key: caustic-sink
+  name: Caustic Sink Launcher
+  broker: rescue
+  kind: unlock
+  what: Utility that purges caustic damage from the hull.
+  variants:
+  - variant: ''
+    modules: [hpt_causticsinklauncher_]
+    cost:
+    - {commodity: thargoidgeneratortissuesample, name: Caustic Tissue Sample, count: 5}
+    - {symbol: galvanisingalloys, count: 10}
+    - {name: Corrosive Mechanisms, count: 10}
+    - {symbol: chemicalstorageunits, count: 15}
+    - {name: Caustic Shard, count: 20}

@@ -191,21 +191,24 @@ class Wishlist:
         self.save()
 
 
-def _sources_for(symbol: str) -> list[dict[str, Any]]:
+def sources_for(symbol: str) -> list[dict[str, Any]]:
     out = []
     for src in load("material_sources").get("sources", []):
         mats = src.get("materials") or []
-        if symbol in mats or any(str(x).startswith("any") for x in mats):
-            specific = symbol in mats
+        via_trade = symbol in (src.get("trade_into") or [])
+        if symbol in mats or via_trade or any(str(x).startswith("any") for x in mats):
+            how = src.get("how", "")
+            if via_trade and symbol not in mats:
+                how = f"Farm the grade 5 materials here, then trade them 6 to 1 at an Encoded trader. {how}"
             out.append({
                 "key": src["key"], "name": src["name"], "system": src.get("system", ""), "kind": src.get("kind", ""),
-                "how": src.get("how", ""), "specific": specific,
+                "how": how, "specific": symbol in mats or via_trade, "via_trade": via_trade and symbol not in mats,
             })
     out.sort(key=lambda s: (not s["specific"], s["name"]))
     return out
 
 
-def _trade_hints(symbol: str, short: int, have: dict[str, int]) -> list[dict[str, Any]]:
+def trade_hints(symbol: str, short: int, have: dict[str, int]) -> list[dict[str, Any]]:
     """Ways to cover a shortfall at a material trader from what is already held."""
     mats = materials_by_symbol()
     me = mats.get(symbol)
@@ -291,8 +294,8 @@ def wishlist_plan(state: CommanderState, wl: Wishlist, names: dict[str, str]) ->
             **t, "have": got, "short": short,
             "grade": info.grade if info else 0, "type": info.type if info else "", "category": info.category if info else "",
             "cap": (300 if info and info.grade == 1 else 250 if info and info.grade == 2 else 200 if info and info.grade == 3 else 150 if info and info.grade == 4 else 100) if info else 0,
-            "sources": _sources_for(t["symbol"]) if short and t["symbol"] else [],
-            "trade": _trade_hints(t["symbol"], short, have) if short and t["symbol"] else [],
+            "sources": sources_for(t["symbol"]) if short and t["symbol"] else [],
+            "trade": trade_hints(t["symbol"], short, have) if short and t["symbol"] else [],
         })
     shopping.sort(key=lambda r: (-r["short"], r["type"], -r["grade"], r["name"]))
     return {
