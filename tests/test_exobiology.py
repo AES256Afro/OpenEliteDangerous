@@ -133,7 +133,7 @@ def test_rank_progress():
     assert r["to_next"] == round((210_560_000 - 83_475_000) / 2)
 
 
-EXO_RESULT = json.loads((Path(__file__).parent / "data" / "spansh_exobiology_route.json").read_text(encoding="utf-8"))
+EXO_RESULT = json.loads((Path(__file__).parent / "fixtures" / "spansh_exobiology_route.json").read_text(encoding="utf-8"))
 
 
 def test_exobiology_loop_route(tmp_path):

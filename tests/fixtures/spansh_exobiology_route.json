@@ -1,0 +1,315 @@
+{
+ "job": "EXO1",
+ "state": "completed",
+ "status": "ok",
+ "parameters": {
+  "loop": 1,
+  "max_distance": "10000",
+  "max_results": "5",
+  "min_value": "5000000",
+  "radius": "25",
+  "range": "54",
+  "source": {
+   "id64": 5067658962361,
+   "name": "Herculis Sector LX-U b2-2",
+   "x": -98.71875,
+   "y": 36.0625,
+   "z": 43.5
+  }
+ },
+ "result": [
+  {
+   "name": "Herculis Sector LX-U b2-2",
+   "id64": "5067658962361",
+   "jumps": 1,
+   "x": -98.71875,
+   "y": 36.0625,
+   "z": 43.5,
+   "bodies": []
+  },
+  {
+   "name": "Kucumana",
+   "id64": "669880886705",
+   "jumps": 1,
+   "x": -81.25,
+   "y": 38.28125,
+   "z": 26.125,
+   "bodies": [
+    {
+     "distance_to_arrival": 104.237824,
+     "id64": "468375031127418289",
+     "landmark_value": 20010800,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 37,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Kucumana A 6",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 1117.606591,
+     "id64": "1044835783430841777",
+     "landmark_value": 20669300,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 33,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Kucumana B 4",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    }
+   ]
+  },
+  {
+   "name": "Iah Bulu",
+   "id64": "2868635706801",
+   "jumps": 1,
+   "x": -94.09375,
+   "y": 39.84375,
+   "z": 31.28125,
+   "bodies": [
+    {
+     "distance_to_arrival": 103.814883,
+     "id64": "432348432863274417",
+     "landmark_value": 28222100,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 170,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Iah Bulu A 6",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 103.824239,
+     "id64": "468377229882238385",
+     "landmark_value": 28222100,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 102,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Iah Bulu A 7",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    }
+   ]
+  },
+  {
+   "name": "Latu",
+   "id64": "669343950265",
+   "jumps": 1,
+   "x": -109.375,
+   "y": 31.40625,
+   "z": 48.625,
+   "bodies": [
+    {
+     "distance_to_arrival": 334.656754,
+     "id64": "432346233571517881",
+     "landmark_value": 20669300,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 17,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Latu ABC 2",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 472.432072,
+     "id64": "504403827609445817",
+     "landmark_value": 28783300,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 18,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Latu ABC 3",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 3626.549139,
+     "id64": "936749391837013433",
+     "landmark_value": 28222100,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 14,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Latu D 3",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    }
+   ]
+  },
+  {
+   "name": "HR 6669",
+   "id64": "44820334955",
+   "jumps": 1,
+   "x": -88.71875,
+   "y": 51.03125,
+   "z": 39.21875,
+   "bodies": [
+    {
+     "distance_to_arrival": 2738.861597,
+     "id64": "2377900648071956843",
+     "landmark_value": 18398400,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Shrubs_02_Name;",
+       "count": 3,
+       "subtype": "Frutexa Acus",
+       "type": "Frutexa",
+       "value": 7774700
+      },
+      {
+       "codex": "$Codex_Ent_Tubus_05_Name;",
+       "count": 6,
+       "subtype": "Tubus Compagibus",
+       "type": "Tubus",
+       "value": 7774700
+      }
+     ],
+     "name": "HR 6669 AB 4 d",
+     "subtype": "Rocky body",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 2740.135823,
+     "id64": "2341871851052992875",
+     "landmark_value": 20750800,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Shrubs_02_Name;",
+       "count": 3,
+       "subtype": "Frutexa Acus",
+       "type": "Frutexa",
+       "value": 7774700
+      },
+      {
+       "codex": "$Codex_Ent_Tubus_05_Name;",
+       "count": 9,
+       "subtype": "Tubus Compagibus",
+       "type": "Tubus",
+       "value": 7774700
+      }
+     ],
+     "name": "HR 6669 AB 4 c",
+     "subtype": "Rocky body",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 4470.117722,
+     "id64": "2485987039128848747",
+     "landmark_value": 35928700,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Shrubs_02_Name;",
+       "count": 6,
+       "subtype": "Frutexa Acus",
+       "type": "Frutexa",
+       "value": 7774700
+      },
+      {
+       "codex": "$Codex_Ent_Aleoids_02_Name;",
+       "count": 13,
+       "subtype": "Aleoida Coronamus",
+       "type": "Aleoida",
+       "value": 6284600
+      }
+     ],
+     "name": "HR 6669 AB 5 b",
+     "subtype": "Rocky body",
+     "type": "Planet"
+    }
+   ]
+  },
+  {
+   "name": "Dharai",
+   "id64": "2965398096235",
+   "jumps": 1,
+   "x": -106.875,
+   "y": 27.65625,
+   "z": 32.65625,
+   "bodies": [
+    {
+     "distance_to_arrival": 1138.693852,
+     "id64": "252204544530844011",
+     "landmark_value": 23263300,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Stratum_07_Name;",
+       "count": 33,
+       "subtype": "Stratum Tectonicas",
+       "type": "Stratum",
+       "value": 19010800
+      }
+     ],
+     "name": "Dharai A 3",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 2751.650031,
+     "id64": "360290935587735915",
+     "landmark_value": 8418000,
+     "landmarks": [
+      {
+       "codex": "$Codex_Ent_Bacterial_08_Name;",
+       "count": 7,
+       "subtype": "Bacterium Informem",
+       "type": "Bacterium",
+       "value": 8418000
+      }
+     ],
+     "name": "Dharai A 6",
+     "subtype": "Icy body",
+     "type": "Planet"
+    }
+   ]
+  },
+  {
+   "name": "Herculis Sector LX-U b2-2",
+   "id64": "5067658962361",
+   "jumps": 1,
+   "x": -98.71875,
+   "y": 36.0625,
+   "z": 43.5,
+   "bodies": []
+  }
+ ]
+}
