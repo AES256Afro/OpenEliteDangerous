@@ -17,25 +17,33 @@ Planned next: routes drawn inside the app, a high-grade emissions finder, exobio
 
 ## Install (Windows 10 or 11)
 
-1. Open the [Releases page](https://github.com/AES256Afro/OpenEliteDangerous/releases) and download `OpenEliteDangerous-<version>-setup.exe` from the newest release. (No release is published yet: until the first one is, use "Run it from source" below.)
+1. Open the [latest release](https://github.com/AES256Afro/OpenEliteDangerous/releases/latest) and download `OpenEliteDangerous-v<version>-windows-setup.exe`. The direct link follows this pattern (replace `<version>`, for example `0.1.0`): `https://github.com/AES256Afro/OpenEliteDangerous/releases/download/v<version>/OpenEliteDangerous-v<version>-windows-setup.exe`.
 2. Run it. The installer is not code-signed yet, so Windows SmartScreen shows "Windows protected your PC": click **More info**, then **Run anyway**. To check the file first, compare its hash with `SHA256SUMS.txt` from the same release:
 
    ```powershell
-   Get-FileHash "$env:USERPROFILE\Downloads\OpenEliteDangerous-0.1.0-setup.exe" -Algorithm SHA256
+   Get-FileHash "$env:USERPROFILE\Downloads\OpenEliteDangerous-v0.1.0-windows-setup.exe" -Algorithm SHA256
    ```
 
-3. It installs for your user only, with no administrator prompt, into `%LOCALAPPDATA%\Programs\OpenEliteDangerous`, and adds a Start menu entry. Start the game once so the journal folder exists, then open OpenEliteDangerous.
+3. It installs for your user only, with no administrator prompt, into `%LOCALAPPDATA%\Programs\OpenEliteDangerous`, adds a Start menu entry and, if you tick the box, a desktop shortcut. Running a newer installer upgrades in place; uninstall from Settings > Apps > Installed apps. Start the game once so the journal folder exists, then open OpenEliteDangerous.
 
-The window uses Microsoft Edge WebView2, which Windows 11 includes. If it is missing (some Windows 10 PCs), the app opens in your browser instead; install the free [WebView2 Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/) to get the window.
+The window uses the Microsoft Edge WebView2 Runtime, which Windows 11 and most Windows 10 PCs already have. If it is missing, the installer says so and the window stays blank: install the free [WebView2 Evergreen runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Until then, `openelite-cli serve` (below) and a browser at http://127.0.0.1:51834 show the same app.
 
-Prefer no installer? `OpenEliteDangerous-<version>-windows-portable.zip` from the same release runs from any folder: unzip it and start `OpenEliteDangerous.exe`.
+Prefer no installer? `OpenEliteDangerous-v<version>-windows.zip` from the same release runs from any folder: unzip it and start `OpenEliteDangerous.exe`.
 
-Your settings, keys and saved builds live in `%LOCALAPPDATA%\OpenEliteDangerous`. Uninstalling (Settings, Apps) leaves that folder alone; delete it by hand to remove everything.
+First run:
 
-If something does not start, run the check from the install folder and include its output in an [issue](https://github.com/AES256Afro/OpenEliteDangerous/issues), together with `%LOCALAPPDATA%\OpenEliteDangerous\logs\app.log`:
+- The journal folder is found on its own (`%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous`). If you moved Saved Games, set the folder in Settings > Journal.
+- EDDN sharing is on by default: station market, outfitting, shipyard, system and body scan data, never your commander name or credits. The first-run notice explains it; Settings > EDDN switches it off.
+- Inara, EDSM and the Frontier Companion API stay off until you set them up in Settings, which links to each page and checks each key:
+  - Inara: your API key from [inara.cz/settings-api](https://inara.cz/settings-api/) (the long string under "Your personal API key") and your commander name as Inara shows it.
+  - EDSM: your API key from [edsm.net/settings/api](https://www.edsm.net/settings/api).
+  - Frontier cAPI: a developer client of your own from [user.frontierstore.net/developer](https://user.frontierstore.net/developer) with the redirect `https://aes256afro.github.io/OpenEliteDangerous/auth/`. Paste its Client ID in Settings and press Connect; your browser opens Frontier's login.
+- Your settings, keys (in a separate secrets file), saved builds, caches and `logs\app.log` live in `%LOCALAPPDATA%\OpenEliteDangerous`. Upgrading or uninstalling leaves that folder alone; delete it by hand to remove everything. Set `OPENELITE_HOME` to use another folder.
+
+`openelite-cli.exe` in the install folder is the command line: `serve` runs only the local server (then open http://127.0.0.1:51834 in a browser), `where` prints the data and journal folders, `summary` prints your commander, `doctor` checks the install. If something does not start, run the check and include its output in an [issue](https://github.com/AES256Afro/OpenEliteDangerous/issues), together with `%LOCALAPPDATA%\OpenEliteDangerous\logs\app.log`:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\OpenEliteDangerous\openelite.exe" doctor
+& "$env:LOCALAPPDATA\Programs\OpenEliteDangerous\openelite-cli.exe" doctor
 ```
 
 ## Run it from source
@@ -52,7 +60,18 @@ uv run openelite
 
 `uv run openelite serve` runs the local API only (open http://127.0.0.1:51834 in a browser); `uv run openelite summary` prints your commander to the terminal; `uv run openelite doctor` checks the setup.
 
-To build the installer yourself: `uv sync --all-groups`, then `uv run pyinstaller packaging/OpenEliteDangerous.spec --noconfirm` (output in `dist\OpenEliteDangerous`), then, with [Inno Setup 6](https://jrsoftware.org/isdl.php) installed (`winget install JRSoftware.InnoSetup`), `iscc /DAppVersion=0.1.0 installer\OpenEliteDangerous.iss`. Pushing a tag `v<version>` does the same on GitHub Actions and attaches the files to a draft release.
+### Build the Windows app and installer
+
+```powershell
+cd web; npm ci; npm run build; cd ..
+uv sync --all-groups
+uv run pyinstaller packaging/openelite.spec --noconfirm
+uv run python packaging/smoke_test.py dist/OpenEliteDangerous
+uv run python packaging/third_party_notices.py dist/THIRD_PARTY_LICENSES.txt
+powershell -ExecutionPolicy Bypass -File installer/build_installer.ps1
+```
+
+The app lands in `dist\OpenEliteDangerous\`, the installer in `dist\`. The last step needs Inno Setup 6: `winget install JRSoftware.InnoSetup`, or download it from [jrsoftware.org/isdl.php](https://jrsoftware.org/isdl.php). To release, set `__version__` in `src/openelite/__init__.py`, merge to `main` and push a tag `v<version>`; [.github/workflows/release.yml](.github/workflows/release.yml) builds, tests and smoke-tests both the app and the installer, then publishes the release.
 
 ## What it reads, what it sends
 

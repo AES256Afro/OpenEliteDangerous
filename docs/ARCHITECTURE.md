@@ -57,6 +57,13 @@ uv run openelite summary    # prints the commander state to the terminal
 
 Development with hot reload: `uv run openelite serve` and, in `web/`, `npm run dev` (Vite proxies `/api` to the Python server; set `OPENELITE_DEV=1` so the server accepts the Vite origin).
 
-## Packaging (planned)
+## Packaging
 
-PyInstaller onedir with `kb/` and `web/dist` included (hatch force-include already maps them to `openelite/kb_data` and `openelite/app/static`), Inno Setup installer, GitHub Actions building the web bundle before the Python package. Same shape as OpenWarframe.
+Same shape as OpenWarframe. Windows only for now; the macOS bundle comes later.
+
+- `packaging/openelite.spec`: PyInstaller one-folder build into `dist/OpenEliteDangerous/` with two executables on one runtime: `OpenEliteDangerous.exe` (windowed, `packaging/entry_app.py`) and `openelite-cli.exe` (console, `packaging/entry_cli.py`). Both run `openelite.cli`, so no arguments opens the window and `serve`, `summary`, `where` work from either. `web/dist` goes to `_internal/openelite/app/static` and `kb/` (with `kb/vendor/`) to `_internal/openelite/kb_data`, the paths `static_dir()` and `kb_dir()` look up under `sys._MEIPASS`. The windowed exe has no console, so `entry_app.py` points `sys.stdout` and `sys.stderr` at `<data folder>/logs/app.log` (uvicorn's log formatter calls `sys.stdout.isatty()` and would kill the server thread otherwise). The exe icon is `packaging/icon.ico`, drawn by `packaging/make_icon.py` (which also writes `web/public/favicon.svg`); the version resource comes from `openelite.__version__`.
+- `openelite doctor` (`openelite-cli doctor` in a build) checks an install: data folder, journal folder, knowledge base, page files, the WebView2 runtime, that pywebview's WinForms backend loads, the port. Its output and `logs/app.log` are what a bug report needs.
+- `packaging/smoke_test.py`: runs both executables against a temporary data folder (empty journal, EDDN off) and checks `/api/health`, the page, materials, activities, tips and blueprints.
+- `packaging/third_party_notices.py`: writes `THIRD_PARTY_LICENSES.txt` from the installed runtime dependencies.
+- `installer/openelite.iss`: Inno Setup 6, per-user into `%LOCALAPPDATA%\Programs\OpenEliteDangerous`, Start menu entry, optional desktop shortcut, uninstaller, upgrade in place (fixed AppId, `_internal` cleared first), a WebView2 Runtime check that links to Microsoft's download page. The version is read from the exe. `installer/build_installer.ps1` finds ISCC and builds; `installer/smoke_test.ps1` installs, upgrades and uninstalls on a CI runner.
+- `.github/workflows/release.yml`: on a `v*` tag matching `__version__`, builds the page, `uv sync --locked`, lint, tests, PyInstaller, both smoke tests, the installer, then publishes the setup exe, a zip of the folder and `SHA256SUMS.txt` to a GitHub release (draft first, public once every file is attached).

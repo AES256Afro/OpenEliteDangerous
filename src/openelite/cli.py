@@ -177,7 +177,7 @@ def doctor():
                         return True, f"WebView2 runtime {version}"
             except OSError:
                 continue
-        return False, "WebView2 runtime not found. Install the Evergreen runtime: https://developer.microsoft.com/microsoft-edge/webview2/ (the app falls back to your browser until then)"
+        return False, "WebView2 runtime not found. Install the Evergreen runtime: https://developer.microsoft.com/microsoft-edge/webview2/ (without it the window stays blank; meanwhile run `openelite-cli serve` and open http://127.0.0.1:51834 in a browser)"
 
     def window_backend():
         if sys.platform == "win32":

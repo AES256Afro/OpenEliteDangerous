@@ -79,9 +79,11 @@ Left:
 
 Claude, ChatGPT, Gemini or a local OpenAI-compatible server. The app sends only its own summaries (never game files or screenshots, in line with Frontier's EULA clause on AI tools) and shows the reply next to the data it came from.
 
-### 3.12 Packaging and release (installer done, first release next)
+### 3.12 Packaging and release
 
-PyInstaller onedir plus Inno Setup installer for Windows, GitHub Actions building the web bundle before `uv sync`, a release workflow on tags, a data folder under `%LOCALAPPDATA%\OpenEliteDangerous` with an `OPENELITE_HOME` override. macOS app bundle after the Windows release is stable. Done: `packaging/OpenEliteDangerous.spec` (one folder, a windowed `OpenEliteDangerous.exe` and a console `openelite.exe` sharing it, about 49 MB), `installer/OpenEliteDangerous.iss` (per user, no admin prompt, WebView2 notice, data folder kept on uninstall), `.github/workflows/release.yml` (tests, build, smoke test of the packaged server, installer, portable zip, SHA256SUMS, draft release on a `v*` tag), `openelite doctor`. Open: the exe is not code-signed, so SmartScreen warns on first run; the README walks through it.
+Built: PyInstaller one-folder build (`packaging/openelite.spec`, a windowed `OpenEliteDangerous.exe` and a console `openelite-cli.exe` sharing it, about 49 MB), Inno Setup installer (`installer/openelite.iss`, per user, no admin prompt, WebView2 check, data folder kept on uninstall), a release workflow on `v*` tags (`.github/workflows/release.yml`) that builds the web bundle before `uv sync`, tests, smoke-tests the build and the installer, and publishes the setup exe, a zip and SHA256SUMS, and `openelite doctor` to check an install. Data folder `%LOCALAPPDATA%\OpenEliteDangerous` with an `OPENELITE_HOME` override. Details in `docs/ARCHITECTURE.md`.
+
+Left: code signing (SmartScreen warns on first run; the README walks through it); an in-app update check; a browser fallback when WebView2 is missing (pywebview falls back to MSHTML, which shows a blank window); macOS app bundle after the Windows release is stable.
 
 ## 4. Milestones
 
@@ -94,7 +96,7 @@ PyInstaller onedir plus Inno Setup installer for Windows, GitHub Actions buildin
 | M4 Engineering depth | Wishlist, finish-this-ship, broker unlocks, remote-workshop advice | next |
 | M5 Sync | EDDN, Inara, EDSM, cAPI | done |
 | M6 Loadouts | Builder, SLEF import and export, suggested fits | done |
-| M7 Release | Installer, CI, first tagged release | installer, release workflow and `doctor` check done; first tag waits for the owner |
+| M7 Release | Installer, CI, first tagged release | done: installer, release workflow, `doctor`, v0.1.0 |
 | M8 Assistant and Mac | Opt-in assistant, macOS bundle | later |
 
 ## 5. Gap sweeps

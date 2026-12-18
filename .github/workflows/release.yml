@@ -1,22 +1,45 @@
 name: Release
 
-# A tag v<version> (matching __version__ in src/openelite/__init__.py) builds the Windows installer
-# and a portable zip and attaches them to a draft release, to be checked and published by hand.
-# Run it from the Actions tab (workflow_dispatch) to build the same files as an artifact only.
+# On a version tag, build the Windows app and publish one GitHub release with:
+#   OpenEliteDangerous-<tag>-windows-setup.exe  the installer (installer/openelite.iss)
+#   OpenEliteDangerous-<tag>-windows.zip        the same one-folder build, unzip and run
+#   SHA256SUMS.txt                              checksums of both
+#
+# The build job gets a read-only token. The publish job creates the release as a draft,
+# attaches the files and only then publishes it, so a release is never public half-filled.
+# The tag must match __version__ in src/openelite/__init__.py.
+# The build and the installer are unsigned; README.md says what SmartScreen shows.
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build and attach files to, e.g. v0.1.0"
+        required: true
 
 permissions:
-  contents: write
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
-  windows:
+  build-windows:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.TAG }}
+          persist-credentials: false
+
+      - name: Check the tag matches the package version
+        shell: bash
+        run: |
+          v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/openelite/__init__.py)
+          [ "v$v" = "$TAG" ] || { echo "Tag $TAG does not match __version__ $v"; exit 1; }
 
       - uses: actions/setup-node@v4
         with:
@@ -24,85 +47,95 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
 
+      # before uv sync: the wheel's force-include needs web/dist to exist
       - name: Build the page
         working-directory: web
         run: |
           npm ci
           npm run build
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          enable-cache: true
+          python-version: "3.13"
+          version: "0.13.5"
 
-      - name: Install
-        run: uv sync --all-groups
+      - run: uv sync --locked --all-groups
 
-      - name: Lint and test
-        run: |
-          uv run ruff check src tests
-          uv run pytest -q
+      - name: Lint
+        run: uv run ruff check src tests packaging
 
-      - name: Version
-        id: version
-        shell: pwsh
-        run: |
-          $v = (uv run python -c "import openelite; print(openelite.__version__)").Trim()
-          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -ne "v$v") {
-            throw "Tag $env:GITHUB_REF_NAME does not match __version__ $v"
-          }
-          "version=$v" >> $env:GITHUB_OUTPUT
+      - name: Test
+        run: uv run pytest -q
 
-      - name: PyInstaller
-        run: uv run pyinstaller packaging/OpenEliteDangerous.spec --noconfirm
+      - name: Build with PyInstaller
+        run: uv run pyinstaller packaging/openelite.spec --noconfirm
 
       - name: Smoke test the build
+        run: uv run python packaging/smoke_test.py dist/OpenEliteDangerous
+
+      - name: Third-party notices
+        run: uv run python packaging/third_party_notices.py dist/THIRD_PARTY_LICENSES.txt
+
+      # before the zip step, which copies LICENSE into dist/OpenEliteDangerous (the installer
+      # adds its own copy)
+      - name: Build the installer
+        shell: pwsh
+        run: ./installer/build_installer.ps1
+
+      - name: Smoke test the installer
+        shell: pwsh
+        run: ./installer/smoke_test.ps1 "dist/OpenEliteDangerous-$env:TAG-windows-setup.exe"
+
+      - name: Zip and checksum
         shell: pwsh
         run: |
-          $exe = "dist\OpenEliteDangerous\openelite.exe"
-          & $exe --version
-          $env:OPENELITE_HOME = "$env:RUNNER_TEMP\oed-home"
-          $p = Start-Process -FilePath $exe -ArgumentList serve,--port,51899 -PassThru -WindowStyle Hidden
-          try {
-            $ok = $false
-            foreach ($i in 1..30) {
-              try { if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:51899/api/health).StatusCode -eq 200) { $ok = $true; break } } catch { Start-Sleep -Seconds 1 }
-            }
-            if (-not $ok) { throw "the packaged server did not answer" }
-            if ((Invoke-WebRequest -UseBasicParsing http://127.0.0.1:51899/).Content -notmatch '<div id="root">') { throw "the page is missing" }
-            $cat = (Invoke-WebRequest -UseBasicParsing http://127.0.0.1:51899/api/builder/catalog).Content | ConvertFrom-Json
-            if ($cat.modules.Count -lt 500) { throw "the knowledge base is missing" }
-          } finally { Stop-Process -Id $p.Id -Force }
+          $zip = "OpenEliteDangerous-$env:TAG-windows.zip"
+          $setup = "OpenEliteDangerous-$env:TAG-windows-setup.exe"
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item "dist/$setup" out/
+          Copy-Item LICENSE dist/OpenEliteDangerous/LICENSE.txt
+          Copy-Item dist/THIRD_PARTY_LICENSES.txt dist/OpenEliteDangerous/
+          Compress-Archive -Path dist/OpenEliteDangerous -DestinationPath "out/$zip" -Force
+          Push-Location out
+          $sums = foreach ($f in @($setup, $zip)) {
+            "$((Get-FileHash $f -Algorithm SHA256).Hash.ToLower())  $f"
+          }
+          $sums | Out-File SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+          Pop-Location
 
-      - name: Installer
-        shell: pwsh
-        run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
-          & $iscc /DAppVersion=${{ steps.version.outputs.version }} installer\OpenEliteDangerous.iss
-          if ($LASTEXITCODE) { throw "ISCC failed" }
-
-      - name: Portable zip and checksums
-        shell: pwsh
-        run: |
-          $v = "${{ steps.version.outputs.version }}"
-          Compress-Archive -Path dist\OpenEliteDangerous -DestinationPath "dist\OpenEliteDangerous-$v-windows-portable.zip"
-          Get-ChildItem dist\*.exe, dist\*.zip | ForEach-Object { "{0}  {1}" -f (Get-FileHash $_ -Algorithm SHA256).Hash.ToLower(), $_.Name } | Set-Content -Encoding ascii dist\SHA256SUMS.txt
-          Get-Content dist\SHA256SUMS.txt
-
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: OpenEliteDangerous-${{ steps.version.outputs.version }}-windows
-          path: |
-            dist/*.exe
-            dist/*.zip
-            dist/SHA256SUMS.txt
+          name: release-windows
+          path: out/
+          if-no-files-found: error
 
-      - name: Draft release
-        if: github.ref_type == 'tag'
-        shell: pwsh
+  publish:
+    needs: build-windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          merge-multiple: true
+          path: out
+
+      - name: Attach to a draft release, then publish it
         env:
           GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
         run: |
-          $v = "${{ steps.version.outputs.version }}"
-          gh release create $env:GITHUB_REF_NAME --draft --title "OpenEliteDangerous $v" --generate-notes `
-            "dist\OpenEliteDangerous-$v-setup.exe" "dist\OpenEliteDangerous-$v-windows-portable.zip" dist\SHA256SUMS.txt
+          ls -l out
+          existing=$(gh release list -R "$REPO" --limit 200 --json tagName,isDraft \
+            --jq "map(select(.tagName == \"$TAG\")) | first | if . == null then \"none\" elif .isDraft then \"draft\" else \"published\" end")
+          if [ "$existing" = "none" ]; then
+            gh release create "$TAG" -R "$REPO" --draft --verify-tag \
+              --title "OpenEliteDangerous $TAG" --generate-notes
+          fi
+          gh release upload "$TAG" -R "$REPO" out/* --clobber
+          if [ "$existing" != "published" ]; then
+            gh release edit "$TAG" -R "$REPO" --draft=false --latest
+          fi
