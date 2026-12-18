@@ -20,4 +20,5 @@ services:
   - {key: bartender, name: "Bartender", spansh: {services: "Bartender"}, inara: "37", what: "Buys and sells on-foot goods, data and assets."}
   - {key: frontline, name: "Frontline Solutions", spansh: {services: "Frontline Solutions"}, inara: null, what: "Transport to on-foot conflict zones."}
   - {key: apex, name: "Apex Interstellar", spansh: {services: "Apex Interstellar"}, inara: null, what: "Shuttle rides when you are on foot without a ship nearby."}
+  - {key: colonisation, name: "System Colonisation contact", spansh: {services: "System Colonisation"}, inara: "42", what: "Sells claims on uncolonised systems nearby. After the claim the beacon must go up within 24 hours and the primary port be finished within four weeks."}
   - {key: carrier-vendor, name: "Fleet carrier vendor", spansh: {services: "Fleet Carrier Vendor"}, inara: null, what: "Where a fleet carrier is bought."}

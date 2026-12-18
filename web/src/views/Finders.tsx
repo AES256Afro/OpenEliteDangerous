@@ -65,8 +65,10 @@ export function Finders({ state, route, nav }: { state: CommanderState; route: s
   const tab = (TABS.some((t) => t.key === route[1]) ? route[1] : 'service') as Tab
   const arg = route[2] ? decodeURIComponent(route[2]) : ''
   // #/finders/buy/<name>/<tons> (an engineer's unlock) or #/finders/sell/<name>/<tons> (the hold)
-  // fills "Stock at least" or "Demand at least" with that tonnage.
+  // fills "Stock at least" or "Demand at least" with that tonnage; a fifth part (a construction
+  // site's system) is the search centre.
   const linkQty = Math.max(0, Math.floor(Number(route[3]) || 0))
+  const linkSystem = route[4] ? decodeURIComponent(route[4]) : ''
   const meta = useFetch<FinderMeta>('/api/finders', 0)
   const cat = useFetch<BuilderCatalog>(tab === 'module' ? '/api/builder/catalog' : null, 0)
   const d = meta.data?.defaults
@@ -84,10 +86,10 @@ export function Finders({ state, route, nav }: { state: CommanderState; route: s
   // A link straight to a search (from Materials, the builder, the cargo panel) runs it at once.
   useEffect(() => {
     setDraft(arg)
-    if (linkQty) setQ((old) => ({ ...old, minQty: linkQty }))
-    if (arg && d) setSubmitted((s) => s || { ...q, system: q.system || d.system, pad: q.pad || d.pad || 'S', minQty: linkQty || q.minQty })
+    if (linkQty || linkSystem) setQ((old) => ({ ...old, minQty: linkQty || old.minQty, system: linkSystem || old.system }))
+    if (arg && d) setSubmitted((s) => s || { ...q, system: linkSystem || q.system || d.system, pad: q.pad || d.pad || 'S', minQty: linkQty || q.minQty })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arg, d, linkQty])
+  }, [arg, d, linkQty, linkSystem])
 
   const url = submitted ? buildUrl(tab, arg, submitted) : null
   const res = useFetch<FinderResult>(url, version)

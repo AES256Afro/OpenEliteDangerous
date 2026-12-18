@@ -187,6 +187,8 @@ class Runtime:
                 if name == "Status.json":
                     raised.extend(self.alerts.on_status(obj, self.state))
                     self.eddn.on_status(obj)
+                elif name == "Market.json":
+                    raised.extend(self.alerts.on_market(self.state))
         if outgoing:
             self.eddn_sender.submit(outgoing)
         if inara_out:

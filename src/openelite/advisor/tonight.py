@@ -167,8 +167,10 @@ def tonight(state: CommanderState) -> list[dict[str, Any]]:
                 suits = list(state.odyssey.suits_owned.values())
                 lines.append(f"Suits seen: {len(suits)}. Soldier rank {state.ranks.get('Soldier', 0)}, "
                              f"{state.progress.get('Soldier', 0)}% to the next.")
-                if state.location.docked and state.location.station:
-                    lines.append(f"Docked at {state.location.station}: the mission board here has on-foot work.")
+                loc = state.location
+                # Construction sites and Colonisation Ships have no mission board.
+                if loc.docked and loc.station and (not loc.station_services or "missions" in loc.station_services):
+                    lines.append(f"Docked at {loc.station}: the mission board here has on-foot work.")
             ready = "Settlement raids, data theft, what each suit is for"
         elif key == "missions":
             n = len(state.missions)
@@ -187,6 +189,14 @@ def tonight(state: CommanderState) -> list[dict[str, Any]]:
         out.append(c)
         if key == "engineer" and state.powerplay.power:
             out.append(_powerplay_card(state))
+        if key == "haul" and (state.depots or state.claims):
+            # Imported here so the colonisation advisor loads only once a site or claim is in the journal.
+            from openelite.advisor.colonisation import tonight_lines
+
+            colony = tonight_lines(state)
+            if colony:
+                out.append({"key": "colonisation", "title": "Colonisation", "tag": "hauling", "view": "colonisation", "lines": colony,
+                            "ready": "What each site still needs, your hold against it, markets that stock the most of it"})
     return out
 
 

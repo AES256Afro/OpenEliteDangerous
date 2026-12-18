@@ -1097,3 +1097,78 @@ export interface RouteView {
   algorithms: string[]
   route: ActiveRoute | null
 }
+
+export interface ColonyNeed {
+  symbol: string
+  name: string
+  required: number
+  provided: number
+  left: number
+  in_hold: number
+  mine: number
+}
+
+export interface ColonyDepot {
+  market_id: number
+  system: string
+  station: string
+  kind: string
+  progress: number
+  complete: boolean
+  failed: boolean
+  updated: string
+  first_seen: string
+  needs: ColonyNeed[]
+  left: number
+  total: number
+  in_hold: number
+  mine: number
+  last_delivery: string
+  cargo_capacity: number
+  trips: number
+  here: boolean
+  opens_at: string | null
+}
+
+export interface ColonyClaim {
+  system: string
+  claimed: string
+  beacon: string | null
+  beacon_by: string | null
+  port_by: string | null
+  built: boolean
+}
+
+export interface ColonisationView {
+  depots: ColonyDepot[]
+  claims: ColonyClaim[]
+  pad: string
+  ship_cargo: number
+}
+
+export interface ColonyMarketRow {
+  station: string
+  system: string
+  distance_ly: number
+  distance_ls: number
+  type: string
+  large_pads: number
+  planetary: boolean
+  market_id: number
+  updated: string
+  goods: { name: string; left: number; supply: number; price: number; covers: number }[]
+  tonnes: number
+  count: number
+  lacks: string[]
+}
+
+export interface ColonyMarkets {
+  reference: string
+  pad: string
+  rows: ColonyMarketRow[]
+  searched: { name: string; spansh_url: string }[]
+  left: number
+  goods: number
+  max_ly: number
+  max_age_days: number
+}

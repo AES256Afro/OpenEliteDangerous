@@ -27,6 +27,7 @@ from sse_starlette.sse import EventSourceResponse
 from openelite import __version__
 from openelite.advisor import bgs as bgs_view
 from openelite.advisor import builder as bld
+from openelite.advisor import colonisation as colony
 from openelite.advisor import exobiology as exo
 from openelite.advisor import exploration as explo
 from openelite.advisor import finders as fd
@@ -34,6 +35,7 @@ from openelite.advisor import loadouts as lo
 from openelite.advisor import routes as route_plan
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.brokers import brokers_view
+from openelite.advisor.colonisation import colonisation_view
 from openelite.advisor.engineering import engineers as engineers_view
 from openelite.advisor.powerplay import powerplay_view
 from openelite.advisor.system_story import from_journal, story
@@ -687,6 +689,24 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/exobiology/species")
     async def exobiology_species():
         return exo.species_table()
+
+    @app.get("/api/colonisation")
+    async def colonisation():
+        return colonisation_view(runtime.snapshot())
+
+    @app.get("/api/colonisation/markets")
+    async def colonisation_markets(market_id: int, system: str = "", max_ly: float = 40, max_age: int = 7):
+        snap = runtime.snapshot()
+        depot = snap.depots.get(market_id)
+        ref = (system or (depot.system if depot else "") or snap.location.system).strip()
+        if not ref:
+            raise HTTPException(400, "No reference system: the site's system is not known yet. Type a system name.")
+        try:
+            return await asyncio.to_thread(colony.markets, cache, snap, market_id, ref, max_ly=max_ly, max_age_days=max_age)
+        except ValueError as e:
+            raise HTTPException(422, str(e)) from e
+        except Exception as e:  # network or a Spansh error page
+            raise HTTPException(502, f"Spansh did not answer ({type(e).__name__}). Try again in a minute.") from e
 
     @app.get("/api/engineering/powerplay")
     async def engineering_powerplay(want: str = ""):

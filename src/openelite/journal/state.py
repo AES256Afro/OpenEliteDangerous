@@ -34,6 +34,16 @@ def _iso_days_before(ts: str, days: int) -> str:
     return (t - timedelta(days=days)).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _commodity(name: Any) -> str:
+    """"$CMMComposite_name;" (depot, Market.json) and "cmmcomposite" (cargo) to one key."""
+    s = str(name or "").strip().lower()
+    if s.startswith("$"):
+        s = s[1:]
+    if s.endswith("_name;"):
+        s = s[:-6]
+    return s
+
+
 def _lower(name: Any) -> str:
     return str(name or "").lower()
 
@@ -273,6 +283,41 @@ class Powerplay(BaseModel):
     gains: list[tuple[str, int]] = Field(default_factory=list)
 
 
+class DepotNeed(BaseModel):
+    name: str  # commodity symbol as the cargo uses it: "steel", "cmmcomposite"
+    label: str = ""
+    required: int = 0
+    provided: int = 0
+    payment: int = 0
+
+
+class Depot(BaseModel):
+    """A construction site or Colonisation Ship, from ColonisationConstructionDepot (written every 15 s
+    while docked there) and ColonisationContribution."""
+
+    market_id: int
+    system: str = ""
+    system_address: int = 0
+    station: str = ""
+    station_type: str = ""
+    progress: float = 0.0
+    complete: bool = False
+    failed: bool = False
+    completed_at: str = ""
+    needs: list[DepotNeed] = Field(default_factory=list)
+    first_seen: str = ""
+    updated: str = ""
+    mine: dict[str, int] = Field(default_factory=dict)  # tonnes this commander delivered, by symbol
+    last_delivery: str = ""
+
+
+class ColonyClaim(BaseModel):
+    system: str
+    system_address: int = 0
+    claimed: str = ""
+    beacon: str = ""  # when the beacon went up
+
+
 class SuitLoadout(BaseModel):
     loadout_id: int = 0
     loadout_name: str = ""
@@ -380,6 +425,11 @@ class CommanderState(BaseModel):
     status_flags2: int = 0
     status: dict[str, Any] = Field(default_factory=dict)
     community_goals: list[dict[str, Any]] = Field(default_factory=list)
+    depots: dict[int, Depot] = Field(default_factory=dict)
+    claims: list[ColonyClaim] = Field(default_factory=list)
+    # The commodity market of the station last opened (Market.json): symbol -> {stock, price, label}.
+    market_stock_id: int = 0
+    market_stock: dict[str, dict[str, Any]] = Field(default_factory=dict)
     carrier: dict[str, Any] = Field(default_factory=dict)
     recent_events: list[dict[str, Any]] = Field(default_factory=list)
     engineer_crafts: list[dict[str, Any]] = Field(default_factory=list)  # newest last, capped
@@ -506,6 +556,16 @@ class CommanderState(BaseModel):
             self.nav_route = list(obj.get("Route") or [])
         elif name == "ShipLocker.json":
             self._set_locker(obj)
+        elif name == "Market.json":
+            self._set_market(obj)
+
+    def _set_market(self, obj: dict[str, Any]) -> None:
+        self.market_stock_id = int(obj.get("MarketID") or 0)
+        self.market_stock = {
+            _commodity(i.get("Name", "")): {"stock": int(i.get("Stock") or 0), "price": int(i.get("BuyPrice") or 0),
+                                            "label": i.get("Name_Localised") or ""}
+            for i in obj.get("Items") or [] if int(i.get("Stock") or 0) > 0
+        }
 
     # ------------------------------------------------------------------ session
     def _on_Fileheader(self, ev: dict[str, Any]) -> None:
@@ -599,6 +659,76 @@ class CommanderState(BaseModel):
 
     def _on_PowerplayRank(self, ev: dict[str, Any]) -> None:
         self.powerplay.rank = int(ev.get("Rank") or self.powerplay.rank)
+
+    # ------------------------------------------------------------------ colonisation
+    def _depot(self, market_id: int, ts: str) -> Depot:
+        d = self.depots.get(market_id)
+        if d is None:
+            d = self.depots[market_id] = Depot(market_id=market_id, first_seen=ts)
+        loc = self.location
+        if loc.docked and loc.market_id == market_id:
+            d.system, d.system_address = loc.system, loc.system_address
+            d.station, d.station_type = loc.station, loc.station_type
+        return d
+
+    def _on_ColonisationConstructionDepot(self, ev: dict[str, Any]) -> None:
+        mid = int(ev.get("MarketID") or 0)
+        if not mid:
+            return
+        ts = _ts(ev)
+        d = self._depot(mid, ts)
+        d.progress = float(ev.get("ConstructionProgress") or 0.0)
+        d.complete = bool(ev.get("ConstructionComplete"))
+        d.failed = bool(ev.get("ConstructionFailed"))
+        if d.complete and not d.completed_at:
+            d.completed_at = ts
+        d.needs = [
+            DepotNeed(name=_commodity(r.get("Name", "")), label=r.get("Name_Localised") or "", required=int(r.get("RequiredAmount") or 0),
+                      provided=int(r.get("ProvidedAmount") or 0), payment=int(r.get("Payment") or 0))
+            for r in ev.get("ResourcesRequired") or [] if r.get("Name")
+        ]
+        d.updated = ts
+        self._prune_depots(ts)
+
+    def _on_ColonisationContribution(self, ev: dict[str, Any]) -> None:
+        mid = int(ev.get("MarketID") or 0)
+        if not mid:
+            return
+        ts = _ts(ev)
+        d = self._depot(mid, ts)
+        for c in ev.get("Contributions") or []:
+            key, n = _commodity(c.get("Name", "")), int(c.get("Amount") or 0)
+            if not key or n <= 0:
+                continue
+            d.mine[key] = d.mine.get(key, 0) + n
+            # Cargo.json follows with the new hold; replaying old journals has only this event.
+            self._cargo_remove(key, n)
+            need = next((x for x in d.needs if x.name == key), None)
+            if need:
+                need.provided = min(need.required, need.provided + n)
+        d.last_delivery = ts
+
+    def _prune_depots(self, ts: str) -> None:
+        """Finished or failed sites go after 14 days, open ones not seen for 90."""
+        done_cut, open_cut = _iso_days_before(ts, 14), _iso_days_before(ts, 90)
+        self.depots = {k: d for k, d in self.depots.items()
+                       if (d.updated or d.first_seen) >= (done_cut if d.complete or d.failed else open_cut)}
+
+    def _on_ColonisationSystemClaim(self, ev: dict[str, Any]) -> None:
+        addr = int(ev.get("SystemAddress") or 0)
+        self.claims = [c for c in self.claims if c.system_address != addr or not addr]
+        self.claims.append(ColonyClaim(system=ev.get("StarSystem", ""), system_address=addr, claimed=_ts(ev)))
+
+    def _on_ColonisationSystemClaimRelease(self, ev: dict[str, Any]) -> None:
+        addr, name = int(ev.get("SystemAddress") or 0), ev.get("StarSystem", "")
+        self.claims = [c for c in self.claims if not ((addr and c.system_address == addr) or (name and c.system == name))]
+
+    def _on_ColonisationBeaconDeployed(self, ev: dict[str, Any]) -> None:
+        # The event carries no system: the beacon goes up where the ship is.
+        here = self.location.system
+        claim = next((c for c in reversed(self.claims) if c.system == here), None) or (self.claims[-1] if self.claims else None)
+        if claim and not claim.beacon:
+            claim.beacon = _ts(ev)
 
     def _on_CommunityGoal(self, ev: dict[str, Any]) -> None:
         self.community_goals = list(ev.get("CurrentGoals") or [])

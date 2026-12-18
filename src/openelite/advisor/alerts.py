@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from openelite.journal.state import CommanderState
@@ -116,6 +116,29 @@ class AlertEngine:
             kind = {"civilwar": "civil war"}.get(str(live[0].get("WarType", "")).lower(), str(live[0].get("WarType", "")).lower() or "conflict")
             detail += f" The {kind} here is on its next day; the last day's result shows when you come back in."
         self._emit(out, "tick", "info", f"BGS tick at {when} UTC", detail, speak="Background simulation tick", cooldown=3600, event="tick")
+        return out
+
+    # ------------------------------------------------------------------ market (Market.json)
+    def on_market(self, state: CommanderState) -> list[Alert]:
+        """Docked at a market that stocks what a site you are hauling for still needs."""
+        out: list[Alert] = []
+        stock = state.market_stock
+        if not stock or not state.location.docked or state.market_stock_id != state.location.market_id:
+            return out
+        for d in state.depots.values():
+            if d.complete or d.failed or not d.mine or d.market_id == state.market_stock_id:
+                continue
+            have = [(n, stock[n.name]) for n in d.needs if n.required > n.provided and n.name in stock]
+            if not have:
+                continue
+            have.sort(key=lambda x: -(x[0].required - x[0].provided))
+            parts = [f"{x[1]['label'] or x[0].label or x[0].name} ({x[0].required - x[0].provided:,} t left, {x[1]['stock']:,} in stock)" for x in have[:4]]
+            more = f" and {len(have) - 4} more" if len(have) > 4 else ""
+            # Imported here: the colonisation advisor pulls in the Spansh source, which alerts do not need otherwise.
+            from openelite.advisor.colonisation import station_label
+
+            self._emit(out, f"colony-market:{state.market_stock_id}:{d.market_id}", "info", f"This market sells {len(have)} of the goods {station_label(d.station) or 'your site'} needs",
+                       ", ".join(parts) + more + ".", cooldown=1800, event="Market")
         return out
 
     # ------------------------------------------------------------------ journal events
@@ -257,6 +280,24 @@ class AlertEngine:
                     self._emit(out, "rebuy", "danger", "Credits below the rebuy", f"{state.credits:,} Cr against {ship.rebuy:,} Cr. One death and the ship is gone or on loan.", speak="Credits below rebuy", cooldown=1800, event=name)
                 elif state.credits < 2 * ship.rebuy:
                     self._emit(out, "rebuy", "info", "Less than two rebuys in the bank", f"{state.credits:,} Cr against a rebuy of {ship.rebuy:,} Cr.", cooldown=1800, event=name)
+        elif name == "ColonisationConstructionDepot":
+            d = state.depots.get(int(ev.get("MarketID") or 0))
+            if d and d.complete and d.completed_at == ev.get("timestamp"):
+                from openelite.advisor.colonisation import station_label
+                from openelite.advisor.powerplay import cycle_bounds
+
+                turn = cycle_bounds(datetime.now(UTC))[1]
+                self._emit(out, f"colony-done:{d.market_id}", "info", f"Construction complete: {station_label(d.station) or d.system}",
+                           f"It opens after the weekly server tick, {turn.day} {turn:%b} about {turn:%H:%M} UTC. Do not leave a ship docked at a Colonisation Ship when it finishes.",
+                           speak="Construction complete", cooldown=3600, event=name)
+        elif name == "ColonisationSystemClaim":
+            try:
+                by = datetime.fromisoformat(str(ev.get("timestamp", "")).replace("Z", "+00:00")) + timedelta(hours=24)
+            except ValueError:
+                by = None
+            when = f" by {by.day} {by:%b %H:%M} UTC" if by else " within 24 hours"
+            self._emit(out, f"colony-claim:{ev.get('SystemAddress')}", "warn", f"Claimed {ev.get('StarSystem', 'the system')}: deploy the beacon{when}",
+                       "Fly there and deploy it from the System Colonisation Suite, or the claim lapses and the system opens to others.", speak="Deploy the colonisation beacon within 24 hours", cooldown=3600, event=name)
         elif name == "Resurrect":
             cost = int(ev.get("Cost") or 0)
             self._emit(out, "resurrect", "info", f"Rebuy paid: {cost:,} Cr" if cost else "Back at the station", "Cargo, unsold data and bonds are gone. Courier missions survive if you wore an Odyssey suit.", cooldown=5, event=name)
