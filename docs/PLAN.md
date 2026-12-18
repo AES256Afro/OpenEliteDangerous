@@ -97,13 +97,13 @@ Left: stored modules as parts (the journal lists them, the picker does not mark 
 
 Short cards that surface when they apply, driven by journal conditions: neutron and white dwarf cones, black holes, high-gravity landings, heat while scooping, Thargoid systems, notoriety and fines, how to scan special bodies for the mapping and first-footfall bonuses, exobiology sample distances.
 
-### 3.10 Data and sync (done, two imports left)
+### 3.10 Data and sync (done, station views from cAPI left)
 
 Done: journal status; EDDN uploader (default on, first-run notice, live schemas, personal fields stripped); Inara sync (one batch every 35 s, only changes, startup snapshot of ranks, reputation, engineers, ship, loadout and credits, never the friends list, never beta or Legacy data; `sources/inara.py`); EDSM flight-log upload (EDSM's own discard list fetched daily with a vendored fallback, transient system, coordinates, station and ship fields, msgnum handling; `sources/edsm_sync.py`); Frontier cAPI (PKCE sign-in through the GitHub Pages relay `docs/auth/index.html`, state and customer-id checks against the journal FID, refresh-token rotation, one query set a minute, profile, market, shipyard and fleet carrier saved as JSON under the data folder; `sources/capi.py`). Settings has Connect, Pull, Disconnect and a paste-the-link fallback for the sign-in, plus "Check the key" for Inara and EDSM; Data and sync shows what left the PC for each service.
 
 Left:
 1. Done: EDSM travel-history import (`sources/edsm_history.py`, Data and sync). `api-logs-v1/get-logs` one week a request, walking back from the first journal event to the game's launch on 2014-12-16, one request every 11 s (EDSM allows 360 an hour), then coordinates from `api-v1/systems` 25 names a request; saved after each request so it resumes; read-only. The map marks the imported systems and adds their visits.
-2. cAPI journals for the last 25 days (`/journal/YYYY/MM/DD`) merged into the replay when the local journal folder is missing days.
+2. Done: journals from Frontier (`sources/capi_journals.py`, Data and sync under the companion API). For each of the last 25 days with no local journal file, `/journal/YYYY/MM/DD` once a minute (the pace shared with Pull); 204 is recorded as no play, 206 (day still open) is asked again on the next run; files are saved under `capi/journals/` in the data folder and replayed in time order, skipping events at or before the last timestamp already read so a local session that ran past midnight is not counted twice.
 3. cAPI market, outfitting and shipyard folded into the station views (today the JSON is saved and summarized only).
 
 ### 3.11 Assistant (later, opt-in)

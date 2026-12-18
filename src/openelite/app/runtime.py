@@ -23,6 +23,7 @@ from openelite.journal.reader import (
 )
 from openelite.journal.state import CommanderState
 from openelite.sources.capi import Capi
+from openelite.sources.capi_journals import CapiJournals, replay_files
 from openelite.sources.eddn import EddnBuilder, EddnSender
 from openelite.sources.edsm_history import EdsmHistory
 from openelite.sources.edsm_sync import EdsmUploader
@@ -79,6 +80,7 @@ class Runtime:
             enabled=lambda: self.store.settings.inara.enabled,
         )
         self.capi = Capi(self.store)
+        self.capi_journals = CapiJournals(self.capi, local=lambda: list_journal_files(self.journal_dir) if self.journal_dir else [], on_saved=self.rescan)
         self.ticks = TickWatch(fetch=lambda: last_tick(self.http, ttl=50), on_new=self._on_tick, playing=lambda: self.state.session.running)
 
     # ------------------------------------------------------------------ lifecycle
@@ -96,6 +98,7 @@ class Runtime:
         self.eddn_sender.stop()
         self.edsm.stop()
         self.edsm_history.stop()
+        self.capi_journals.stop()
         self.inara.stop()
         self.ticks.stop()
 
@@ -128,12 +131,20 @@ class Runtime:
                 self.replay_error = "journal folder not found"
                 self._bump("replay")
                 return
-        files = list_journal_files(self.journal_dir)
+        capi_dir = self.capi_journals.folder
+        files = replay_files(list_journal_files(self.journal_dir), capi_dir)
         state = CommanderState()
         t0 = time.monotonic()
+        last = ""
         for i, f in enumerate(files):
+            from_capi = f.parent == capi_dir
             try:
                 for ev in iter_events(f):
+                    ts = str(ev.get("timestamp") or "")
+                    # Frontier's copy of a day can overlap a local file that ran past midnight.
+                    if from_capi and ts and ts <= last:
+                        continue
+                    last = max(last, ts)
                     state.apply(ev)
             except OSError as e:
                 log.warning("skip %s: %s", f.name, e)

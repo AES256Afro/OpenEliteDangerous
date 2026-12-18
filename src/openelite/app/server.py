@@ -592,6 +592,22 @@ def create_app(runtime: Runtime) -> FastAPI:
         except CapiError as e:
             raise HTTPException(400, str(e)) from e
 
+    @app.get("/api/capi/journals")
+    async def capi_journals_status():
+        return runtime.capi_journals.status()
+
+    @app.post("/api/capi/journals")
+    async def capi_journals_start():
+        try:
+            return runtime.capi_journals.start()
+        except ValueError as e:
+            raise HTTPException(400, str(e)) from e
+
+    @app.post("/api/capi/journals/stop")
+    async def capi_journals_stop():
+        runtime.capi_journals.stop()
+        return runtime.capi_journals.status()
+
     @app.post("/api/capi/disconnect")
     async def capi_disconnect():
         runtime.capi.disconnect()

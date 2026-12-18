@@ -208,7 +208,7 @@ class Capi:
         return self.store.secrets.capi_access_token
 
     # ------------------------------------------------------------------ queries
-    def get(self, path: str, legacy: bool = False) -> Any:
+    def _request(self, path: str, legacy: bool = False) -> httpx.Response:
         token = self.ensure_token()
         host = LEGACY if legacy else LIVE
         r = self._client.get(f"{host}{path}", headers={"Authorization": f"Bearer {token}"})
@@ -216,6 +216,22 @@ class Capi:
             self.store.secrets.capi_access_token = ""
             token = self.ensure_token()
             r = self._client.get(f"{host}{path}", headers={"Authorization": f"Bearer {token}"})
+        return r
+
+    def journal(self, day: str) -> tuple[int, str]:
+        """Frontier's copy of one day's journal (`/journal/YYYY/MM/DD`): (status, text). 204 means no play
+        that day; 206 means the day is not complete yet."""
+        r = self._request(f"/journal/{day.replace('-', '/')}")
+        if r.status_code in (200, 204, 206):
+            return r.status_code, r.text if r.status_code != 204 else ""
+        if r.status_code == 418:
+            raise CapiError("Frontier's API is down for maintenance (418). Try later.")
+        if r.status_code == 429:
+            raise CapiError("Frontier asks us to slow down (429). Wait a minute.")
+        raise CapiError(f"Frontier's API answered {r.status_code} for the journal of {day}.")
+
+    def get(self, path: str, legacy: bool = False) -> Any:
+        r = self._request(path, legacy)
         if r.status_code == 204:
             return None
         if r.status_code == 418:

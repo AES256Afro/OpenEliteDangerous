@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { ago, num } from '../format'
-import type { CommanderState, EddnStatus, EdsmHistoryStatus, JournalStatus, SenderStatus, SettingsResponse, SyncStatus } from '../types'
+import type { CapiJournalsStatus, CommanderState, EddnStatus, EdsmHistoryStatus, JournalStatus, SenderStatus, SettingsResponse, SyncStatus } from '../types'
 import { Badge, Bar, ErrorLine, Ext, KV, Panel, useFetch } from '../ui'
 
 export function Sync({ state, settings, nav }: { state: CommanderState; settings: SettingsResponse | null; nav: (to: string) => void }) {
@@ -87,7 +87,7 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
         )}
         {j.data && j.data.files <= 1 && (
           <p className="tip" style={{ marginTop: 12 }}>
-            Only {j.data.files === 1 ? 'one journal file is' : 'no journal files are'} on this PC, so visited systems and past activity before today are unknown here. If you played on another computer, copy its <code>Journal.*.log</code> files into the folder above and press Read again; EDSM can also fill the travel history once connected.
+            Only {j.data.files === 1 ? 'one journal file is' : 'no journal files are'} on this PC, so visited systems and past activity before today are unknown here. If you played on another computer, copy its <code>Journal.*.log</code> files into the folder above and press Read again. Further down, EDSM can fill in the travel history and Frontier can send its copies of the last 25 days.
           </p>
         )}
       </Panel>
@@ -223,8 +223,9 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
             </p>
           )}
           <p className="muted small" style={{ marginTop: 10 }}>
-            The app asks Frontier at most once a minute and only when you press Pull in Settings. It never writes anything to your account; the API cannot.
+            The app asks Frontier at most once a minute and only when you press Pull in Settings or fetch journals below. It never writes anything to your account; the API cannot.
           </p>
+          <FrontierJournals nav={nav} />
         </Panel>
       )}
 
@@ -381,5 +382,59 @@ function TravelHistory({ hasKey, nav }: { hasKey: boolean; nav: (to: string) => 
         )}
       </div>
     </Panel>
+  )
+}
+
+function FrontierJournals({ nav }: { nav: (to: string) => void }) {
+  const [tick, setTick] = useState(0)
+  const [err, setErr] = useState('')
+  const v = useFetch<CapiJournalsStatus>('/api/capi/journals', tick)
+  const d = v.data
+  useEffect(() => {
+    if (!d?.running) return
+    const t = window.setInterval(() => setTick((n) => n + 1), 10000)
+    return () => window.clearInterval(t)
+  }, [d?.running])
+  const act = async (url: string) => {
+    setErr('')
+    try {
+      await api.post(url, {})
+    } catch (e) {
+      setErr(String(e instanceof Error ? e.message : e))
+    }
+    setTick((n) => n + 1)
+  }
+  if (!d) return null
+  return (
+    <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--line)' }}>
+      <h3 style={{ margin: '0 0 6px', fontSize: 13 }}>Journals from Frontier</h3>
+      <p className="muted small" style={{ marginTop: 0 }}>
+        Frontier keeps a copy of each day's journal for about 25 days. For days in that window with no journal file on this PC (another computer, a reinstall), the app fetches
+        Frontier's copy, one day a minute, saves it under <span className="mono">{d.folder}</span> and reads it with the rest. The game's own folder is not touched.
+      </p>
+      <ErrorLine error={err || d.error} />
+      <p className="small" style={{ margin: '6px 0' }}>
+        {d.missing === 0
+          ? 'Every one of the last 25 days has a journal file on this PC.'
+          : `${num(d.missing)} of the last 25 days have no journal file here: ${num(d.saved)} fetched, ${num(d.no_play)} with no play, ${num(d.todo)} to ask${d.running && d.todo ? ` (about ${num(d.minutes_left)} minutes)` : ''}.`}
+      </p>
+      <div className="btn-row">
+        {!d.connected ? (
+          <a href="#/settings" className="btn" onClick={(e) => (e.preventDefault(), nav('settings/capi'))}>
+            Connect in Settings first
+          </a>
+        ) : d.running ? (
+          <button className="btn" onClick={() => act('/api/capi/journals/stop')}>
+            Pause
+          </button>
+        ) : (
+          d.todo > 0 && (
+            <button className="btn primary" onClick={() => act('/api/capi/journals')}>
+              Fetch the missing days
+            </button>
+          )
+        )}
+      </div>
+    </div>
   )
 }

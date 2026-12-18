@@ -1367,3 +1367,16 @@ export interface EdsmHistoryStatus {
   updated: string
   minutes_left: number
 }
+
+export interface CapiJournalsStatus {
+  connected: boolean
+  running: boolean
+  error: string
+  missing: number
+  saved: number
+  no_play: number
+  todo: number
+  minutes_left: number
+  folder: string
+  days: string[]
+}
