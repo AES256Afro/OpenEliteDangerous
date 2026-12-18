@@ -2,6 +2,8 @@ export const cr = (n: number | undefined | null) => (n == null ? '' : `${Math.ro
 export const num = (n: number | undefined | null, digits = 0) =>
   n == null ? '' : n.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 export const ly = (n: number | undefined | null, digits = 1) => (n == null ? '' : `${num(n, digits)} ly`)
+/** 19010800 -> "19.0M Cr": for species values and sums where the last digits do not matter. */
+export const mcr = (n: number | undefined | null) => (n == null ? '' : n >= 1e9 ? `${(n / 1e9).toFixed(2)}B Cr` : n >= 1e6 ? `${(n / 1e6).toFixed(1)}M Cr` : n >= 1000 ? `${Math.round(n / 1000)}k Cr` : `${Math.round(n)} Cr`)
 export const pct = (n: number | undefined | null) => (n == null ? '' : `${Math.round(n)}%`)
 
 export function ago(iso: string | undefined | null): string {

@@ -19,6 +19,8 @@ from pydantic import BaseModel, Field
 RANK_KEYS = ("Combat", "Trade", "Explore", "Soldier", "Exobiologist", "Empire", "Federation", "CQC")
 
 
+BIO_SIGNAL = "$SAA_SignalType_Biological;"
+
 def _ts(ev: dict[str, Any]) -> str:
     return str(ev.get("timestamp", ""))
 
@@ -227,6 +229,12 @@ class Body(BaseModel):
     genuses: list[str] = Field(default_factory=list)
     hotspots: dict[str, int] = Field(default_factory=dict)  # ring hotspots (commodity -> count)
     organic_scanned: dict[str, int] = Field(default_factory=dict)  # species -> samples (1..3)
+    # What exobiology prediction needs, kept by symbol so a localised client reads the same.
+    atmosphere_composition: dict[str, float] = Field(default_factory=dict)  # gas -> percent
+    parents: list[dict[str, int]] = Field(default_factory=list)  # journal Parents, nearest first
+    was_footfalled: bool | None = None  # None when the scan predates the field
+    bio_signals: int = 0
+    genus_symbols: list[str] = Field(default_factory=list)
 
 
 class SystemVisit(BaseModel):
@@ -338,6 +346,8 @@ class CommanderState(BaseModel):
     unclaimed_bonds: dict[str, int] = Field(default_factory=dict)
     unsold_exploration_systems: list[str] = Field(default_factory=list)
     unsold_organic: list[dict[str, Any]] = Field(default_factory=list)
+    # The species the genetic sampler holds: starting another one discards it, the third sample completes it.
+    organic_current: dict[str, Any] = Field(default_factory=dict)
     powerplay: Powerplay = Field(default_factory=Powerplay)
     odyssey: Odyssey = Field(default_factory=Odyssey)
     totals: Totals = Field(default_factory=Totals)
@@ -719,6 +729,7 @@ class CommanderState(BaseModel):
         self.unclaimed_bonds = {}
         self.unsold_exploration_systems = []
         self.unsold_organic = []
+        self.organic_current = {}
         self.cargo = {}
         self.cargo_stolen = {}
 
@@ -1157,6 +1168,10 @@ class CommanderState(BaseModel):
         body.was_discovered = bool(ev.get("WasDiscovered", True))
         body.was_mapped = bool(ev.get("WasMapped", True))
         body.materials = {_lower(m.get("Name")): float(m.get("Percent") or 0) for m in ev.get("Materials") or []}
+        body.atmosphere_composition = {str(a.get("Name")): float(a.get("Percent") or 0) for a in ev.get("AtmosphereComposition") or []}
+        body.parents = [{str(k): int(v) for k, v in p.items()} for p in ev.get("Parents") or [] if isinstance(p, dict)]
+        if "WasFootfalled" in ev:
+            body.was_footfalled = bool(ev["WasFootfalled"])
         body.rings = list(ev.get("Rings") or [])
         body.reserve_level = ev.get("ReserveLevel", "")
         is_new = bid not in self.bodies
@@ -1194,11 +1209,14 @@ class CommanderState(BaseModel):
         for s in ev.get("Signals") or []:
             label = s.get("Type_Localised") or s.get("Type", "")
             signals[label] = int(s.get("Count") or 0)
+            if s.get("Type") == BIO_SIGNAL:
+                body.bio_signals = int(s.get("Count") or 0)
         if " Ring" in name:  # a ring scan lists hotspots per commodity
             body.hotspots = signals
         else:
             body.signals.update(signals)
         body.genuses = [g.get("Genus_Localised") or g.get("Genus", "") for g in ev.get("Genuses") or []]
+        body.genus_symbols = [str(g.get("Genus", "")) for g in ev.get("Genuses") or [] if g.get("Genus")]
         self.bodies[bid] = body
 
     def _on_FSSBodySignals(self, ev: dict[str, Any]) -> None:
@@ -1207,7 +1225,24 @@ class CommanderState(BaseModel):
         for s in ev.get("Signals") or []:
             label = s.get("Type_Localised") or s.get("Type", "")
             body.signals[label] = int(s.get("Count") or 0)
+            if s.get("Type") == BIO_SIGNAL:
+                body.bio_signals = int(s.get("Count") or 0)
         self.bodies[bid] = body
+
+    def _sample_position(self, ev: dict[str, Any]) -> list[float] | None:
+        """Where the sample was taken, from Status.json, only when its timestamp is the event's own: in a
+        replay the Status on hand is today's, not the one at the time."""
+        st = self.status
+        if st.get("Latitude") is None or not st.get("PlanetRadius"):
+            return None
+        try:
+            gap = abs((datetime.fromisoformat(str(st.get("timestamp", "")).replace("Z", "+00:00"))
+                       - datetime.fromisoformat(_ts(ev).replace("Z", "+00:00"))).total_seconds())
+        except ValueError:
+            return None
+        if gap > 30:
+            return None
+        return [float(st["Latitude"]), float(st["Longitude"]), float(st["PlanetRadius"])]
 
     def _on_ScanOrganic(self, ev: dict[str, Any]) -> None:
         bid = int(ev.get("Body") or 0)
@@ -1220,16 +1255,34 @@ class CommanderState(BaseModel):
         body.organic_scanned[key] = max(prev, stage)
         self.bodies[bid] = body
         self.totals.organic_samples += 1
+        symbol = str(ev.get("Species", ""))
+        cur = self.organic_current
+        same = cur.get("species_symbol") == symbol and cur.get("body_id") == bid and cur.get("system_address") == int(ev.get("SystemAddress") or 0)
+        if stage == 1 or not same:
+            cur = self.organic_current = {
+                "system": self.location.system, "system_address": int(ev.get("SystemAddress") or 0),
+                "body": body.body_name or self.location.body, "body_id": bid,
+                "genus_symbol": str(ev.get("Genus", "")), "genus": ev.get("Genus_Localised") or ev.get("Genus", ""),
+                "species_symbol": symbol, "species": species, "variant": variant, "samples": [],
+            }
+        cur["stage"] = stage
+        cur["samples"] = list(cur.get("samples") or []) + [self._sample_position(ev)]
         if stage == 3:
             self.totals.organic_species_logged += 1
             self.unsold_organic.append({
                 "system": self.location.system,
+                "system_address": int(ev.get("SystemAddress") or 0),
                 "body": body.body_name or self.location.body,
+                "body_id": bid,
                 "genus": ev.get("Genus_Localised") or ev.get("Genus", ""),
+                "genus_symbol": str(ev.get("Genus", "")),
                 "species": species,
+                "species_symbol": symbol,
                 "variant": variant,
+                "first_footfall": None if body.was_footfalled is None else not body.was_footfalled,
                 "timestamp": _ts(ev),
             })
+            self.organic_current = {}
 
     def _on_SellOrganicData(self, ev: dict[str, Any]) -> None:
         total = 0

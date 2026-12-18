@@ -11,6 +11,7 @@ only while the page asks for it, and the same request within a day reuses the jo
 from __future__ import annotations
 
 import json
+import math
 import time
 from pathlib import Path
 from typing import Any
@@ -73,8 +74,21 @@ def ships(state: CommanderState) -> list[dict[str, Any]]:
 def build_form(kind: str, req: dict[str, Any], params: dict[str, Any] | None) -> list[tuple[str, str]]:
     """The form Spansh expects. Raises ValueError with a sentence for the page when something is missing."""
     src, dst = (req.get("source") or "").strip(), (req.get("destination") or "").strip()
-    if not src or not dst:
+    flag = lambda v: "1" if v else "0"  # noqa: E731
+    if not src or (not dst and kind != "exobiology"):
         raise ValueError("A route needs a start and a destination.")
+    if kind == "exobiology":
+        rng = float(req.get("range") or (params or {}).get("jump_range") or 0)
+        if rng <= 0:
+            raise ValueError("The exobiology route needs a jump range.")
+        form = [("from", src), ("range", f"{rng:g}"), ("radius", str(int(req.get("radius") or 25))),
+                ("max_results", str(int(req.get("max_results") or 10))), ("min_value", str(int(req.get("min_value") or 1_000_000))),
+                ("avoid_thargoids", "1"), ("loop", flag(req.get("loop", True) and not dst))]
+        if dst:
+            form.append(("to", dst))
+        if req.get("max_distance"):
+            form.append(("max_distance", str(int(req["max_distance"]))))
+        return form
     if kind == "neutron":
         rng = float(req.get("range") or (params or {}).get("jump_range") or 0)
         if rng <= 0:
@@ -88,7 +102,6 @@ def build_form(kind: str, req: dict[str, Any], params: dict[str, Any] | None) ->
     algo = req.get("algorithm") or "beam"
     if algo not in ALGORITHMS:
         raise ValueError(f"Unknown algorithm {algo}.")
-    flag = lambda v: "1" if v else "0"  # noqa: E731
     return [
         ("source_system", src), ("destination_system", dst), ("algorithm", algo),
         ("base_mass", f"{params['base_mass']:g}"), ("optimal_mass", f"{params['optimal_mass']:g}"),
@@ -119,6 +132,31 @@ def normalise(kind: str, result: dict[str, Any]) -> dict[str, Any]:
             })
         total = int(result.get("total_jumps") or max(0, len(path) - 1))
         distance = float(result.get("distance") or 0)
+    elif kind == "exobiology":
+        # A list of systems to visit, each with the bodies and the species other commanders found there.
+        prev = None
+        total = 0
+        distance = 0.0
+        for i, s in enumerate(result if isinstance(result, list) else []):
+            d = math.dist((prev["x"], prev["y"], prev["z"]), (s["x"], s["y"], s["z"])) if prev else 0.0
+            bodies = []
+            for b in s.get("bodies") or []:
+                marks = [{"name": m.get("subtype", ""), "genus": m.get("type", ""), "value": int(m.get("value") or 0), "count": int(m.get("count") or 0)}
+                         for m in b.get("landmarks") or [] if int(m.get("value") or 0) > 0]
+                if marks:
+                    bodies.append({"name": b.get("name", ""), "distance_ls": round(float(b.get("distance_to_arrival") or 0)),
+                                   "subtype": b.get("subtype", ""), "species": sorted(marks, key=lambda m: -m["value"]),
+                                   "value": sum(m["value"] for m in marks)})
+            bodies.sort(key=lambda b: -b["value"])
+            jumps = int(s.get("jumps") or 0) if i else 0
+            total += jumps
+            distance += d
+            path.append({
+                "system": s["name"], "id64": int(s["id64"]), "x": s["x"], "y": s["y"], "z": s["z"], "neutron": False,
+                "distance": round(d, 2), "waypoint": True, "refuel": False, "scoopable": None, "jumps": jumps,
+                "bodies": bodies, "value": sum(b["value"] for b in bodies),
+            })
+            prev = s
     else:
         for j in result.get("jumps") or []:
             path.append({
@@ -217,9 +255,15 @@ class RouteStore:
             return
         here = state.location.system.lower()
         addr = state.location.system_address
+
+        def at(p: dict[str, Any]) -> bool:
+            return bool(addr and p["id64"] == addr) or p["system"].lower() == here
+
+        # Still where the route stands: a loop ends where it starts, and that is not arriving.
+        if at(r["path"][r["reached"]]):
+            return
         for i in range(len(r["path"]) - 1, r["reached"], -1):
-            p = r["path"][i]
-            if (addr and p["id64"] == addr) or p["system"].lower() == here:
+            if at(r["path"][i]):
                 r["reached"] = i
                 self.save()
                 return
@@ -241,11 +285,13 @@ def view(state: CommanderState, store: RouteStore) -> dict[str, Any]:
         warnings.append(f"Permit needed for {', '.join(locked)}. The game will not let you jump there without it.")
     if r["kind"] == "neutron" and any(p["neutron"] for p in path):
         warnings.append("The neutron plotter does not plan fuel. Scoop at every star you can between neutron stars, or plot jump by jump if the tank is small.")
+    if r["kind"] == "exobiology":
+        warnings.append("These species were found and shared by other commanders, so the first-logged bonus on these bodies is gone. Values are base pay.")
     out["route"] = {
         **{k: r.get(k) for k in ("kind", "job", "state", "error", "source", "destination", "via", "ship", "total_jumps", "distance", "spansh_url", "created_at")},
         "reached": reached,
         "next": nxt,
-        "jumps_left": max(0, len(path) - 1 - reached) if path else None,
+        "jumps_left": (sum(int(p.get("jumps") or 0) for p in path[reached + 1:]) if r["kind"] == "exobiology" else max(0, len(path) - 1 - reached)) if path else None,
         "path": path,
         "permits": permits,
         "warnings": warnings,

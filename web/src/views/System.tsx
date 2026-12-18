@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ago } from '../format'
+import { ago, mcr } from '../format'
 import type { CommanderState } from '../types'
 import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, useFetch } from '../ui'
 
@@ -52,6 +52,10 @@ interface Galnet {
   fetched_at: number
 }
 
+interface BioHere {
+  bodies: { body: string; signals: number; low: number; high: number; first_footfall: boolean | null }[]
+}
+
 const KIND_TONE: Record<string, string> = { fight: 'bad', bounty: 'warn', trade: 'ok', missions: 'info', reputation: 'info' }
 const KIND_LABEL: Record<string, string> = { fight: 'Fight', bounty: 'Bounties', trade: 'Trade', missions: 'Missions', reputation: 'Standing' }
 
@@ -60,6 +64,7 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
   const url = pinned ? `/api/system/${encodeURIComponent(pinned)}/story` : '/api/system/story'
   const s = useFetch<Story>(url, pinned ? 0 : state.version)
   const galnet = useFetch<Galnet>(`/api/galnet?mention=${encodeURIComponent(s.data?.system || state.location.system || '')}`, 0)
+  const bio = useFetch<BioHere>(pinned ? null : '/api/exobiology', state.version)
   const [q, setQ] = useState('')
   const [showAll, setShowAll] = useState(false)
 
@@ -197,6 +202,18 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
               )}
               {s.data.factions.length === 0 && <Empty>No factions here.</Empty>}
             </Panel>
+
+            {bio.data && bio.data.bodies.length > 0 && (
+              <Panel title="Biology here" actions={<a href="#/exobiology">Exobiology</a>}>
+                {bio.data.bodies.slice(0, 4).map((b) => (
+                  <div key={b.body} className="small" style={{ marginBottom: 4 }}>
+                    <b>{b.body}</b> {b.signals ? `${b.signals} biological` : ''}, {b.high ? (b.low === b.high ? mcr(b.high) : `${mcr(b.low)} to ${mcr(b.high)}`) : 'value unknown'}
+                    {b.first_footfall ? <span className="ok">, first footfall</span> : null}
+                  </div>
+                ))}
+                {bio.data.bodies.length > 4 && <div className="small muted">{bio.data.bodies.length - 4} more on the Exobiology page.</div>}
+              </Panel>
+            )}
 
             {s.data.hge.length > 0 && (
               <Panel title="High Grade Emissions here would hold">

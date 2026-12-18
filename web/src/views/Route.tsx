@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { ly, num } from '../format'
+import { ly, mcr, num } from '../format'
 import type { ActiveRoute, CommanderState, RouteStop, RouteView } from '../types'
 import { Badge, Empty, ErrorLine, Ext, Panel, Stat, useFetch } from '../ui'
 
@@ -110,7 +110,8 @@ function PlotForm({ view, initialTo, onPlotted, hasRoute }: { view: RouteView; i
         <p className="small muted" style={{ margin: 0 }}>
           {kind === 'neutron'
             ? 'For long trips: Spansh routes you through neutron stars, whose jet cones supercharge the next jump. It only needs a jump range and does not plan fuel.'
-            : "Every jump with fuel and scooping worked out from this ship's drive, mass and tanks, with neutron boosts where they help. Best up to a few thousand light years; Spansh gives it a minute to search."}
+            : "Every jump with fuel and scooping worked out from this ship's drive, mass and tanks, with neutron boosts where they help. Best up to a few thousand light years; Spansh gives it a minute to search."}{' '}
+          For a loop of bio-rich systems, use <a href="#/exobiology">Exobiology</a>.
         </p>
         <div>
           <div className="field">
@@ -216,7 +217,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
   }
   const title = (
     <>
-      {r.source} to {r.destination} <Badge>{r.kind === 'neutron' ? 'neutron highway' : 'jump by jump'}</Badge>
+      {r.source} {r.destination ? `to ${r.destination}` : 'and back'} <Badge>{r.kind === 'neutron' ? 'neutron highway' : r.kind === 'exobiology' ? 'exobiology loop' : 'jump by jump'}</Badge>
     </>
   )
   const actions = (
@@ -247,7 +248,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
   const next = r.next != null ? r.path[r.next] : null
   const arrived = r.reached >= r.path.length - 1
   const at = r.path[r.reached]
-  const jumpsToNext = r.next != null ? r.next - r.reached : 0
+  const jumpsToNext = r.next == null ? 0 : r.kind === 'exobiology' ? r.path[r.next].jumps || 1 : r.next - r.reached
   const stopJumps = (i: number) => {
     let prev = i - 1
     while (prev > 0 && !r.path[prev].waypoint) prev--
@@ -263,7 +264,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
           <Stat value={r.ship || 'typed range'} label="Ship" />
         </div>
         {arrived ? (
-          <div className="tip">You have arrived at {r.destination}.</div>
+          <div className="tip">You have arrived at {r.destination || r.source}.</div>
         ) : (
           next && (
             <div className="tip">
@@ -272,6 +273,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
                   <div className="small muted">Next system to plot to{jumpsToNext > 1 ? `, ${jumpsToNext} jumps` : ', one jump'}</div>
                   <div style={{ fontSize: 20, fontWeight: 600, margin: '2px 0' }}>{next.system}</div>
                   <StopNotes s={next} permit={r.permits[next.system.toLowerCase()]} />
+                  {next.bodies && next.bodies.length > 0 && <BodyList bodies={next.bodies} />}
                 </div>
                 <button className="btn primary" onClick={() => copy(next.system)} title="Paste it into the search box of the in-game galaxy map">
                   {copied === next.system ? 'Copied' : 'Copy name'}
@@ -300,7 +302,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
             <tr>
               <th className="num">#</th>
               <th>System</th>
-              <th className="num">{r.kind === 'neutron' ? 'Jumps' : 'Jump'}</th>
+              <th className="num">{r.kind === 'galaxy' ? 'Jump' : 'Jumps'}</th>
               <th></th>
               <th></th>
             </tr>
@@ -314,9 +316,10 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
                     {s.system}
                     {i === r.reached && <Badge tone="ok">{i === 0 && !r.on_route ? 'start' : 'here'}</Badge>}
                   </td>
-                  <td className="num mono">{r.kind === 'neutron' ? stopJumps(i) || '' : s.distance ? ly(s.distance, 1) : ''}</td>
+                  <td className="num mono">{r.kind === 'neutron' ? stopJumps(i) || '' : r.kind === 'exobiology' ? s.jumps || '' : s.distance ? ly(s.distance, 1) : ''}</td>
                   <td>
                     <StopNotes s={s} permit={r.permits[s.system.toLowerCase()]} ends={i === 0 || i === r.path.length - 1} />
+                    {s.bodies && s.bodies.length > 0 && <BodyList bodies={s.bodies} />}
                   </td>
                   <td>
                     <button className="btn small" onClick={() => copy(s.system)}>
@@ -335,6 +338,18 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
 }
 
 // Spansh does not plan fuel at the start and the end, so its scoopable value there means nothing.
+function BodyList({ bodies }: { bodies: NonNullable<RouteStop['bodies']> }) {
+  return (
+    <div className="small" style={{ marginTop: 4 }}>
+      {bodies.map((b) => (
+        <div key={b.name}>
+          <b>{b.name}</b> <span className="muted">{num(b.distance_ls)} ls</span> · {b.species.map((sp) => `${sp.name} ${mcr(sp.value)}`).join(', ')}
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function StopNotes({ s, permit, ends }: { s: RouteStop; permit?: string; ends?: boolean }) {
   return (
     <span className="small">

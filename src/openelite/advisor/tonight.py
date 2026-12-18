@@ -29,7 +29,7 @@ ROLES: dict[str, set[str]] = {
 CARDS: list[dict[str, Any]] = [
     {"key": "relax", "title": "Relax: jump and scan", "tag": "low effort", "view": "activities/exploration"},
     {"key": "mine", "title": "Mine", "tag": "credits", "view": "activities/mining"},
-    {"key": "exobio", "title": "Exobiology", "tag": "Odyssey", "view": "activities/exobiology"},
+    {"key": "exobio", "title": "Exobiology", "tag": "Odyssey", "view": "exobiology"},
     {"key": "fight", "title": "Fight", "tag": "bounties", "view": "activities/combat"},
     {"key": "engineer", "title": "Engineer", "tag": "progress", "view": "engineers"},
     {"key": "haul", "title": "Trade and haul", "tag": "credits", "view": "activities/trading"},
@@ -107,12 +107,20 @@ def tonight(state: CommanderState) -> list[dict[str, Any]]:
             elif artemis:
                 lines.append("Artemis suit owned: the genetic sampler is built in.")
             else:
-                lines.append("No Artemis suit seen yet. Any suit can scan with the sampler tool, the Artemis adds range.")
-            bio_bodies = [b for b in state.bodies.values() if any("Bio" in k for k in b.signals)]
+                lines.append("No Artemis suit seen yet. Only the Artemis carries the genetic sampler; Pioneer Supplies sells it.")
+            bio_bodies = [b for b in state.bodies.values() if b.bio_signals or any("Bio" in k for k in b.signals)]
             if bio_bodies:
                 lines.append(f"{len(bio_bodies)} bod{'ies' if len(bio_bodies) != 1 else 'y'} with biological signals in {here}.")
-            lines.append(f"{state.totals.organic_species_logged} species fully scanned this journal.")
-            ready = "Scan distances per genus, what each species pays"
+            if state.unsold_organic:
+                # Imported here so the species data loads only when there are samples to price.
+                from openelite.advisor.exobiology import unsold
+
+                u = unsold(state)
+                n = len(state.unsold_organic)
+                lines.append(f"{n} sample{'s' if n != 1 else ''} aboard worth {u['base'] / 1e6:.1f}M Cr; sell at Vista Genomics.")
+            else:
+                lines.append(f"{state.totals.organic_species_logged} species fully scanned this journal.")
+            ready = "What each body can grow, sample distances, a loop of bio-rich systems"
         elif key == "fight":
             fighters = _owned_for(state, "fight")
             if cur and cur.ship_type in ROLES["fight"]:

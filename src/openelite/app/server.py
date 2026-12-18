@@ -24,6 +24,7 @@ from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
 from openelite.advisor import builder as bld
+from openelite.advisor import exobiology as exo
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
 from openelite.advisor import routes as route_plan
@@ -100,9 +101,9 @@ class BuilderFit(BaseModel):
 
 
 class RouteRequest(BaseModel):
-    kind: Literal["neutron", "galaxy"] = "neutron"
+    kind: Literal["neutron", "galaxy", "exobiology"] = "neutron"
     source: str = ""
-    destination: str
+    destination: str = ""
     via: list[str] = []
     ship_id: int | None = None
     range: float | None = None
@@ -113,6 +114,11 @@ class RouteRequest(BaseModel):
     use_injections: bool = False
     refuel_every_scoopable: bool = True
     exclude_secondary: bool = False
+    radius: int = 25
+    max_results: int = 10
+    min_value: int = 1_000_000
+    max_distance: int | None = None
+    loop: bool = True
 
 
 class PinSet(BaseModel):
@@ -630,6 +636,17 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/engineering/brokers")
     async def engineering_brokers():
         return brokers_view(runtime.snapshot())
+
+    @app.get("/api/exobiology")
+    async def exobiology_view():
+        snap = runtime.snapshot()
+        addr = snap.bodies_system_address or snap.location.system_address
+        known = await asyncio.to_thread(spansh.system_landmarks, cache, addr) if addr else {}
+        return exo.view(snap, known)
+
+    @app.get("/api/exobiology/species")
+    async def exobiology_species():
+        return exo.species_table()
 
     @app.get("/api/engineering/powerplay")
     async def engineering_powerplay(want: str = ""):

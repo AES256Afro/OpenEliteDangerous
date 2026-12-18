@@ -80,16 +80,20 @@ def worth_doing(state: CommanderState, comfort_mode: bool = True) -> list[dict[s
             f"Exploration data for {n} system{'s' if n != 1 else ''} not yet sold",
             "Sell at Universal Cartographics (any station with the service). Data is lost on destruction. "
             "Selling at least 20 ly from where it was scanned is no longer required.",
-            "Sell at Universal Cartographics", view="commander", amount=n,
+            "Sell at Universal Cartographics", view="finders/service/cartographics",
         ))
     if state.unsold_organic:
+        # Imported here so the species data loads only when there are samples to price.
+        from openelite.advisor.exobiology import unsold
+
         n = len(state.unsold_organic)
+        u = unsold(state)
         items.append(_item(
             "organic-data", "do",
             f"{n} exobiology sample{'s' if n != 1 else ''} not yet sold",
-            "Vista Genomics buys them (stations with the Vista Genomics service). First-logged species pay "
-            "a 5x bonus. Lost on death.",
-            "Sell at Vista Genomics", view="commander", amount=n,
+            "Vista Genomics buys them (stations with the Vista Genomics service). Lost on death."
+            + (f" Up to {u['best']:,} Cr where you were first to log the species." if u["best"] > u["base"] else ""),
+            "Sell at Vista Genomics", view="exobiology", amount=u["base"],
         ))
 
     # Promotions waiting

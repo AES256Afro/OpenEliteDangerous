@@ -1,0 +1,41 @@
+# Exobiology facts the vendored edcas-client data (kb/vendor/edcas) does not carry, or carries in another
+# language. Checked 2026-12-17 against the Elite Dangerous wiki "Exobiologist" page
+# (https://elite-dangerous.fandom.com/wiki/Exobiologist): sample values with the clonal colony range per
+# genus, the first-logged bonus and the rank thresholds.
+
+# Vista Genomics pays base value, plus four times base as a bonus when the sample is "first logged": nobody
+# has sold that species from that body before. The system map shows First Footfall on such bodies.
+first_logged_multiplier: 5
+
+# Clonal colony range in metres: the least distance between two samples of one species.
+colony_range_m:
+  "$Codex_Ent_Aleoids_Genus_Name;": 150
+  "$Codex_Ent_Bacterial_Genus_Name;": 500
+  "$Codex_Ent_Cactoid_Genus_Name;": 300
+  "$Codex_Ent_Clypeus_Genus_Name;": 150
+  "$Codex_Ent_Conchas_Genus_Name;": 150
+  "$Codex_Ent_Electricae_Genus_Name;": 1000
+  "$Codex_Ent_Fonticulus_Genus_Name;": 500
+  "$Codex_Ent_Shrubs_Genus_Name;": 150
+  "$Codex_Ent_Fumerolas_Genus_Name;": 100
+  "$Codex_Ent_Fungoids_Genus_Name;": 300
+  "$Codex_Ent_Osseus_Genus_Name;": 800
+  "$Codex_Ent_Recepta_Genus_Name;": 150
+  "$Codex_Ent_Stratum_Genus_Name;": 500
+  "$Codex_Ent_Tubus_Genus_Name;": 800
+  "$Codex_Ent_Tussocks_Genus_Name;": 200
+  "$Codex_Ent_Vents_Name;": 100
+  "$Codex_Ent_Sphere_Name;": 100
+  "$Codex_Ent_Cone_Name;": 100
+  "$Codex_Ent_Brancae_Name;": 100
+  "$Codex_Ent_Tube_Name;": 100
+  "$Codex_Ent_Ground_Struct_Ice_Name;": 100
+
+# English names where the vendored data holds a name a localised game client sent.
+names:
+  "$Codex_Ent_TubeABCD_03_Name;": Caeruleum Sinuous Tubers
+
+# Exobiologist rank thresholds: total Vista Genomics profit to reach each rank (rank number = index).
+# Elite IV and V are estimates on the wiki.
+rank_profit: [0, 22500000, 83475000, 210560000, 532800000, 1144000000, 2262600000, 3996000000, 8425000000,
+              12969000000, 17425000000, 21925000000, 26320000000, 30553600000]

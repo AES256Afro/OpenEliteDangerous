@@ -1024,10 +1024,13 @@ export interface RouteStop {
   refuel: boolean
   scoopable: boolean | null
   inject?: number
+  jumps?: number
+  value?: number
+  bodies?: { name: string; distance_ls: number; subtype: string; value: number; species: { name: string; genus: string; value: number; count: number }[] }[]
 }
 
 export interface ActiveRoute {
-  kind: 'neutron' | 'galaxy'
+  kind: 'neutron' | 'galaxy' | 'exobiology'
   job: string
   state: 'running' | 'ready' | 'error'
   error: string

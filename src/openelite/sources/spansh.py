@@ -218,6 +218,9 @@ def bodies_page_url(search_reference: str) -> str:
 # Via systems go as repeated `via` fields; `via[]` is accepted and silently ignored.
 ROUTE = f"{BASE}/api/route"
 GENERIC_ROUTE = f"{BASE}/api/generic/route"
+EXOBIOLOGY_ROUTE = f"{BASE}/api/exobiology/route"
+ROUTE_URLS = {"neutron": ROUTE, "galaxy": GENERIC_ROUTE, "exobiology": EXOBIOLOGY_ROUTE}
+ROUTE_PAGES = {"neutron": "plotter", "galaxy": "exact-plotter", "exobiology": "exobiology"}
 RESULTS = f"{BASE}/api/results/"
 
 
@@ -226,9 +229,9 @@ class SpanshError(Exception):
 
 
 def queue_route(cache: Cache, kind: str, form: list[tuple[str, str]]) -> str:
-    """Queue a neutron ("neutron") or galaxy plotter ("galaxy") route and return the job id."""
+    """Queue a neutron, galaxy plotter ("galaxy") or exobiology route and return the job id."""
     r = cache.live(
-        "POST", ROUTE if kind == "neutron" else GENERIC_ROUTE,
+        "POST", ROUTE_URLS[kind],
         content=urlencode(form), headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
     try:
@@ -255,4 +258,20 @@ def route_result(cache: Cache, job: str) -> dict[str, Any] | None:
 
 
 def route_page_url(kind: str, job: str) -> str:
-    return f"{BASE}/{'plotter' if kind == 'neutron' else 'exact-plotter'}/results/{job}"
+    return f"{BASE}/{ROUTE_PAGES[kind]}/results/{job}"
+
+
+def system_landmarks(cache: Cache, id64: int) -> dict[str, list[dict[str, Any]]]:
+    """Species other commanders found and shared, per body of a system: body name -> [{type, subtype, value,
+    count}]. From the system record (GET /api/system/{id64}), cached a day; empty when Spansh does not know it."""
+    try:
+        data, _ = cache.get_json(f"{BASE}/api/system/{id64}", 24 * 60 * 60)
+    except Exception:
+        return {}
+    rec = data.get("record") or data if isinstance(data, dict) else {}
+    out: dict[str, list[dict[str, Any]]] = {}
+    for b in rec.get("bodies") or []:
+        marks = [m for m in b.get("landmarks") or [] if int(m.get("value") or 0) > 0]
+        if marks and b.get("name"):
+            out[b["name"]] = marks
+    return out
