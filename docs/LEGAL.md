@@ -36,5 +36,6 @@ Frontier Developments' rules for third-party tools, and how this app follows the
 ## Player privacy
 
 - The commander name, Frontier ID, friends list, credits and location never leave the PC unless a sharing switch is on; the EDDN uploader strips personal fields as its schemas require.
+- The assistant (off by default) sends the summary parts the player leaves ticked on the Ask page, and the question, to the provider picked in Settings. It never sends the commander name, Frontier ID, ship names, friends, chat, journal files or screenshots, and the page shows the exact text that went out. With a local server (Ollama, LM Studio) nothing leaves the PC.
 - API keys and tokens live in `secrets.json`, separate from settings, in the user's local app data folder.
 - The repository contains no journals, no commander data and no keys. The Frontier developer client ID the owner registered is entered in Settings, not committed.

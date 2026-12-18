@@ -8,12 +8,17 @@ What it does today:
 - **Activities**: 16 guides (bounty hunting, combat zones, AX, mining, exploration, exobiology, trading, smuggling, passengers and more) with the ship of yours that suits it best, what its build is missing, the hull to step up to and where it is sold, targets near you.
 - **Loadouts**: a builder that starts from one of your ships (engineering kept), a stock hull or a saved build and shows jump range, power, shield, speed, price and rebuy as you change modules, calibrated to the journal's own figures; import from Coriolis, EDSY and Inara with a slot-by-slot compare; suggested fits at budget, mid, meta and comfort tiers.
 - **Engineering, Engineers, Materials**: finish a ship's engineering with a shopping list and where each material comes from; every engineer with unlock state and requirements; material stores against their caps with sources and trader rates.
-- **This system** and the **Map**: the story of any system (who rules, conflicts, what you can do about it, Galnet mentions) and a 3D galaxy map with your route, visited systems, engineers and material sites.
+- **This system** and the **Map**: the story of any system (who rules, conflicts, what you can do about it, Galnet mentions, 30 days of faction influence and the BGS tick) and a 3D galaxy map with your route, visited systems, engineers and material sites. The populated bubble works offline from a weekly copy of EDSM's data.
+- **Route**: neutron or jump-by-jump routes from Spansh worked out from your own drive, followed as you jump, with permits and scoop stops, drawn on the map.
+- **Exploration and Exobiology**: every scanned body priced, data aboard per system, bodies worth mapping; the species each body can grow, their values, sampler distances and what you have not sold yet.
+- **Trade, Mining, Colonisation, Powerplay**: Spansh trade routes and loops; hotspot rings and sell prices; what a colonisation site still needs, the trips and the nearest markets; the Powerplay cycle with merits and rank.
+- **Community goals** and **Sights**: every running goal with your part in it; famous places near you.
 - **Find a station**: nearest material trader, technology broker, Interstellar Factors, Universal Cartographics, Vista Genomics and more; where to sell cargo or buy a commodity; who sells a module or a ship. From Spansh, with pad, range and price-age filters.
-- **Alerts and Tips**: interdictions, heat, shields, fuel, wanted status, crimes, dangerous stars, expiring missions, full material stores, as toasts and optionally spoken; 35 tips, 24 of them watched live.
+- **Alerts and Tips**: 48 rules (interdictions, heat, shields, fuel, wanted status, crimes, dangerous stars, expiring missions, full material stores, sample distances, notable bodies and more), each spoken, shown or off; 35 tips, 24 of them watched live.
 - **Sync**: EDDN sharing (on by default, nothing personal in it), EDSM flight log, Inara profile, Frontier Companion API sign-in. Each is a switch with a link to where its key is made.
+- **Ask** (optional, off by default): questions about your commander answered by Claude, OpenAI, Gemini or a model on your own PC (Ollama, LM Studio), from the app's own summary of your state. You pick which parts go, and the page shows exactly what was sent; the game's files, your commander name, friends and chat never are.
 
-Planned next: routes drawn inside the app, a high-grade emissions finder, exobiology values, exploration earnings, BGS and Powerplay cards, trade routes and mining hotspots, a Mac build. The full plan is in [docs/PLAN.md](docs/PLAN.md); how it is built in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the rules it follows in [docs/LEGAL.md](docs/LEGAL.md).
+Planned next: a signed installer (Windows SmartScreen warns on first run until then) and a Mac build. The full plan is in [docs/PLAN.md](docs/PLAN.md); how it is built in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md); the rules it follows in [docs/LEGAL.md](docs/LEGAL.md).
 
 ## Install (Windows 10 or 11)
 
@@ -75,7 +80,7 @@ The app lands in `dist\OpenEliteDangerous\`, the installer in `dist\`. The last 
 
 ## What it reads, what it sends
 
-It reads the journal folder (`%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous`) and nothing else of the game's: no memory, no hooks, no input, no files written. Nothing about you leaves your PC unless you turn a sharing switch on, and each one says what it sends. It also reads public pages that carry nothing about you, listed under Data and sync: Frontier's server status, the BGS tick, GalNet, community goals, this project's latest release (the update check) and its weekly offline copy of the populated bubble; the last two can be switched off in Settings. API keys live in a separate secrets file in your local app data. Details: [docs/LEGAL.md](docs/LEGAL.md).
+It reads the journal folder (`%USERPROFILE%\Saved Games\Frontier Developments\Elite Dangerous`) and nothing else of the game's: no memory, no hooks, no input, no files written. Nothing about you leaves your PC unless you turn a sharing switch or the assistant on, and each one says what it sends. It also reads public pages that carry nothing about you, listed under Data and sync: Frontier's server status, the BGS tick, GalNet, community goals, this project's latest release (the update check) and its weekly offline copy of the populated bubble; the last two can be switched off in Settings. API keys live in a separate secrets file in your local app data. Details: [docs/LEGAL.md](docs/LEGAL.md).
 
 OpenEliteDangerous was created using assets and imagery from Elite Dangerous, with the permission of Frontier Developments plc, for non-commercial purposes. It is not endorsed by nor reflects the views or opinions of Frontier Developments and no employee of Frontier Developments was involved in the making of it.
 
