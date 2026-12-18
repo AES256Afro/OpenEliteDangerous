@@ -79,6 +79,7 @@ class AlertSettings(BaseModel):
     voice_rate: int = 0  # -5 slow .. 5 fast
     bgs_tick: bool = True  # an info alert when the daily BGS tick lands while the game runs
     off: list[str] = Field(default_factory=list)  # rules turned off one by one (advisor.alerts.RULES keys)
+    quiet: list[str] = Field(default_factory=list)  # rules shown but never spoken
 
 
 class Settings(BaseModel):

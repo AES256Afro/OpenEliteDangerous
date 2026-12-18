@@ -18,11 +18,14 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
   const [tested, setTested] = useState('')
   const [err, setErr] = useState('')
   const cfg = settings?.settings.alerts
-  const toggle = async (key: string, on: boolean) => {
+  const setMode = async (key: string, mode: AlertRule['mode']) => {
     if (!cfg) return
-    const off = on ? cfg.off.filter((k) => k !== key) : [...cfg.off, key]
+    const off = cfg.off.filter((k) => k !== key)
+    const quiet = cfg.quiet.filter((k) => k !== key)
+    if (mode === 'off') off.push(key)
+    if (mode === 'shown') quiet.push(key)
     try {
-      await api.saveSettings({ alerts: { ...cfg, off } })
+      await api.saveSettings({ alerts: { ...cfg, off, quiet } })
       setErr('')
     } catch (e) {
       setErr(String(e))
@@ -36,7 +39,8 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
     if (g) g[1].push(r)
     else groups.push([r.group, [r]])
   }
-  const offCount = (rules.data || []).filter((r) => !r.on).length
+  const offCount = (rules.data || []).filter((r) => r.mode === 'off').length
+  const quietCount = (rules.data || []).filter((r) => r.mode === 'shown').length
   const test = async () => {
     await api.post('/api/alerts/test', {})
     setTested('A test alert was sent' + (cfg?.voice ? ' and spoken.' : '. Voice is off; turn it on in Settings to hear it.'))
@@ -94,16 +98,31 @@ export function Alerts({ state, settings, reloadSettings }: { state: CommanderSt
           </table>
         </Panel>
       </div>
-      <Panel title="Each rule" actions={offCount ? <Badge tone="warn">{offCount} off</Badge> : <Badge tone="ok">all on</Badge>}>
-        <p className="muted small">Untick a rule to silence it, toast and voice both. Saved at once; the thresholds above still apply to the rest.</p>
+      <Panel
+        title="Each rule"
+        actions={
+          <div className="btn-row">
+            {quietCount > 0 && <Badge>{quietCount} shown only</Badge>}
+            {offCount ? <Badge tone="warn">{offCount} off</Badge> : <Badge tone="ok">none off</Badge>}
+          </div>
+        }
+      >
+        <p className="muted small">
+          Spoken: a toast, and read aloud when voice is on and the alert reaches the voice threshold. Shown: a toast, never spoken. Off: nothing. Saved at once.
+        </p>
         <ErrorLine error={rules.error || err} />
         <div className="rule-groups">
           {groups.map(([g, list]) => (
             <div key={g}>
               <h3>{g}</h3>
               {list.map((r) => (
-                <label key={r.key} className="check">
-                  <input type="checkbox" checked={r.on} disabled={!cfg} onChange={(e) => void toggle(r.key, e.target.checked)} /> {r.label}
+                <label key={r.key} className="rule">
+                  <select value={r.mode} disabled={!cfg} onChange={(e) => void setMode(r.key, e.target.value as AlertRule['mode'])} aria-label={r.label}>
+                    <option value="spoken">spoken</option>
+                    <option value="shown">shown</option>
+                    <option value="off">off</option>
+                  </select>
+                  <span className={r.mode === 'off' ? 'faint' : ''}>{r.label}</span>
                 </label>
               ))}
             </div>

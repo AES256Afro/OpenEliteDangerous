@@ -95,6 +95,7 @@ RULES: list[dict[str, str]] = [
     {"key": "died", "group": "Flight and combat", "label": "Ship destroyed"},
     {"key": "resurrect", "group": "Flight and combat", "label": "Rebuy paid"},
     {"key": "rebuy", "group": "Flight and combat", "label": "Credits against the rebuy on undocking"},
+    {"key": "limpets", "group": "Flight and combat", "label": "Undocking with limpet controllers and no limpets"},
     {"key": "lowfuel", "group": "Travel", "label": "Fuel low (25%, then 20, 15, 10 and 5)"},
     {"key": "routefuel", "group": "Travel", "label": "Plotted route runs dry before a scoopable star"},
     {"key": "nofuel", "group": "Travel", "label": "Out of fuel"},
@@ -372,6 +373,10 @@ class AlertEngine:
                 self._emit(out, "unsold", "info", f"Unsold data aboard: {n_sys} systems, {n_org} organic samples", "It dies with the ship. Sell at the next Universal Cartographics or Vista Genomics.", cooldown=3600, event=name)
         elif name == "Undocked":
             ship = state.current_ship
+            ctrls = sorted({_limpet_word(m.item) for m in ship.modules if "dronecontrol" in m.item.lower()}) if ship else []
+            if ctrls and not state.cargo.get("drones"):
+                self._emit(out, "limpets", "warn", "No limpets aboard", f"This ship has {', '.join(ctrls)} limpet {'controller' if len(ctrls) == 1 else 'controllers'} and the hold has none. Dock again and buy some before the trip.",
+                           speak="No limpets aboard", cooldown=1800, event=name)
             if ship and ship.rebuy:
                 if state.credits < ship.rebuy:
                     self._emit(out, "rebuy", "danger", "Credits below the rebuy", f"{state.credits:,} Cr against {ship.rebuy:,} Cr. One death and the ship is gone or on loan.", speak="Credits below rebuy", cooldown=1800, event=name)
@@ -698,6 +703,16 @@ def npc_intent(msg: str) -> tuple[str, str, str] | None:
     else:
         intent = ""
     return role, intent, f"{role}_{what}"
+
+
+LIMPET_WORDS = {"collection": "collector", "prospector": "prospector", "fueltransfer": "fuel transfer", "repair": "repair", "resourcesiphon": "hatch breaker",
+                "decontamination": "decontamination", "recon": "recon", "unkvesselresearch": "research", "mining": "mining multi", "xeno": "xeno multi",
+                "operations": "operations multi", "rescue": "rescue multi", "universal": "universal multi"}
+
+
+def _limpet_word(item: str) -> str:
+    low = item.lower()
+    return next((w for k, w in LIMPET_WORDS.items() if f"control_{k}" in low or f"control{k}" in low), "limpet")
 
 
 def _sentence(s: str) -> str:

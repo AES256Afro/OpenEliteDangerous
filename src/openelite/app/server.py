@@ -518,8 +518,9 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/alerts/rules")
     async def alerts_rules():
-        off = set(runtime.store.settings.alerts.off)
-        return [{**r, "on": r["key"] not in off} for r in ALERT_RULES]
+        cfg = runtime.store.settings.alerts
+        off, quiet = set(cfg.off), set(cfg.quiet)
+        return [{**r, "on": r["key"] not in off, "mode": "off" if r["key"] in off else "shown" if r["key"] in quiet else "spoken"} for r in ALERT_RULES]
 
     @app.get("/api/engineers")
     async def engineers_api():

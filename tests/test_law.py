@@ -113,3 +113,38 @@ def test_community_goals_join_the_list_and_the_journal():
     assert card["lines"][0] == "Feed the Guards: Goal Port, CG Land, 5 ly. 5 d 19 h left, 50% of the target."
     assert card["lines"][1] == "Your part: 320, top 50%, tier 2 of 8 reached." and card["lines"][-1] == "1 more running."
     assert community.tonight_card([]) is None
+
+
+def test_quiet_rules_show_but_never_speak(tmp_path):
+    from openelite.app.runtime import Runtime
+    from openelite.config import Store
+
+    (tmp_path / "home").mkdir()
+    rt = Runtime(Store(tmp_path / "home"))
+    said: list[str] = []
+    rt.speaker.say = said.append
+    rt.speaker.set_rate = lambda rate: None
+    rt.store.settings.alerts.voice = True
+    rt.store.settings.alerts.voice_min_severity = "info"
+    q = rt.subscribe()
+    a = AlertEngine().on_event({"event": "FSDJump", "StarSystem": "Freeport", "SystemAddress": 7, "SystemSecurity": "$GALAXY_MAP_INFO_state_anarchy;"}, make_state())[0]
+    rt._alert(a)
+    assert q.qsize() == 1 and said == ["Freeport is an anarchy"]
+    rt.store.settings.alerts.quiet = ["anarchy"]
+    rt._alert(a)
+    assert q.qsize() == 2 and len(said) == 1
+
+
+def test_undocking_without_limpets():
+    from openelite.journal.state import ShipModule as Module
+
+    st = make_state()
+    ship = st.current_ship
+    ship.modules.append(Module(slot="Slot05_Size2", item="int_dronecontrol_collection_size1_class1"))
+    ship.modules.append(Module(slot="Slot06_Size3", item="int_multidronecontrol_mining_size3_classa"))
+    st.credits = 10**9
+    st.cargo = {}
+    out = AlertEngine().on_event({"event": "Undocked", "StationName": "Test Port"}, st)
+    assert [a.key for a in out] == ["limpets"] and "collector, mining multi limpet controllers" in out[0].detail
+    st.cargo = {"drones": 8}
+    assert AlertEngine().on_event({"event": "Undocked", "StationName": "Test Port"}, st) == []

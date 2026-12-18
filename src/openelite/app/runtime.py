@@ -321,7 +321,7 @@ class Runtime:
             return
         if SEVERITY.get(a.severity, 0) >= SEVERITY.get(cfg.min_severity, 0):
             self._publish({"type": "alert", "alert": a.as_dict()})
-        if cfg.voice and SEVERITY.get(a.severity, 0) >= SEVERITY.get(cfg.voice_min_severity, 1):
+        if cfg.voice and rule_of(a.key) not in cfg.quiet and SEVERITY.get(a.severity, 0) >= SEVERITY.get(cfg.voice_min_severity, 1):
             self.speaker.set_rate(cfg.voice_rate)
             self.speaker.say(a.speak or a.title)
 
