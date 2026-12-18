@@ -80,7 +80,7 @@ export function Commander({ state }: { state: CommanderState }) {
             </div>
           </Panel>
           {state.powerplay.power && (
-            <Panel title="Powerplay">
+            <Panel title="Powerplay" actions={<a href="#/engineering/powerplay">Module unlocks by rank</a>}>
               <KV
                 rows={[
                   ['Power', state.powerplay.power],

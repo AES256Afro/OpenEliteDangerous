@@ -1,0 +1,189 @@
+# Powerplay 2.0: rank thresholds, the twelve Powers with their benefits in their own territory, and
+# the twelve Power modules with the rank at which each Power unlocks each one.
+# Sources: docs/research/engineering-and-materials.md section 1.4 (Fandom "Powerplay", Power Module
+# Unlock Matrix, read 2026-12-17; community-collected, not checked in game) and
+# docs/research/activities-metas-loadouts.md section 1.13 (benefits, rank benefits, merit rates).
+# merit_rates are community figures from late 2024 to 2025 and are not verified. Module class, mount,
+# damage type and price come from the vendored coriolis-data. Built by a one-off script from those tables.
+
+ranks:
+  thresholds: {2: 2000, 3: 5000, 4: 9000, 5: 15000}
+  per_rank_after_5: 8000
+  rebuy_off: {2: 20, 8: 40, 17: 60, 27: 80, 36: 100}
+  module_ranks: [34, 39, 44, 50, 57, 63, 70, 76, 83, 88, 91, 97]
+powers:
+- name: Aisling Duval
+  short: Aisling
+  allegiance: Empire
+  hq: Cubeo
+  benefits:
+  - {text: +100% minor faction reputation gain, kind: reputation}
+  - {text: +200% search and rescue payout, kind: rescue}
+- name: Archon Delaine
+  short: Delaine
+  allegiance: Independent
+  hq: Harma
+  benefits:
+  - {text: +30% black market profits, kind: smuggling}
+  - {text: -100% bounty value placed on you in Power territory, kind: piracy}
+- name: Arissa Lavigny-Duval
+  short: ALD
+  allegiance: Empire
+  hq: Kamadhenu
+  benefits:
+  - {text: +100% bounty payout, kind: bounty}
+  - {text: -30% weapon module cost, kind: weapons}
+- name: Denton Patreus
+  short: Patreus
+  allegiance: Empire
+  hq: Eotienses
+  benefits:
+  - {text: +80% bounty payout, kind: bounty}
+  - {text: -90% rearm, kind: weapons}
+  - {text: -40% weapon module cost, kind: weapons}
+- name: Edmund Mahon
+  short: Mahon
+  allegiance: Alliance
+  hq: Gateway
+  benefits:
+  - {text: +100% reputation gain, kind: reputation}
+  - {text: +50% trade bond on rare goods, kind: trade}
+  - {text: +25% trade bond on sales, kind: trade}
+- name: Felicia Winters
+  short: Winters
+  allegiance: Federation
+  hq: Rhea
+  benefits:
+  - {text: +60% food and medicine profits, kind: trade}
+  - {text: +100% reputation gain, kind: reputation}
+  - {text: +100% salvage profits, kind: salvage}
+- name: Jerome Archer
+  short: Archer
+  allegiance: Federation
+  hq: Nanomam
+  benefits:
+  - {text: +100% bounty payout, kind: bounty}
+  - {text: -30% weapon module cost, kind: weapons}
+- name: Li Yong-Rui
+  short: LYR
+  allegiance: Independent
+  hq: Lembava
+  benefits:
+  - {text: +100% exploration data sales, kind: exploration}
+  - {text: '-100% rearm, refuel and repair', kind: upkeep}
+  - {text: +25% trade bond on sales, kind: trade}
+- name: Nakato Kaine
+  short: Kaine
+  allegiance: Alliance
+  hq: Tionisla
+  benefits:
+  - {text: +50% mining profits, kind: mining}
+  - {text: +150% reputation gain, kind: reputation}
+  - {text: +120% search and rescue payout, kind: rescue}
+- name: Pranav Antal
+  short: Antal
+  allegiance: Independent
+  hq: Polevnic
+  benefits:
+  - {text: +150% reputation gain, kind: reputation}
+  - {text: +30% organics data sales (one guide says +50%), kind: exobiology}
+  - {text: +50% technology profits, kind: trade}
+- name: Yuri Grom
+  short: Grom
+  allegiance: Independent
+  hq: Clayakarma
+  benefits:
+  - {text: +60% bounty payout, kind: bounty}
+  - {text: +15% exploration data sales, kind: exploration}
+  - {text: +15% trade bond, kind: trade}
+  - {text: -30% weapon module cost, kind: weapons}
+- name: Zemina Torval
+  short: Torval
+  allegiance: Empire
+  hq: Synteini
+  benefits:
+  - {text: +45% mining profits, kind: mining}
+  - {text: +50% Imperial Slaves profits, kind: trade}
+  - {text: +20% trade bond on sales, kind: trade}
+modules:
+- key: advanced-plasma
+  name: Advanced Plasma Accelerator
+  symbols: [hpt_plasmaaccelerator_fixed_large_advanced]
+  what: 'Class 3 fixed plasma accelerator: absolute, kinetic and thermal damage, 300 rounds in clips of 20. 4,119,120 Cr.'
+  ranks: {Aisling Duval: 44, Archon Delaine: 57, Arissa Lavigny-Duval: 39, Denton Patreus: 34, Edmund Mahon: 76, Felicia Winters: 83, Jerome Archer: 70,
+    Li Yong-Rui: 97, Nakato Kaine: 83, Pranav Antal: 97, Yuri Grom: 44, Zemina Torval: 39}
+- key: concord
+  name: Concord Cannon
+  symbols: [hpt_cannon_gimbal_medium_burst]
+  what: Class 2 gimballed cannon, kinetic damage. 314,620 Cr.
+  ranks: {Aisling Duval: 63, Archon Delaine: 88, Arissa Lavigny-Duval: 76, Denton Patreus: 83, Edmund Mahon: 39, Felicia Winters: 50, Jerome Archer: 63,
+    Li Yong-Rui: 50, Nakato Kaine: 34, Pranav Antal: 70, Yuri Grom: 88, Zemina Torval: 97}
+- key: containment
+  name: Containment Missile
+  symbols: [hpt_dumbfiremissilerack_fixed_medium_lasso]
+  what: 'Class 2 fixed dumbfire missile rack, listed in outfitting as Rocket Propelled FSD Disruptor: explosive damage that disrupts the target''s
+    frame shift drive. 1,951,040 Cr.'
+  ranks: {Aisling Duval: 76, Archon Delaine: 39, Arissa Lavigny-Duval: 83, Denton Patreus: 63, Edmund Mahon: 63, Felicia Winters: 70, Jerome Archer: 44,
+    Li Yong-Rui: 70, Nakato Kaine: 63, Pranav Antal: 44, Yuri Grom: 34, Zemina Torval: 57}
+- key: cytoscrambler
+  name: Cytoscrambler
+  symbols: [hpt_pulselaserburst_fixed_small_scatter]
+  what: Class 1 fixed burst laser, thermal damage. 8,800 Cr.
+  ranks: {Aisling Duval: 97, Archon Delaine: 34, Arissa Lavigny-Duval: 88, Denton Patreus: 97, Edmund Mahon: 97, Felicia Winters: 97, Jerome Archer: 76,
+    Li Yong-Rui: 88, Nakato Kaine: 91, Pranav Antal: 76, Yuri Grom: 97, Zemina Torval: 88}
+- key: enforcer
+  name: Enforcer Cannon
+  symbols: [hpt_multicannon_fixed_small_strong]
+  what: Class 1 fixed multi-cannon, kinetic damage. 13,980 Cr.
+  ranks: {Aisling Duval: 83, Archon Delaine: 76, Arissa Lavigny-Duval: 57, Denton Patreus: 76, Edmund Mahon: 50, Felicia Winters: 76, Jerome Archer: 50,
+    Li Yong-Rui: 39, Nakato Kaine: 57, Pranav Antal: 34, Yuri Grom: 50, Zemina Torval: 70}
+- key: imperial-hammer
+  name: Imperial Hammer
+  symbols: [hpt_railgun_fixed_medium_burst]
+  what: 'Class 2 fixed rail gun that fires in bursts of three: thermal and kinetic damage. 619,200 Cr.'
+  ranks: {Aisling Duval: 39, Archon Delaine: 91, Arissa Lavigny-Duval: 34, Denton Patreus: 44, Edmund Mahon: 88, Felicia Winters: 88, Jerome Archer: 88,
+    Li Yong-Rui: 76, Nakato Kaine: 76, Pranav Antal: 91, Yuri Grom: 76, Zemina Torval: 44}
+- key: mining-lance
+  name: Mining Lance
+  symbols: [hpt_mininglaser_fixed_small_advanced]
+  what: Class 1 fixed mining laser, thermal damage. 13,600 Cr.
+  ranks: {Aisling Duval: 50, Archon Delaine: 70, Arissa Lavigny-Duval: 44, Denton Patreus: 39, Edmund Mahon: 83, Felicia Winters: 91, Jerome Archer: 97,
+    Li Yong-Rui: 83, Nakato Kaine: 97, Pranav Antal: 57, Yuri Grom: 91, Zemina Torval: 34}
+- key: pacifier
+  name: Pacifier Frag-Cannon
+  symbols: [hpt_slugshot_fixed_large_range]
+  what: Class 3 fixed fragment cannon, kinetic damage. 1,751,040 Cr.
+  ranks: {Aisling Duval: 91, Archon Delaine: 44, Arissa Lavigny-Duval: 97, Denton Patreus: 88, Edmund Mahon: 91, Felicia Winters: 39, Jerome Archer: 34,
+    Li Yong-Rui: 91, Nakato Kaine: 88, Pranav Antal: 83, Yuri Grom: 57, Zemina Torval: 76}
+- key: pack-hound
+  name: Pack-Hound Missile Rack
+  symbols: [hpt_drunkmissilerack_fixed_medium]
+  what: Class 2 fixed missile rack that fires swarms of seeker missiles, explosive damage. 768,600 Cr.
+  ranks: {Aisling Duval: 70, Archon Delaine: 63, Arissa Lavigny-Duval: 63, Denton Patreus: 57, Edmund Mahon: 44, Felicia Winters: 63, Jerome Archer: 57,
+    Li Yong-Rui: 34, Nakato Kaine: 44, Pranav Antal: 39, Yuri Grom: 39, Zemina Torval: 63}
+- key: prismatic
+  name: Prismatic Shield Generator
+  symbols: [int_shieldgenerator_size1_class5_strong, int_shieldgenerator_size2_class5_strong, int_shieldgenerator_size3_class5_strong, int_shieldgenerator_size4_class5_strong,
+    int_shieldgenerator_size5_class5_strong, int_shieldgenerator_size6_class5_strong, int_shieldgenerator_size7_class5_strong, int_shieldgenerator_size8_class5_strong]
+  what: A-rated shield generator in sizes 1 to 8, about 20% more shielding than a standard A-rated generator at roughly double the mass. 5A costs
+    7,655,930 Cr, 7A 76,933,670 Cr.
+  ranks: {Aisling Duval: 34, Archon Delaine: 83, Arissa Lavigny-Duval: 50, Denton Patreus: 50, Edmund Mahon: 57, Felicia Winters: 57, Jerome Archer: 83,
+    Li Yong-Rui: 63, Nakato Kaine: 70, Pranav Antal: 88, Yuri Grom: 70, Zemina Torval: 50}
+- key: pulse-disruptor
+  name: Pulse Disruptor
+  symbols: [hpt_pulselaser_fixed_medium_disruptor]
+  what: Class 2 fixed pulse laser, thermal damage. 26,400 Cr.
+  ranks: {Aisling Duval: 88, Archon Delaine: 50, Arissa Lavigny-Duval: 91, Denton Patreus: 91, Edmund Mahon: 70, Felicia Winters: 34, Jerome Archer: 39,
+    Li Yong-Rui: 57, Nakato Kaine: 50, Pranav Antal: 50, Yuri Grom: 63, Zemina Torval: 91}
+- key: retributor
+  name: Retributor
+  symbols: [hpt_beamlaser_fixed_small_heat]
+  what: Class 1 fixed beam laser, thermal damage. 56,150 Cr.
+  ranks: {Aisling Duval: 57, Archon Delaine: 97, Arissa Lavigny-Duval: 70, Denton Patreus: 70, Edmund Mahon: 34, Felicia Winters: 44, Jerome Archer: 91,
+    Li Yong-Rui: 44, Nakato Kaine: 39, Pranav Antal: 63, Yuri Grom: 83, Zemina Torval: 83}
+merit_rates:
+- {activity: Bounty hunting at a high or hazardous resource site in Power systems, per_hour: 8000, kind: bounty}
+- {activity: Power Conflict Zones in marked systems, per_hour: 10000, kind: combat}
+- {activity: Rare goods and high-value commodities sold in Acquisition systems, per_hour: 6000, up_to: 20000, kind: trade}
+- {activity: Platinum mining sold in your own Fortified or Stronghold systems, per_hour: 40000, up_to: 75000, kind: mining, note: 'claims from
+    December 2024 and January 2025, before later balance changes'}

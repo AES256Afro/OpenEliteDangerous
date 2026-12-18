@@ -956,3 +956,49 @@ export interface BrokersView {
   sco_item: { name: string; what: string } | null
   unlocks_seen: number
 }
+
+export interface PowerModuleStep {
+  key: string
+  name: string
+  what: string
+  rank: number
+  merits: number
+  to_go: number
+  status: 'unlocked' | 'next' | 'locked'
+  owned: string
+}
+
+export interface PowerRow {
+  name: string
+  short: string
+  allegiance: string
+  hq: string
+  benefits: { text: string; kind: string }[]
+  pledged: boolean
+  order: PowerModuleStep[]
+  rank_all: number | null
+  merits_all: number | null
+}
+
+export interface PowerplayView {
+  pledge: {
+    power: string
+    rank: number
+    merits: number
+    hours_pledged: number | null
+    next_rank: number
+    next_rank_merits: number
+    to_next_rank: number
+    assignments_first: boolean
+    rebuy_now: number
+    rebuy_next: { rank: number; pct: number } | null
+    unlocked: number
+    next_module: PowerModuleStep | null
+  } | null
+  want: string[]
+  advice: string
+  powers: PowerRow[]
+  modules: { key: string; name: string; what: string; ranks: Record<string, number> }[]
+  earliest: Record<string, { rank: number; powers: string[] }>
+  merit_rates: { activity: string; per_hour: number; up_to?: number; kind: string; note?: string }[]
+}

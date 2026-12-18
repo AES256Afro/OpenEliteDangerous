@@ -28,6 +28,7 @@ from openelite.advisor import loadouts as lo
 from openelite.advisor.activities import activities_index, activity_detail
 from openelite.advisor.brokers import brokers_view
 from openelite.advisor.engineering import engineers as engineers_view
+from openelite.advisor.powerplay import powerplay_view
 from openelite.advisor.system_story import from_journal, story
 from openelite.advisor.tips import tips_view
 from openelite.advisor.tonight import tonight
@@ -575,6 +576,10 @@ def create_app(runtime: Runtime) -> FastAPI:
     @app.get("/api/engineering/brokers")
     async def engineering_brokers():
         return brokers_view(runtime.snapshot())
+
+    @app.get("/api/engineering/powerplay")
+    async def engineering_powerplay(want: str = ""):
+        return powerplay_view(runtime.snapshot(), [w for w in want.split(",") if w])
 
     @app.get("/api/engineering/wishlist")
     async def engineering_wishlist():

@@ -4,6 +4,7 @@ import { num } from '../format'
 import type { CommanderState } from '../types'
 import { Badge, Bar, Empty, ErrorLine, Ext, Panel, Stat, Tabs, useFetch } from '../ui'
 import { Brokers } from './Brokers'
+import { Powerplay } from './Powerplay'
 import { blueprintName } from './Ships'
 
 interface EngRow {
@@ -112,7 +113,7 @@ function pickLabel(p: Pick): string {
 }
 
 export function Engineering({ state, route, nav }: { state: CommanderState; route: string[]; nav: (to: string) => void }) {
-  const tab = (route[1] === 'wishlist' || route[1] === 'brokers' ? route[1] : 'ship') as 'ship' | 'wishlist' | 'brokers'
+  const tab = (['wishlist', 'brokers', 'powerplay'].includes(route[1]) ? route[1] : 'ship') as 'ship' | 'wishlist' | 'brokers' | 'powerplay'
   const shipId = route[1] === 'ship' && route[2] ? Number(route[2]) : state.current_ship_id
   const [role, setRole] = useState<Role>('general')
   const [version, setVersion] = useState(0)
@@ -132,6 +133,7 @@ export function Engineering({ state, route, nav }: { state: CommanderState; rout
           { key: 'ship', label: 'Finish this ship' },
           { key: 'wishlist', label: 'Wishlist and shopping list', count: wish.data?.summary.entries },
           { key: 'brokers', label: 'Technology brokers' },
+          { key: 'powerplay', label: 'Powerplay modules' },
         ]}
         value={tab}
         onChange={(k) => nav(k === 'ship' ? `engineering/ship/${shipId ?? ''}` : `engineering/${k}`)}
@@ -170,6 +172,8 @@ export function Engineering({ state, route, nav }: { state: CommanderState; rout
         </>
       ) : tab === 'brokers' ? (
         <Brokers version={state.version} />
+      ) : tab === 'powerplay' ? (
+        <Powerplay version={state.version} want={(route[2] || '').split(',').filter(Boolean)} nav={nav} />
       ) : (
         <WishlistView plan={wish.data} error={wish.error} onChange={() => setVersion((v) => v + 1)} nav={nav} />
       )}

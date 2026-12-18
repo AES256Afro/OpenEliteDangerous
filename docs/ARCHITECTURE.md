@@ -43,7 +43,7 @@ Elite Dangerous ──writes──> %USERPROFILE%\Saved Games\Frontier Developme
 
 ## Knowledge base
 
-`kb/materials.yaml` (143 materials with caps), `kb/engineers.yaml` (25 ship and 13 Odyssey engineers with evaluable invite checks), `kb/material_sources.yaml` (sites with coordinates), `kb/bgs.yaml` (governments, states, HGE tables), `kb/brokers.yaml` (technology broker items with costs and the module symbols that prove an unlock), `kb/vendor/` (EDCD coriolis-data modifications and FDevIDs CSVs at pinned commits, see `kb/vendor/SOURCES.md`). Every file states its sources. The research behind them is under `docs/research/`.
+`kb/materials.yaml` (143 materials with caps), `kb/engineers.yaml` (25 ship and 13 Odyssey engineers with evaluable invite checks), `kb/material_sources.yaml` (sites with coordinates), `kb/bgs.yaml` (governments, states, HGE tables), `kb/brokers.yaml` (technology broker items with costs and the module symbols that prove an unlock), `kb/powerplay.yaml` (Power module unlock ranks per Power, rank thresholds, Power benefits), `kb/vendor/` (EDCD coriolis-data modifications and FDevIDs CSVs at pinned commits, see `kb/vendor/SOURCES.md`). Every file states its sources. The research behind them is under `docs/research/`.
 
 ## Build and run
 

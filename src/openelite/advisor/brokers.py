@@ -55,7 +55,7 @@ def cost_rows(cost: list[dict[str, Any]], have: dict[str, int], cargo: dict[str,
     return rows
 
 
-def _owned(state: CommanderState) -> list[tuple[str, str]]:
+def owned_modules(state: CommanderState) -> list[tuple[str, str]]:
     """Every module the commander owns with where it is: (symbol, "fitted on X" or "stored at Y")."""
     out = []
     for ship in state.ships.values():
@@ -141,7 +141,7 @@ def brokers_view(state: CommanderState) -> dict[str, Any]:
     kb = load("brokers")
     notes = kb.get("commodity_notes") or {}
     have = _have(state)
-    owned = _owned(state)
+    owned = owned_modules(state)
     unlocks = list(state.broker_unlocks)
     items = []
     for it in kb.get("items", []):
