@@ -27,7 +27,7 @@ ROLES: dict[str, set[str]] = {
 }
 
 CARDS: list[dict[str, Any]] = [
-    {"key": "relax", "title": "Relax: jump and scan", "tag": "low effort", "view": "activities/exploration"},
+    {"key": "relax", "title": "Relax: jump and scan", "tag": "low effort", "view": "exploration"},
     {"key": "mine", "title": "Mine", "tag": "credits", "view": "activities/mining"},
     {"key": "exobio", "title": "Exobiology", "tag": "Odyssey", "view": "exobiology"},
     {"key": "fight", "title": "Fight", "tag": "bounties", "view": "activities/combat"},
@@ -83,7 +83,13 @@ def tonight(state: CommanderState) -> list[dict[str, Any]]:
                 lines.append("No fuel scoop fitted: fit one before a long loop.")
             if cur and not _has(cur, "int_detailedsurfacescanner"):
                 lines.append("No detailed surface scanner: mapping pays most of the money.")
-            ready = "Pick a direction, see the scoopable stars and the tips"
+            if state.unsold_exploration:
+                # Imported here so the advisor loads only when there is data to price.
+                from openelite.advisor.exploration import unsold
+
+                u = unsold(state)
+                lines.append(f"Data aboard from {len(u['systems'])} system{'s' if len(u['systems']) != 1 else ''} worth {u['value'] / 1e6:.1f}M Cr.")
+            ready = "What each body pays, which to map, a Road to Riches loop"
         elif key == "mine":
             miners = _owned_for(state, "mine")
             if cur and cur.ship_type in ROLES["mine"] and _has(cur, "hpt_mininglaser"):

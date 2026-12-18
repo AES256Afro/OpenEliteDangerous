@@ -1,0 +1,182 @@
+{
+ "job": "RR1",
+ "state": "completed",
+ "status": "ok",
+ "parameters": {
+  "avoid_thargoids": 1,
+  "loop": 1,
+  "max_distance": "10000",
+  "max_results": "8",
+  "min_value": "300000",
+  "radius": "50",
+  "range": "54",
+  "source": {
+   "id64": 3238296097059,
+   "name": "Colonia",
+   "x": -9530.5,
+   "y": -910.28125,
+   "z": 19808.125
+  },
+  "use_mapping_value": "1"
+ },
+ "result": [
+  {
+   "name": "Colonia",
+   "id64": "3238296097059",
+   "jumps": 1,
+   "x": -9530.5,
+   "y": -910.28125,
+   "z": 19808.125,
+   "bodies": []
+  },
+  {
+   "name": "Eol Prou NR-L c8-152",
+   "id64": "41849321693770",
+   "jumps": 1,
+   "x": -9524.34375,
+   "y": -953.96875,
+   "z": 19793.03125,
+   "bodies": [
+    {
+     "distance_to_arrival": 278.441871,
+     "estimated_mapping_value": 695873,
+     "estimated_scan_value": 160586,
+     "id64": "468416210568225354",
+     "is_terraformable": true,
+     "name": "Eol Prou NR-L c8-152 A 6",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 279.000219,
+     "estimated_mapping_value": 719551,
+     "estimated_scan_value": 166050,
+     "id64": "432387413549261386",
+     "is_terraformable": true,
+     "name": "Eol Prou NR-L c8-152 A 5",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 498.791435,
+     "estimated_mapping_value": 1205440,
+     "estimated_scan_value": 278178,
+     "id64": "504445007587189322",
+     "is_terraformable": false,
+     "name": "Eol Prou NR-L c8-152 A 7",
+     "subtype": "Earth-like world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 3370.724724,
+     "estimated_mapping_value": 647744,
+     "estimated_scan_value": 149479,
+     "id64": "864732977776829002",
+     "is_terraformable": true,
+     "name": "Eol Prou NR-L c8-152 B 3",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 3520.847467,
+     "estimated_mapping_value": 652508,
+     "estimated_scan_value": 150578,
+     "id64": "900761774795792970",
+     "is_terraformable": true,
+     "name": "Eol Prou NR-L c8-152 B 4",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 3874.489824,
+     "estimated_mapping_value": 400952,
+     "estimated_scan_value": 92527,
+     "id64": "936790571814756938",
+     "is_terraformable": false,
+     "name": "Eol Prou NR-L c8-152 B 5",
+     "subtype": "Water world",
+     "type": "Planet"
+    }
+   ]
+  },
+  {
+   "name": "Eol Prou RS-T d3-555",
+   "id64": "19078135484707",
+   "jumps": 1,
+   "x": -9555.9375,
+   "y": -941.6875,
+   "z": 19811.09375,
+   "bodies": [
+    {
+     "distance_to_arrival": 446.472129,
+     "estimated_mapping_value": 665728,
+     "estimated_scan_value": 153629,
+     "id64": "288249454287196451",
+     "is_terraformable": true,
+     "name": "Eol Prou RS-T d3-555 A 5",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 645.205475,
+     "estimated_mapping_value": 1102879,
+     "estimated_scan_value": 254510,
+     "id64": "324278251306160419",
+     "is_terraformable": true,
+     "name": "Eol Prou RS-T d3-555 A 6",
+     "subtype": "Water world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 775.198911,
+     "estimated_mapping_value": 1155683,
+     "estimated_scan_value": 266696,
+     "id64": "360307048325124387",
+     "is_terraformable": true,
+     "name": "Eol Prou RS-T d3-555 A 7",
+     "subtype": "Water world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 5262.963432,
+     "estimated_mapping_value": 720563,
+     "estimated_scan_value": 166283,
+     "id64": "432364642363052323",
+     "is_terraformable": true,
+     "name": "Eol Prou RS-T d3-555 B 2",
+     "subtype": "High metal content world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 5576.863408,
+     "estimated_mapping_value": 1124009,
+     "estimated_scan_value": 259386,
+     "id64": "504422236400980259",
+     "is_terraformable": true,
+     "name": "Eol Prou RS-T d3-555 B 3",
+     "subtype": "Water world",
+     "type": "Planet"
+    },
+    {
+     "distance_to_arrival": 5611.293331,
+     "estimated_mapping_value": 1242524,
+     "estimated_scan_value": 286736,
+     "id64": "540451033419944227",
+     "is_terraformable": true,
+     "name": "Eol Prou RS-T d3-555 B 4",
+     "subtype": "Water world",
+     "type": "Planet"
+    }
+   ]
+  },
+  {
+   "name": "Colonia",
+   "id64": "3238296097059",
+   "jumps": 1,
+   "x": -9530.5,
+   "y": -910.28125,
+   "z": 19808.125,
+   "bodies": []
+  }
+ ]
+}

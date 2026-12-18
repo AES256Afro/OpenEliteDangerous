@@ -200,7 +200,12 @@ class AlertEngine:
             if cls in VALUABLE_PLANETS or tf == "Terraformable":
                 fresh = not ev.get("WasDiscovered")
                 what = cls if cls in VALUABLE_PLANETS else f"terraformable {cls.lower()}"
-                self._emit(out, f"body:{ev.get('BodyName')}", "info", f"{'Undiscovered ' if fresh else ''}{what}: {ev.get('BodyName')}", "Map it with the surface scanner; this is where exploration money is.", speak=f"{'Undiscovered ' if fresh else ''}{what}", cooldown=5, event=name)
+                # Imported here so the alert module stays free of the advisor at startup.
+                from openelite.advisor.exploration import body_value
+
+                worth = body_value(planet=cls, terraform=tf, mass=float(ev.get("MassEM") or 0), first_discovery=fresh,
+                                   mapped=True, first_mapped=not ev.get("WasMapped", True), efficient=True, odyssey=not state.session.game_version.startswith("3."))
+                self._emit(out, f"body:{ev.get('BodyName')}", "info", f"{'Undiscovered ' if fresh else ''}{what}: {ev.get('BodyName')}", f"Worth about {worth / 1e6:.1f}M Cr mapped with no more probes than the target.", speak=f"{'Undiscovered ' if fresh else ''}{what}", cooldown=5, event=name)
         elif name == "FSSSignalDiscovered":
             if "VeryValuableSalvage" in str(ev.get("USSType") or ""):
                 self._emit(out, "hge", "info", "High grade emissions in this system", f"Threat {ev.get('ThreatLevel', '?')}. Grade 5 materials; the faction's allegiance and state decide which.", speak="High grade emissions", cooldown=120, event=name)

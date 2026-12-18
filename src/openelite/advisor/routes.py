@@ -75,15 +75,19 @@ def build_form(kind: str, req: dict[str, Any], params: dict[str, Any] | None) ->
     """The form Spansh expects. Raises ValueError with a sentence for the page when something is missing."""
     src, dst = (req.get("source") or "").strip(), (req.get("destination") or "").strip()
     flag = lambda v: "1" if v else "0"  # noqa: E731
-    if not src or (not dst and kind != "exobiology"):
+    loops = ("exobiology", "riches")
+    if not src or (not dst and kind not in loops):
         raise ValueError("A route needs a start and a destination.")
-    if kind == "exobiology":
+    if kind in loops:
         rng = float(req.get("range") or (params or {}).get("jump_range") or 0)
         if rng <= 0:
-            raise ValueError("The exobiology route needs a jump range.")
+            raise ValueError(f"The {'exobiology' if kind == 'exobiology' else 'Road to Riches'} route needs a jump range.")
+        default_min = 1_000_000 if kind == "exobiology" else 300_000
         form = [("from", src), ("range", f"{rng:g}"), ("radius", str(int(req.get("radius") or 25))),
-                ("max_results", str(int(req.get("max_results") or 10))), ("min_value", str(int(req.get("min_value") or 1_000_000))),
+                ("max_results", str(int(req.get("max_results") or 10))), ("min_value", str(int(req.get("min_value") or default_min))),
                 ("avoid_thargoids", "1"), ("loop", flag(req.get("loop", True) and not dst))]
+        if kind == "riches":
+            form.append(("use_mapping_value", flag(req.get("use_mapping_value", True))))
         if dst:
             form.append(("to", dst))
         if req.get("max_distance"):
@@ -132,8 +136,9 @@ def normalise(kind: str, result: dict[str, Any]) -> dict[str, Any]:
             })
         total = int(result.get("total_jumps") or max(0, len(path) - 1))
         distance = float(result.get("distance") or 0)
-    elif kind == "exobiology":
-        # A list of systems to visit, each with the bodies and the species other commanders found there.
+    elif kind in ("exobiology", "riches"):
+        # A list of systems to visit, each with its bodies: the species other commanders found there, or the
+        # scan and mapping value of the bodies worth the trip.
         prev = None
         total = 0
         distance = 0.0
@@ -141,12 +146,16 @@ def normalise(kind: str, result: dict[str, Any]) -> dict[str, Any]:
             d = math.dist((prev["x"], prev["y"], prev["z"]), (s["x"], s["y"], s["z"])) if prev else 0.0
             bodies = []
             for b in s.get("bodies") or []:
+                common = {"name": b.get("name", ""), "distance_ls": round(float(b.get("distance_to_arrival") or 0)), "subtype": b.get("subtype", "")}
+                if kind == "riches":
+                    scan, mapped = int(b.get("estimated_scan_value") or 0), int(b.get("estimated_mapping_value") or 0)
+                    bodies.append({**common, "species": [], "scan_value": scan, "mapping_value": mapped,
+                                   "terraformable": bool(b.get("is_terraformable")), "value": max(scan, mapped)})
+                    continue
                 marks = [{"name": m.get("subtype", ""), "genus": m.get("type", ""), "value": int(m.get("value") or 0), "count": int(m.get("count") or 0)}
                          for m in b.get("landmarks") or [] if int(m.get("value") or 0) > 0]
                 if marks:
-                    bodies.append({"name": b.get("name", ""), "distance_ls": round(float(b.get("distance_to_arrival") or 0)),
-                                   "subtype": b.get("subtype", ""), "species": sorted(marks, key=lambda m: -m["value"]),
-                                   "value": sum(m["value"] for m in marks)})
+                    bodies.append({**common, "species": sorted(marks, key=lambda m: -m["value"]), "value": sum(m["value"] for m in marks)})
             bodies.sort(key=lambda b: -b["value"])
             jumps = int(s.get("jumps") or 0) if i else 0
             total += jumps
@@ -287,11 +296,13 @@ def view(state: CommanderState, store: RouteStore) -> dict[str, Any]:
         warnings.append("The neutron plotter does not plan fuel. Scoop at every star you can between neutron stars, or plot jump by jump if the tank is small.")
     if r["kind"] == "exobiology":
         warnings.append("These species were found and shared by other commanders, so the first-logged bonus on these bodies is gone. Values are base pay.")
+    if r["kind"] == "riches":
+        warnings.append("Values are Spansh's estimates for bodies someone has already discovered and mapped. Mapping with no more probes than the target adds 25%, and where you are the first to map a body it pays about 2.4 times the mapped figure.")
     out["route"] = {
         **{k: r.get(k) for k in ("kind", "job", "state", "error", "source", "destination", "via", "ship", "total_jumps", "distance", "spansh_url", "created_at")},
         "reached": reached,
         "next": nxt,
-        "jumps_left": (sum(int(p.get("jumps") or 0) for p in path[reached + 1:]) if r["kind"] == "exobiology" else max(0, len(path) - 1 - reached)) if path else None,
+        "jumps_left": (sum(int(p.get("jumps") or 0) for p in path[reached + 1:]) if r["kind"] in ("exobiology", "riches") else max(0, len(path) - 1 - reached)) if path else None,
         "path": path,
         "permits": permits,
         "warnings": warnings,

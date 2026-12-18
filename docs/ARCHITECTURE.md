@@ -9,7 +9,8 @@ Elite Dangerous ──writes──> %USERPROFILE%\Saved Games\Frontier Developme
                                               ▼
   openelite (Python 3.13) ─────────────────────────────────────────────────────────────
   │ journal/   paths, reader (tail), state (CommanderState.apply)                      │
-  │ advisor/   tonight, worth_doing, engineering, system_story, alerts, routes, exobio │
+  │ advisor/   tonight, worth_doing, engineering, system_story, alerts, routes,        │
+  │            exploration, exobiology                                                 │
   │ kb/        YAML knowledge + vendored data (coriolis-data, FDevIDs, edcas exobio)   │
   │ sources/   http cache, edsm, galnet, spansh (search, routes), inara, eddn, capi    │
   │ app/       runtime (replay + tail + pubsub), server (FastAPI), voice, window       │

@@ -1026,11 +1026,20 @@ export interface RouteStop {
   inject?: number
   jumps?: number
   value?: number
-  bodies?: { name: string; distance_ls: number; subtype: string; value: number; species: { name: string; genus: string; value: number; count: number }[] }[]
+  bodies?: {
+    name: string
+    distance_ls: number
+    subtype: string
+    value: number
+    species: { name: string; genus: string; value: number; count: number }[]
+    scan_value?: number
+    mapping_value?: number
+    terraformable?: boolean
+  }[]
 }
 
 export interface ActiveRoute {
-  kind: 'neutron' | 'galaxy' | 'exobiology'
+  kind: 'neutron' | 'galaxy' | 'exobiology' | 'riches'
   job: string
   state: 'running' | 'ready' | 'error'
   error: string

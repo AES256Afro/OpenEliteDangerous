@@ -219,8 +219,9 @@ def bodies_page_url(search_reference: str) -> str:
 ROUTE = f"{BASE}/api/route"
 GENERIC_ROUTE = f"{BASE}/api/generic/route"
 EXOBIOLOGY_ROUTE = f"{BASE}/api/exobiology/route"
-ROUTE_URLS = {"neutron": ROUTE, "galaxy": GENERIC_ROUTE, "exobiology": EXOBIOLOGY_ROUTE}
-ROUTE_PAGES = {"neutron": "plotter", "galaxy": "exact-plotter", "exobiology": "exobiology"}
+RICHES_ROUTE = f"{BASE}/api/riches/route"
+ROUTE_URLS = {"neutron": ROUTE, "galaxy": GENERIC_ROUTE, "exobiology": EXOBIOLOGY_ROUTE, "riches": RICHES_ROUTE}
+ROUTE_PAGES = {"neutron": "plotter", "galaxy": "exact-plotter", "exobiology": "exobiology", "riches": "riches"}
 RESULTS = f"{BASE}/api/results/"
 
 
@@ -229,7 +230,7 @@ class SpanshError(Exception):
 
 
 def queue_route(cache: Cache, kind: str, form: list[tuple[str, str]]) -> str:
-    """Queue a neutron, galaxy plotter ("galaxy") or exobiology route and return the job id."""
+    """Queue a neutron, galaxy plotter ("galaxy"), exobiology or Road to Riches ("riches") route and return the job id."""
     r = cache.live(
         "POST", ROUTE_URLS[kind],
         content=urlencode(form), headers={"Content-Type": "application/x-www-form-urlencoded"},

@@ -18,6 +18,13 @@ from openelite.kb.names import rank_name, ship_name
 SUPERPOWER_RANKS = {"Empire": "Imperial Navy", "Federation": "Federal Navy"}
 
 
+def _explo_value(state: CommanderState) -> int:
+    # Imported here so the advisor loads only when there is data to price.
+    from openelite.advisor.exploration import unsold
+
+    return int(unsold(state)["value"])
+
+
 def _item(
     key: str,
     severity: str,
@@ -78,9 +85,9 @@ def worth_doing(state: CommanderState, comfort_mode: bool = True) -> list[dict[s
         items.append(_item(
             "explo-data", "do",
             f"Exploration data for {n} system{'s' if n != 1 else ''} not yet sold",
-            "Sell at Universal Cartographics (any station with the service). Data is lost on destruction. "
-            "Selling at least 20 ly from where it was scanned is no longer required.",
-            "Sell at Universal Cartographics", view="finders/service/cartographics",
+            "Sell at Universal Cartographics (any station with the service), at least 20 ly from where it was "
+            "scanned. Data is lost on destruction.",
+            "Sell at Universal Cartographics", view="exploration", amount=_explo_value(state),
         ))
     if state.unsold_organic:
         # Imported here so the species data loads only when there are samples to price.

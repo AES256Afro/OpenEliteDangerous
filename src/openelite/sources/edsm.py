@@ -58,6 +58,16 @@ def coordinates(cache: Cache, names: list[str]) -> dict[str, list[float]]:
 
 
 
+def estimated_value(cache: Cache, name: str) -> dict[str, Any] | None:
+    """EDSM's estimate for a whole system and its valuable bodies, cached a day. Its figures predate the
+    Odyssey mapping bonus. None when EDSM does not know the system or does not answer."""
+    try:
+        data, _ = cache.get_json(f"{BASE}/api-system-v1/estimated-value", 24 * 60 * 60, {"systemName": name})
+    except Exception:
+        return None
+    return data if isinstance(data, dict) and data.get("estimatedValue") is not None else None
+
+
 def permits(cache: Cache, names: list[str]) -> dict[str, str]:
     """name (lower case) -> permit name, for the systems that need a permit. A month: permits rarely change."""
     out: dict[str, str] = {}

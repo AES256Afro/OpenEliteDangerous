@@ -1,0 +1,19 @@
+# Exploration data: what Universal Cartographics pays and the Explorer rank.
+# The body value formula itself is in openelite/advisor/exploration.py (constants from MattG's
+# "Exploration value formulae" forum thread as EDSM's server code and the Canonn EDMC plugin implement it,
+# checked 2026-12-17 against Spansh's estimates to the credit and the fandom wiki's 3.3 payout table).
+
+# Explorer rank by total exploration profit, Aimless to Elite V. Source: https://elite-dangerous.fandom.com/wiki/Explorer
+# (read 2026-12-17; the page calls these estimates: other activities such as SRV driving also count).
+rank_profit: [0, 40000, 270000, 1140000, 4200000, 10000000, 35000000, 116000000, 320000000,
+              640000000, 945000000, 1255400000, 1570000000, 1884000000]
+
+# Bodies whose mapping pays enough to fly to. The page sorts by the credits mapping adds; this is the floor for
+# the "worth mapping" mark, in credits added by an efficient map.
+worth_mapping_cr: 100000
+
+rules:
+  - Data cannot be sold within 20 ly of the system it was scanned in.
+  - Unsold data is lost when the ship is destroyed.
+  - First discovered and first mapped tags go to the first commander to sell, not the first to scan.
+  - Mapping with no more probes than the target pays 25% more.

@@ -157,6 +157,11 @@ function ActivityPage({ activityKey, pinned, state, nav }: { activityKey: string
         </h1>
         <SystemLine system={a.system} state={state} onClear={() => nav(`activities/${a.key}`)} />
       </div>
+      {a.key === 'exploration' && (
+        <div className="tip">
+          The <a href="#/exploration">Exploration</a> page prices every body you scan, marks the ones worth mapping, totals the data aboard, and plots a Road to Riches loop.
+        </div>
+      )}
       {a.key === 'exobiology' && (
         <div className="tip">
           The <a href="#/exobiology">Exobiology</a> page ranks the bodies in your system by what they can grow, prices the samples aboard, and plots a loop of bio-rich systems.

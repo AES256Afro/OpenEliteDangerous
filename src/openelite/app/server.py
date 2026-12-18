@@ -25,6 +25,7 @@ from sse_starlette.sse import EventSourceResponse
 from openelite import __version__
 from openelite.advisor import builder as bld
 from openelite.advisor import exobiology as exo
+from openelite.advisor import exploration as explo
 from openelite.advisor import finders as fd
 from openelite.advisor import loadouts as lo
 from openelite.advisor import routes as route_plan
@@ -101,7 +102,7 @@ class BuilderFit(BaseModel):
 
 
 class RouteRequest(BaseModel):
-    kind: Literal["neutron", "galaxy", "exobiology"] = "neutron"
+    kind: Literal["neutron", "galaxy", "exobiology", "riches"] = "neutron"
     source: str = ""
     destination: str = ""
     via: list[str] = []
@@ -119,6 +120,7 @@ class RouteRequest(BaseModel):
     min_value: int = 1_000_000
     max_distance: int | None = None
     loop: bool = True
+    use_mapping_value: bool = True
 
 
 class PinSet(BaseModel):
@@ -643,6 +645,12 @@ def create_app(runtime: Runtime) -> FastAPI:
         addr = snap.bodies_system_address or snap.location.system_address
         known = await asyncio.to_thread(spansh.system_landmarks, cache, addr) if addr else {}
         return exo.view(snap, known)
+
+    @app.get("/api/exploration")
+    async def exploration_view():
+        snap = runtime.snapshot()
+        est = await asyncio.to_thread(edsm.estimated_value, cache, snap.location.system) if snap.location.system else None
+        return explo.view(snap, est)
 
     @app.get("/api/exobiology/species")
     async def exobiology_species():

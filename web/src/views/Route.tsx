@@ -111,7 +111,7 @@ function PlotForm({ view, initialTo, onPlotted, hasRoute }: { view: RouteView; i
           {kind === 'neutron'
             ? 'For long trips: Spansh routes you through neutron stars, whose jet cones supercharge the next jump. It only needs a jump range and does not plan fuel.'
             : "Every jump with fuel and scooping worked out from this ship's drive, mass and tanks, with neutron boosts where they help. Best up to a few thousand light years; Spansh gives it a minute to search."}{' '}
-          For a loop of bio-rich systems, use <a href="#/exobiology">Exobiology</a>.
+          For a loop of bio-rich systems, use <a href="#/exobiology">Exobiology</a>; for bodies worth scanning and mapping, <a href="#/exploration">Exploration</a>.
         </p>
         <div>
           <div className="field">
@@ -217,7 +217,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
   }
   const title = (
     <>
-      {r.source} {r.destination ? `to ${r.destination}` : 'and back'} <Badge>{r.kind === 'neutron' ? 'neutron highway' : r.kind === 'exobiology' ? 'exobiology loop' : 'jump by jump'}</Badge>
+      {r.source} {r.destination ? `to ${r.destination}` : 'and back'} <Badge>{KIND_LABEL[r.kind]}</Badge>
     </>
   )
   const actions = (
@@ -248,7 +248,8 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
   const next = r.next != null ? r.path[r.next] : null
   const arrived = r.reached >= r.path.length - 1
   const at = r.path[r.reached]
-  const jumpsToNext = r.next == null ? 0 : r.kind === 'exobiology' ? r.path[r.next].jumps || 1 : r.next - r.reached
+  const loop = r.kind === 'exobiology' || r.kind === 'riches'
+  const jumpsToNext = r.next == null ? 0 : loop ? r.path[r.next].jumps || 1 : r.next - r.reached
   const stopJumps = (i: number) => {
     let prev = i - 1
     while (prev > 0 && !r.path[prev].waypoint) prev--
@@ -316,7 +317,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
                     {s.system}
                     {i === r.reached && <Badge tone="ok">{i === 0 && !r.on_route ? 'start' : 'here'}</Badge>}
                   </td>
-                  <td className="num mono">{r.kind === 'neutron' ? stopJumps(i) || '' : r.kind === 'exobiology' ? s.jumps || '' : s.distance ? ly(s.distance, 1) : ''}</td>
+                  <td className="num mono">{r.kind === 'neutron' ? stopJumps(i) || '' : loop ? s.jumps || '' : s.distance ? ly(s.distance, 1) : ''}</td>
                   <td>
                     <StopNotes s={s} permit={r.permits[s.system.toLowerCase()]} ends={i === 0 || i === r.path.length - 1} />
                     {s.bodies && s.bodies.length > 0 && <BodyList bodies={s.bodies} />}
@@ -338,12 +339,22 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
 }
 
 // Spansh does not plan fuel at the start and the end, so its scoopable value there means nothing.
+const KIND_LABEL: Record<ActiveRoute['kind'], string> = {
+  neutron: 'neutron highway',
+  galaxy: 'jump by jump',
+  exobiology: 'exobiology loop',
+  riches: 'Road to Riches',
+}
+
 function BodyList({ bodies }: { bodies: NonNullable<RouteStop['bodies']> }) {
   return (
     <div className="small" style={{ marginTop: 4 }}>
       {bodies.map((b) => (
         <div key={b.name}>
-          <b>{b.name}</b> <span className="muted">{num(b.distance_ls)} ls</span> · {b.species.map((sp) => `${sp.name} ${mcr(sp.value)}`).join(', ')}
+          <b>{b.name}</b> <span className="muted">{num(b.distance_ls)} ls</span> ·{' '}
+          {b.species.length > 0
+            ? b.species.map((sp) => `${sp.name} ${mcr(sp.value)}`).join(', ')
+            : `${b.subtype.toLowerCase()}${b.terraformable ? ', terraformable' : ''}: scan ${mcr(b.scan_value)}, mapped ${mcr(b.mapping_value)}`}
         </div>
       ))}
     </div>

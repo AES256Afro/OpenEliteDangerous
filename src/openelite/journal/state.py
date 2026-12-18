@@ -222,6 +222,8 @@ class Body(BaseModel):
     was_discovered: bool = True
     was_mapped: bool = True
     mapped_by_me: bool = False
+    mapped_efficiently: bool = False  # mapped with no more probes than the target
+    stellar_mass: float = 0.0  # suns, for stars
     materials: dict[str, float] = Field(default_factory=dict)
     rings: list[dict[str, Any]] = Field(default_factory=list)
     reserve_level: str = ""
@@ -345,6 +347,9 @@ class CommanderState(BaseModel):
     unclaimed_bounties: dict[str, int] = Field(default_factory=dict)
     unclaimed_bonds: dict[str, int] = Field(default_factory=dict)
     unsold_exploration_systems: list[str] = Field(default_factory=list)
+    # Every body scanned since the last sale, across systems, with what its value depends on:
+    # "<system address>:<body id>" -> {system, body, star, planet, terraform, mass, discovered, mapped_before, mapped, efficient}.
+    unsold_exploration: dict[str, dict[str, Any]] = Field(default_factory=dict)
     unsold_organic: list[dict[str, Any]] = Field(default_factory=list)
     # The species the genetic sampler holds: starting another one discards it, the third sample completes it.
     organic_current: dict[str, Any] = Field(default_factory=dict)
@@ -728,6 +733,7 @@ class CommanderState(BaseModel):
         self.unclaimed_bounties = {}
         self.unclaimed_bonds = {}
         self.unsold_exploration_systems = []
+        self.unsold_exploration = {}
         self.unsold_organic = []
         self.organic_current = {}
         self.cargo = {}
@@ -1161,6 +1167,7 @@ class CommanderState(BaseModel):
         body.landable = bool(ev.get("Landable", False))
         body.distance_ls = float(ev.get("DistanceFromArrivalLS") or 0.0)
         body.mass_em = float(ev.get("MassEM") or 0.0)
+        body.stellar_mass = float(ev.get("StellarMass") or 0.0)
         body.radius = float(ev.get("Radius") or 0.0)
         body.surface_gravity = float(ev.get("SurfaceGravity") or 0.0)
         body.surface_temperature = float(ev.get("SurfaceTemperature") or 0.0)
@@ -1190,6 +1197,17 @@ class CommanderState(BaseModel):
         sysname = ev.get("StarSystem") or self.location.system
         if sysname and sysname not in self.unsold_exploration_systems and ev.get("ScanType") != "NavBeaconDetail":
             self.unsold_exploration_systems.append(sysname)
+        # Navigation beacon scans are not yours to sell, and belt clusters pay nothing.
+        if ev.get("ScanType") not in ("NavBeaconDetail", "NavBeacon") and (body.star_type or body.planet_class):
+            key = f"{addr or self.bodies_system_address}:{bid}"
+            prev = self.unsold_exploration.get(key, {})
+            self.unsold_exploration[key] = {
+                "system": sysname, "body": body.body_name, "star": body.star_type, "planet": body.planet_class,
+                "terraform": body.terraform_state, "mass": body.stellar_mass if body.star_type else body.mass_em,
+                "discovered": body.was_discovered, "mapped_before": body.was_mapped, "distance_ls": round(body.distance_ls),
+                "mapped": bool(prev.get("mapped") or body.mapped_by_me), "efficient": bool(prev.get("efficient") or body.mapped_efficiently),
+                "timestamp": _ts(ev),
+            }
 
     def _on_SAAScanComplete(self, ev: dict[str, Any]) -> None:
         bid = int(ev.get("BodyID") or 0)
@@ -1199,7 +1217,14 @@ class CommanderState(BaseModel):
             if not body.was_mapped:
                 self.totals.first_mapped += 1
         body.mapped_by_me = True
+        probes, target = ev.get("ProbesUsed"), ev.get("EfficiencyTarget")
+        if probes is not None and target is not None and int(probes) <= int(target):
+            body.mapped_efficiently = True
         self.bodies[bid] = body
+        key = f"{int(ev.get('SystemAddress') or self.bodies_system_address)}:{bid}"
+        if key in self.unsold_exploration:
+            self.unsold_exploration[key]["mapped"] = True
+            self.unsold_exploration[key]["efficient"] = self.unsold_exploration[key].get("efficient") or body.mapped_efficiently
 
     def _on_SAASignalsFound(self, ev: dict[str, Any]) -> None:
         bid = int(ev.get("BodyID") or 0)
@@ -1298,6 +1323,7 @@ class CommanderState(BaseModel):
         self.totals.exploration_sold += earned
         sold = {d.get("SystemName") for d in ev.get("Discovered") or []}
         self.unsold_exploration_systems = [s for s in self.unsold_exploration_systems if s not in sold]
+        self.unsold_exploration = {k: v for k, v in self.unsold_exploration.items() if v.get("system") not in sold}
 
     def _on_SellExplorationData(self, ev: dict[str, Any]) -> None:
         earned = int(ev.get("TotalEarnings") or 0)
@@ -1305,6 +1331,7 @@ class CommanderState(BaseModel):
         self.totals.exploration_sold += earned
         sold = set(ev.get("Systems") or [])
         self.unsold_exploration_systems = [s for s in self.unsold_exploration_systems if s not in sold]
+        self.unsold_exploration = {k: v for k, v in self.unsold_exploration.items() if v.get("system") not in sold}
 
     # ------------------------------------------------------------------ odyssey
     def _set_locker(self, ev: dict[str, Any]) -> None:

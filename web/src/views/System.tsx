@@ -52,6 +52,10 @@ interface Galnet {
   fetched_at: number
 }
 
+interface ExploHere {
+  here: { value: number; if_mapped: number; bodies: { body: string; kind: string; distance_ls: number; gain: number; worth_mapping: boolean }[] }
+}
+
 interface BioHere {
   bodies: { body: string; signals: number; low: number; high: number; first_footfall: boolean | null }[]
 }
@@ -65,6 +69,7 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
   const s = useFetch<Story>(url, pinned ? 0 : state.version)
   const galnet = useFetch<Galnet>(`/api/galnet?mention=${encodeURIComponent(s.data?.system || state.location.system || '')}`, 0)
   const bio = useFetch<BioHere>(pinned ? null : '/api/exobiology', state.version)
+  const explo = useFetch<ExploHere>(pinned ? null : '/api/exploration', state.version)
   const [q, setQ] = useState('')
   const [showAll, setShowAll] = useState(false)
 
@@ -202,6 +207,23 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
               )}
               {s.data.factions.length === 0 && <Empty>No factions here.</Empty>}
             </Panel>
+
+            {explo.data && explo.data.here.bodies.length > 0 && (
+              <Panel title="Exploration here" actions={<a href="#/exploration">Exploration</a>}>
+                <div className="small" style={{ marginBottom: 4 }}>
+                  {mcr(explo.data.here.value)} as scanned
+                  {explo.data.here.if_mapped > explo.data.here.value ? `, ${mcr(explo.data.here.if_mapped)} after mapping` : ''}.
+                </div>
+                {explo.data.here.bodies
+                  .filter((b) => b.worth_mapping)
+                  .slice(0, 4)
+                  .map((b) => (
+                    <div key={b.body} className="small" style={{ marginBottom: 4 }}>
+                      <b>{b.body}</b> {b.kind}, {b.distance_ls.toLocaleString('en-US')} ls: mapping adds {mcr(b.gain)}
+                    </div>
+                  ))}
+              </Panel>
+            )}
 
             {bio.data && bio.data.bodies.length > 0 && (
               <Panel title="Biology here" actions={<a href="#/exobiology">Exobiology</a>}>
