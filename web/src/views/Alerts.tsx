@@ -9,7 +9,7 @@ const TONE: Record<string, 'ok' | 'warn' | 'bad'> = { info: 'ok', warn: 'warn', 
 const RULES: { severity: 'info' | 'warn' | 'danger'; when: string }[] = [
   { severity: 'danger', when: 'Interdiction starts, you are under attack, shields drop in combat, overheating or heat damage, hull under 30%, a Thargoid shutdown, suit oxygen or health low, you become wanted or local security turns hostile.' },
   { severity: 'warn', when: 'Fuel under 25%, a neutron star, white dwarf or black hole is the next jump, a crime is recorded against you, a pirate talks to you, docking is denied, a mission has under an hour left, you are wanted on arrival.' },
-  { severity: 'info', when: 'A wanted ship is in your sights (with its bounty), docking is granted (pad number), a material store is full, an engineer invites you, a promotion, a new codex entry, an Earth-like, water or ammonia world or terraformable body is scanned, high grade emissions appear, biological signals are found.' },
+  { severity: 'info', when: 'A wanted ship is in your sights (with its bounty), docking is granted (pad number), a material store is full, an engineer invites you, a promotion, a new codex entry, an Earth-like, water or ammonia world or terraformable body is scanned, high grade emissions appear, biological signals are found, the daily BGS tick lands while you play.' },
 ]
 
 export function Alerts({ state, settings }: { state: CommanderState; settings: SettingsResponse | null }) {

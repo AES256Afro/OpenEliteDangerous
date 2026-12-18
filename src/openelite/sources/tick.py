@@ -10,9 +10,10 @@ LAST = "https://tick.edcd.io/api/tick"
 HISTORY = "https://tick.edcd.io/api/ticks"
 
 
-def last_tick(cache: Cache) -> str | None:
-    """ISO time of the latest tick. The service's docs call polling once a minute adequate; ten minutes is plenty here."""
-    data, _ = cache.get_json(LAST, 10 * 60)
+def last_tick(cache: Cache, ttl: float = 10 * 60) -> str | None:
+    """ISO time of the latest tick. The tick watcher asks every minute while the game runs, which keeps this
+    cached copy fresh for the story pages too."""
+    data, _ = cache.get_json(LAST, ttl)
     return data if isinstance(data, str) and data else None
 
 

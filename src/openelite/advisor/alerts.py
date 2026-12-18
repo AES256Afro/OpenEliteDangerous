@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
-from datetime import UTC
+from datetime import UTC, datetime
 from typing import Any
 
 from openelite.journal.state import CommanderState
@@ -99,6 +99,24 @@ class AlertEngine:
         self.recent.append(a)
         if len(self.recent) > self.keep:
             del self.recent[0]
+
+    # ------------------------------------------------------------------ BGS tick
+    def on_tick(self, at: str, state: CommanderState) -> list[Alert]:
+        out: list[Alert] = []
+        try:
+            when = datetime.fromisoformat(at.replace("Z", "+00:00")).astimezone(UTC).strftime("%H:%M")
+        except ValueError:
+            return out
+        loc = state.location
+        detail = "Influence, states and conflict days have moved."
+        if loc.system and loc.factions:
+            detail += f" What the app shows for {loc.system} is from before it until you jump out and back, or relog."
+        live = [c for c in loc.conflicts if str(c.get("Status", "")).lower() == "active"]
+        if live:
+            kind = {"civilwar": "civil war"}.get(str(live[0].get("WarType", "")).lower(), str(live[0].get("WarType", "")).lower() or "conflict")
+            detail += f" The {kind} here is on its next day; the last day's result shows when you come back in."
+        self._emit(out, "tick", "info", f"BGS tick at {when} UTC", detail, speak="Background simulation tick", cooldown=3600, event="tick")
+        return out
 
     # ------------------------------------------------------------------ journal events
     def on_event(self, ev: dict[str, Any], state: CommanderState) -> list[Alert]:

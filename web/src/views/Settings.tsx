@@ -101,6 +101,11 @@ function Form({ initial, reload }: { initial: SettingsResponse; reload: () => Pr
             ))}
           </div>
         </Field>
+        <Field label="BGS tick" help={<>An info alert when the daily background simulation tick lands while the game runs, from the community <Ext href="https://tick.edcd.io/">tick detector</Ext> (checked once a minute while you play, every ten minutes otherwise).</>}>
+          <label className="check">
+            <input type="checkbox" checked={s.alerts.bgs_tick} onChange={(e) => patch('alerts', { ...s.alerts, bgs_tick: e.target.checked })} /> tell me when the tick lands
+          </label>
+        </Field>
         <Field label="Voice speed" help={`${s.alerts.voice_rate > 0 ? '+' : ''}${s.alerts.voice_rate} (0 is normal)`}>
           <input type="range" min={-5} max={5} step={1} value={s.alerts.voice_rate} onChange={(e) => patch('alerts', { ...s.alerts, voice_rate: Number(e.target.value) })} />
         </Field>

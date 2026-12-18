@@ -134,3 +134,54 @@ def test_influence_series_window():
     assert pts[0][1] == 0.1 and pts[-1] == [at(17, 12), 0.3]  # the reading before the window stays as its left edge
     assert bgs.change(pts, at(18, 0)) == 0.1
     assert bgs.change(pts[-2:], at(18, 0)) is None
+
+
+def test_tick_watch_reports_only_ticks_after_start():
+    import httpx
+
+    from openelite.app.tickwatch import TickWatch
+
+    answers = iter(["2026-12-16T18:05:20+00:00", "2026-12-16T18:05:20+00:00", httpx.ConnectError("offline"),
+                    "2026-12-17T18:09:27+00:00", "2026-12-16T18:05:20+00:00", None])
+    seen: list[str] = []
+
+    def fetch():
+        a = next(answers)
+        if isinstance(a, Exception):
+            raise a
+        return a
+
+    w = TickWatch(fetch=fetch, on_new=seen.append, playing=lambda: True)
+    results = [w.check() for _ in range(6)]
+    assert results == [None, None, None, "2026-12-17T18:09:27+00:00", None, None]
+    assert seen == ["2026-12-17T18:09:27+00:00"] and w.last == "2026-12-17T18:09:27+00:00"
+
+
+def test_tick_alert_names_the_system_and_its_war(tmp_path):
+    from openelite.advisor.alerts import AlertEngine
+    from openelite.app.runtime import Runtime
+    from openelite.config import Store
+
+    st = journal_state()
+    eng = AlertEngine()
+    a = eng.on_tick("2026-12-17T18:09:27+00:00", st)[0]
+    assert a.title == "BGS tick at 18:09 UTC" and a.severity == "info"
+    assert "for Testa is from before it" in a.detail and "The war here is on its next day" in a.detail
+    assert eng.on_tick("2026-12-17T18:09:28+00:00", st) == []  # one an hour at most
+
+    rt = Runtime(Store(tmp_path))
+    q = rt.subscribe()
+    st.apply({"timestamp": "2026-12-17T19:00:00Z", "event": "LoadGame", "Commander": "Test", "GameMode": "Solo"})
+    rt.state = st
+    rt._on_tick("2026-12-17T18:09:27+00:00")
+    msgs = [q.get_nowait() for _ in range(q.qsize())]
+    assert [m["type"] for m in msgs] == ["alert", "state"] and msgs[0]["alert"]["key"] == "tick"
+    # Off in Settings, or the game not running: the pages still refresh, no alert.
+    rt.alerts = AlertEngine()
+    rt.store.settings.alerts.bgs_tick = False
+    rt._on_tick("2026-12-18T18:00:00+00:00")
+    rt.store.settings.alerts.bgs_tick = True
+    st.apply({"timestamp": "2026-12-17T21:00:00Z", "event": "Shutdown"})
+    rt._on_tick("2026-12-19T18:00:00+00:00")
+    msgs = [q.get_nowait() for _ in range(q.qsize())]
+    assert [m["type"] for m in msgs] == ["state", "state"]

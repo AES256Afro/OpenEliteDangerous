@@ -77,6 +77,7 @@ class AlertSettings(BaseModel):
     voice: bool = False
     voice_min_severity: str = "warn"  # spoken alerts start at this severity
     voice_rate: int = 0  # -5 slow .. 5 fast
+    bgs_tick: bool = True  # an info alert when the daily BGS tick lands while the game runs
 
 
 class Settings(BaseModel):

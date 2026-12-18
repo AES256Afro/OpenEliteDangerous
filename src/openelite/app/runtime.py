@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from openelite.advisor.alerts import SEVERITY, AlertEngine
+from openelite.app.tickwatch import TickWatch
 from openelite.app.voice import Speaker
 from openelite.config import Store
 from openelite.journal.paths import find_journal_dir
@@ -26,6 +27,7 @@ from openelite.sources.eddn import EddnBuilder, EddnSender
 from openelite.sources.edsm_sync import EdsmUploader
 from openelite.sources.http import Cache
 from openelite.sources.inara import InaraBuilder, InaraSender
+from openelite.sources.tick import last_tick
 
 log = logging.getLogger(__name__)
 
@@ -60,9 +62,10 @@ class Runtime:
         self.speaker = Speaker(self.store.settings.alerts.voice_rate)
         self.eddn = EddnBuilder()
         self.eddn_sender = EddnSender(self.store.home / "eddn_pending.json", enabled=lambda: self.store.settings.eddn.enabled)
+        self.http = Cache(self.store.cache_dir / "http")
         self.edsm = EdsmUploader(
             credentials=lambda: (self.store.settings.edsm.commander_name.strip() or self.state.commander, self.store.secrets.edsm_api_key.strip()),
-            cache=Cache(self.store.cache_dir / "http"),
+            cache=self.http,
             enabled=lambda: self.store.settings.edsm.enabled,
         )
         self.inara_builder = InaraBuilder()
@@ -71,6 +74,7 @@ class Runtime:
             enabled=lambda: self.store.settings.inara.enabled,
         )
         self.capi = Capi(self.store)
+        self.ticks = TickWatch(fetch=lambda: last_tick(self.http, ttl=50), on_new=self._on_tick, playing=lambda: self.state.session.running)
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> None:
@@ -80,12 +84,14 @@ class Runtime:
         self.eddn_sender.start()
         self.edsm.start()
         self.inara.start()
+        self.ticks.start()
 
     def stop(self) -> None:
         self._stop.set()
         self.eddn_sender.stop()
         self.edsm.stop()
         self.inara.stop()
+        self.ticks.stop()
 
     def rescan(self) -> None:
         """Forget everything and replay from the first journal file (after a folder change)."""
@@ -191,6 +197,15 @@ class Runtime:
         for a in raised:
             self._alert(a)
         self._bump("journal")
+
+    def _on_tick(self, at: str) -> None:
+        raised = []
+        with self._lock:
+            if self.store.settings.alerts.bgs_tick and self.state.session.running:
+                raised = self.alerts.on_tick(at, self.state)
+        for a in raised:
+            self._alert(a)
+        self._bump("tick")  # open pages refetch: This system shows the new tick and the stale-figures note
 
     def _alert(self, a) -> None:
         cfg = self.store.settings.alerts
