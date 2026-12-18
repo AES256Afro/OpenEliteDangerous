@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ago, mcr } from '../format'
+import { ago, mcr, untilText } from '../format'
 import type { CommanderState } from '../types'
 import { Badge, Bar, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Spark, useFetch } from '../ui'
 
@@ -42,10 +42,21 @@ interface Story {
   options: Option[]
   warnings: string[]
   hge: { faction: string; materials: string }[]
+  signals: Signal[]
   station: { name: string; type: string; services: string[]; economy: string; faction: string } | null
   services: string[]
   powerplay: string
   bgs: Bgs | null
+}
+
+interface Signal {
+  name: string
+  kind: string
+  uss: string
+  threat: number | null
+  faction: string
+  state: string
+  expires: string
 }
 
 interface Bgs {
@@ -283,6 +294,33 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
                   </div>
                 ))}
                 {bio.data.bodies.length > 4 && <div className="small muted">{bio.data.bodies.length - 4} more on the Exobiology page.</div>}
+              </Panel>
+            )}
+
+            {s.data.signals.length > 0 && (
+              <Panel title={`Signals found here (${s.data.signals.length})`} tight>
+                <table className="grid">
+                  <tbody>
+                    {s.data.signals.map((g, i) => (
+                      <tr key={`${g.name}-${g.uss}-${g.faction}-${i}`}>
+                        <td>
+                          {g.name}
+                          {g.uss && g.uss !== g.name && <div className="small muted">{g.uss}</div>}
+                        </td>
+                        <td className="small">
+                          {g.kind === 'non-human' ? <Badge tone="bad">non-human</Badge> : g.kind === 'conflict zone' || g.kind === 'ax conflict zone' ? <Badge tone="warn">{g.kind}</Badge> : <span className="muted">{g.kind}</span>}
+                          {g.threat != null && g.threat > 0 && <span className="muted"> · threat {g.threat}</span>}
+                        </td>
+                        <td className="small muted">
+                          {g.faction}
+                          {g.state ? ` (${g.state})` : ''}
+                        </td>
+                        <td className="num small muted">{g.expires ? untilText(g.expires) : ''}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="faint small">From your discovery scans this visit. Stations and carriers are left out.</p>
               </Panel>
             )}
 

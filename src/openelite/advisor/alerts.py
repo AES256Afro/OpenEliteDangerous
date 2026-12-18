@@ -7,6 +7,7 @@ the replay of old journal files; only on events that arrive while the game is ru
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -82,7 +83,8 @@ RULES: list[dict[str, str]] = [
     {"key": "hyperdiction", "group": "Flight and combat", "label": "Thargoid hyperdiction"},
     {"key": "underattack", "group": "Flight and combat", "label": "Under attack"},
     {"key": "danger", "group": "Flight and combat", "label": "Hostile contact"},
-    {"key": "pirate", "group": "Flight and combat", "label": "Pirate nearby"},
+    {"key": "pirate", "group": "Flight and combat", "label": "Pirate comms: nearby, scanning your cargo, attack or interdiction coming, gave up"},
+    {"key": "hunter", "group": "Flight and combat", "label": "A bounty hunter, hitman or assassin comes for you"},
     {"key": "wanted", "group": "Flight and combat", "label": "Wanted target in your sights, with its bounty"},
     {"key": "shields", "group": "Flight and combat", "label": "Shields down"},
     {"key": "hull", "group": "Flight and combat", "label": "Hull damage"},
@@ -109,6 +111,9 @@ RULES: list[dict[str, str]] = [
     {"key": "stolen-security", "group": "Law", "label": "Stolen cargo on arrival in a high or medium security system"},
     {"key": "anarchy", "group": "Law", "label": "Arriving in an anarchy"},
     {"key": "legal", "group": "Law", "label": "Legal state changes (wanted, illegal cargo, speeding)"},
+    {"key": "security", "group": "Law", "label": "Security comms: a cargo scan or an investigation starts"},
+    {"key": "thargoid", "group": "Signals", "label": "Arriving where Thargoids are active, with the war state"},
+    {"key": "signal", "group": "Signals", "label": "Non-human signals with threat, conflict zones, mission targets"},
     {"key": "oxygen", "group": "On foot", "label": "Suit oxygen low"},
     {"key": "health", "group": "On foot", "label": "Suit health low"},
     {"key": "temp", "group": "On foot", "label": "Suit temperature critical"},
@@ -148,6 +153,9 @@ class AlertEngine:
         self._fuel_warned = False
         self._fuel_step = 100
         self._system = ""
+        # NPC message keys seen, stem to count ("Pirate_OnStartScanCargo"), so the intent table can grow.
+        self.npc_keys: dict[str, int] = {}
+        self.npc_keys_new = False
         self._seen_flags = False
         self._sco_since = 0.0
 
@@ -285,11 +293,7 @@ class AlertEngine:
         elif name == "Died":
             self._emit(out, "died", "info", "Ship destroyed", "Rebuy at the station screen. Vouchers on board are gone.", cooldown=5, event=name)
         elif name == "ReceiveText" and ev.get("Channel") == "npc":
-            msg = str(ev.get("Message") or "")
-            if msg.startswith("$Pirate_"):
-                text = loc("Message")
-                sev = "danger" if "Attack" in msg or "Threat" in msg else "warn"
-                self._emit(out, "pirate", sev, "Pirate nearby", text, speak="Pirate nearby", cooldown=45, event=name)
+            self._npc(out, str(ev.get("Message") or ""), loc("Message"), state)
         elif name == "DockingDenied":
             reason = str(ev.get("Reason") or "")
             words = {"NoSpace": "no free pad", "TooLarge": "your ship is too large", "Hostile": "the station is hostile to you", "Offences": "outstanding offences", "Distance": "too far away", "ActiveFighter": "recall your fighter first", "NoReason": "no reason given", "RestrictedAccess": "restricted access"}
@@ -312,6 +316,7 @@ class AlertEngine:
                                    mapped=True, first_mapped=not ev.get("WasMapped", True), efficient=True, odyssey=not state.session.game_version.startswith("3."))
                 self._emit(out, f"body:{ev.get('BodyName')}", "info", f"{'Undiscovered ' if fresh else ''}{what}: {ev.get('BodyName')}", f"Worth about {worth / 1e6:.1f}M Cr mapped with no more probes than the target.", speak=f"{'Undiscovered ' if fresh else ''}{what}", cooldown=5, event=name)
         elif name == "FSSSignalDiscovered":
+            self._signal(out, ev, state)
             if "VeryValuableSalvage" in str(ev.get("USSType") or ""):
                 self._emit(out, "hge", "info", "High grade emissions in this system", f"Threat {ev.get('ThreatLevel', '?')}. Grade 5 materials; the faction's allegiance and state decide which.", speak="High grade emissions", cooldown=120, event=name)
         elif name == "SAASignalsFound":
@@ -339,6 +344,7 @@ class AlertEngine:
             self._law_on_arrival(out, ev, state, name)
         if name == "FSDJump":
             self._left_mission_space(out, state, self._system)
+            self._thargoid(out, ev)
         if name in ("FSDJump", "NavRoute"):
             self._route_fuel(out, state, name)
         if name == "Docked":
@@ -397,6 +403,70 @@ class AlertEngine:
                 sev = "danger" if g >= 2.5 else "warn"
                 self._emit(out, f"gravity:{body.body_name}", sev, f"High gravity: {g:.1f} g on {body.body_name}", "Descend slowly and level, gear down early, never boost toward the ground.", speak=f"High gravity, {g:.1f} g", cooldown=600, event=name)
         return out
+
+    def _npc(self, out: list[Alert], msg: str, text: str, state: CommanderState) -> None:
+        got = npc_intent(msg)
+        if not got:
+            return
+        role, intent, stem = got
+        if stem not in self.npc_keys:
+            self.npc_keys_new = True
+        self.npc_keys[stem] = self.npc_keys.get(stem, 0) + 1
+        stolen = bool(state.cargo_stolen and sum(state.cargo_stolen.values()))
+        if role == "Pirate":
+            title, sev, speak = {
+                "scan": ("Pirate scanning your cargo", "danger" if stolen else "warn", "Pirate scanning your cargo"),
+                "interdiction": ("Pirate interdiction coming", "danger", "Pirate interdiction incoming"),
+                "attack": ("Pirate attack coming", "danger", "Pirate attack incoming"),
+                "leaving": ("Pirate lost interest", "info", ""),
+            }.get(intent, ("Pirate nearby", "warn", "Pirate nearby"))
+            detail = text + (" You carry stolen goods." if stolen and intent == "scan" else "")
+            self._emit(out, f"pirate:{intent or 'near'}", sev, title, detail, speak=speak, cooldown=45, event="ReceiveText")
+        elif role in NPC_HUNTERS and intent in ("attack", "interdiction", "arrival", ""):
+            who = NPC_HUNTERS[role]
+            sev = "danger" if intent in ("attack", "interdiction") else "warn"
+            self._emit(out, f"hunter:{role}", sev, f"{who} coming for you", text, speak=f"{who} coming for you", cooldown=60, event="ReceiveText")
+        elif role in NPC_AUTHORITY and intent in ("scan", "arrival"):
+            if intent == "scan":
+                self._emit(out, "security:scan", "warn" if stolen else "info", "Security scan starting",
+                           (text + " Stolen goods aboard: a scan that finds them means a fine and the goods taken.") if stolen else text,
+                           speak="Security scan" if stolen else "", cooldown=45, event="ReceiveText")
+            else:
+                self._emit(out, "security:arrival", "info", "Security investigating", text, cooldown=120, event="ReceiveText")
+
+    def _thargoid(self, out: list[Alert], ev: dict[str, Any]) -> None:
+        tw = ev.get("ThargoidWar") or {}
+        state = str(tw.get("CurrentState") or "")
+        if not state:
+            return
+        word = state.replace("Thargoid_", "").replace("_", " ").lower()
+        sev = "danger" if word in ("controlled", "stronghold", "titan") else "info" if word == "recovery" else "warn"
+        bits = []
+        if tw.get("WarProgress") is not None:
+            bits.append(f"war progress {float(tw['WarProgress']) * 100:.0f}%")
+        if tw.get("RemainingPorts"):
+            bits.append(f"{tw['RemainingPorts']} ports left to free")
+        if tw.get("EstimatedRemainingTime"):
+            bits.append(f"{tw['EstimatedRemainingTime']} left")
+        advice = "Stations may be damaged or closed; Thargoid ships hunt here. Bring AX weapons or keep moving." if sev != "info" else "The fighting is over here; stations are rebuilding."
+        self._emit(out, f"thargoid:{ev.get('SystemAddress') or ev.get('StarSystem')}", sev, f"Thargoid {word}: {ev.get('StarSystem') or 'this system'}",
+                   (_sentence(", ".join(bits)) if bits else "") + advice, speak=f"Thargoid {word} system", cooldown=3600, event="FSDJump")
+
+    def _signal(self, out: list[Alert], ev: dict[str, Any], state: CommanderState) -> None:
+        from openelite.journal.state import signal_kind
+
+        kind = signal_kind(ev)
+        where = ev.get("SystemAddress") or state.location.system
+        name = ev.get("SignalName_Localised") or ev.get("SignalName") or ""
+        if kind == "non-human":
+            threat = ev.get("ThreatLevel")
+            self._emit(out, f"signal:nhss:{where}:{threat}", "warn", f"Non-human signal source, threat {threat if threat is not None else '?'}",
+                       "Thargoids. Higher threat means more and bigger ships; without AX weapons, leave it alone.", speak="Non-human signal source", cooldown=600, event="FSSSignalDiscovered")
+        elif kind in ("conflict zone", "ax conflict zone"):
+            self._emit(out, f"signal:cz:{where}", "warn" if kind == "ax conflict zone" else "info", f"{'AX conflict zone' if kind == 'ax conflict zone' else 'Conflict zone'} here",
+                       f"{name}. Pick a side in the right-hand panel before you shoot; This system lists every signal.", speak="Conflict zone in this system", cooldown=900, event="FSSSignalDiscovered")
+        elif kind == "mission target":
+            self._emit(out, f"signal:target:{where}", "info", "Mission target signal here", str(ev.get("USSType_Localised") or name), speak="Mission target found", cooldown=300, event="FSSSignalDiscovered")
 
     def _law_on_arrival(self, out: list[Alert], ev: dict[str, Any], state: CommanderState, name: str) -> None:
         system = ev.get("StarSystem") or "this system"
@@ -579,6 +649,38 @@ def _sco_hulls() -> set[str]:
 def _sco_hull(state: CommanderState) -> bool:
     ship = state.current_ship
     return bool(ship) and (ship.ship_type or "").lower() in _sco_hulls()
+
+
+NPC_HUNTERS = {"BountyHunter": "Bounty hunter", "Hitman": "Hitman", "Assassin": "Assassin"}
+NPC_AUTHORITY = {"Police", "Military", "AXMilitary", "ATR", "Authority"}
+# Message keys come from the journal (for example "$Pirate_OnStartScanCargo07;"); the stems below were read
+# in other open readers of the journal (edna, ED-AI-Companion, ED-AFK-Monitor) and are facts about the game.
+NPC_LEAVING = ("NotEnoughCargo", "OnNoCargoFound", "ThreatTooHigh", "LargeCargoIgnoreThreat")
+
+
+def npc_intent(msg: str) -> tuple[str, str, str] | None:
+    """'$Pirate_OnStartScanCargo07;' -> ('Pirate', 'scan', 'Pirate_OnStartScanCargo')."""
+    m = re.match(r"^\$([A-Za-z]+)_([A-Za-z]+)", msg)
+    if not m:
+        return None
+    role, what = m.group(1), m.group(2)
+    if what.startswith(NPC_LEAVING):
+        intent = "leaving"
+    elif "ScanCargo" in what or what.startswith("StartScan"):
+        intent = "scan"
+    elif "Interdiction" in what:
+        intent = "interdiction"
+    elif "Attack" in what or what.startswith("Threaten") or "Hostile" in what:
+        intent = "attack"
+    elif what.startswith("Arriv"):
+        intent = "arrival"
+    else:
+        intent = ""
+    return role, intent, f"{role}_{what}"
+
+
+def _sentence(s: str) -> str:
+    return s[:1].upper() + s[1:] + ". "
 
 
 def _left(iso: str, now: float) -> float | None:

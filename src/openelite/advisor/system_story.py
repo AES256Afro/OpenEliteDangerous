@@ -102,6 +102,7 @@ def from_journal(state: CommanderState) -> dict[str, Any]:
         "controlling_power": loc.controlling_power,
         "powerplay_state": loc.powerplay_state,
         "thargoid_war": loc.thargoid_war,
+        "signals": [s for s in state.system_signals if s["kind"] not in ("station", "carrier")],
         "station": {
             "name": loc.station,
             "type": loc.station_type,
@@ -357,6 +358,7 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None, bgs: dict
         "options": options,
         "warnings": warnings,
         "hge": [{"faction": k, "materials": mat_names(sorted(set(v)))} for k, v in hge.items()],
+        "signals": sysrec.get("signals") or [],
         "station": station,
         "services": services_out,
         "powerplay": pp_line,

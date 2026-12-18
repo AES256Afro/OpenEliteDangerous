@@ -221,7 +221,23 @@ class Runtime:
                 self._publish({"type": "journal", "event": ev})
         for a in raised:
             self._alert(a)
+        if self.alerts.npc_keys_new:
+            self._save_npc_keys()
         self._bump("journal")
+
+    def _save_npc_keys(self) -> None:
+        """NPC message key stems and counts, kept so unknown ones can be added to the intent table."""
+        path = self.store.home / "npc_keys.json"
+        try:
+            old = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        except (OSError, ValueError):
+            old = {}
+        merged = {**old, **{k: max(v, int(old.get(k, 0))) for k, v in self.alerts.npc_keys.items()}}
+        try:
+            path.write_text(json.dumps(merged, indent=1, sort_keys=True), encoding="utf-8")
+            self.alerts.npc_keys_new = False
+        except OSError:
+            log.debug("could not write %s", path)
 
     def _clock(self, now: float | None = None) -> None:
         with self._lock:

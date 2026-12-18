@@ -206,6 +206,60 @@ class Location(BaseModel):
     longitude: float | None = None
 
 
+def signal_kind(ev: dict[str, Any]) -> str:
+    """What an FSSSignalDiscovered is, in the few kinds the alerts and This system care about."""
+    name = str(ev.get("SignalName") or "")
+    uss = str(ev.get("USSType") or "")
+    stype = str(ev.get("SignalType") or "")
+    if ev.get("IsStation") or stype in ("FleetCarrier", "StationCoriolis", "StationONeilCylinder", "StationONeilOrbis", "StationBernalSphere",
+                                         "StationAsteroid", "StationMegaShip", "Outpost", "Megaship", "SquadronCarrier"):
+        return "carrier" if stype in ("FleetCarrier", "SquadronCarrier") else "station"
+    if name.startswith("$Warzone_TG"):
+        return "ax conflict zone"
+    if name.startswith("$Warzone_"):
+        return "conflict zone"
+    for key, kind in (("NonHuman", "non-human"), ("VeryValuableSalvage", "high grade emissions"), ("ValuableSalvage", "encoded emissions"),
+                      ("Salvage", "degraded emissions"), ("MissionTarget", "mission target"), ("DistressSignal", "distress call"),
+                      ("WeaponsFire", "weapons fire"), ("Convoy", "convoy"), ("Ceremonial", "ceremonial comms"), ("TradingBeacon", "trading beacon"),
+                      ("Aftermath", "combat aftermath"), ("Anomaly", "anomaly")):
+        if key in uss:
+            return kind
+    if stype == "USS" or uss:
+        return "signal source"
+    if "ResourceExtraction" in stype or "Resource Extraction" in str(ev.get("SignalName_Localised") or ""):
+        return "resource extraction site"
+    if stype == "NavBeacon":
+        return "nav beacon"
+    if stype == "Titan":
+        return "titan"
+    if stype == "Installation":
+        return "installation"
+    return "other"
+
+
+def signal_row(ev: dict[str, Any]) -> dict[str, Any]:
+    left = ev.get("TimeRemaining")
+    expires = ""
+    if left is not None and ev.get("timestamp"):
+        try:
+            at = datetime.strptime(str(ev["timestamp"]), "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC)
+            expires = (at + timedelta(seconds=float(left))).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except ValueError:
+            expires = ""
+    name = str(ev.get("SignalName_Localised") or ev.get("SignalName") or "")
+    if name.startswith("$"):
+        name = name.strip("$;").replace("_", " ")
+    return {
+        "name": name,
+        "kind": signal_kind(ev),
+        "uss": str(ev.get("USSType_Localised") or ""),
+        "threat": int(ev["ThreatLevel"]) if ev.get("ThreatLevel") is not None else None,
+        "faction": str(ev.get("SpawningFaction_Localised") or ev.get("SpawningFaction") or "").strip("$;").replace("faction_none", ""),
+        "state": str(ev.get("SpawningState_Localised") or "").strip(),
+        "expires": expires,
+    }
+
+
 class Mission(BaseModel):
     mission_id: int
     name: str
@@ -414,6 +468,8 @@ class CommanderState(BaseModel):
     visited: dict[str, SystemVisit] = Field(default_factory=dict)
     bodies: dict[int, Body] = Field(default_factory=dict)  # current system only
     bodies_system_address: int = 0
+    # FSSSignalDiscovered in the current system, cleared on arrival elsewhere.
+    system_signals: list[dict[str, Any]] = Field(default_factory=list)
     system_body_count: int = 0
     system_bodies_found: bool = False
     nav_route: list[dict[str, Any]] = Field(default_factory=list)
@@ -509,6 +565,7 @@ class CommanderState(BaseModel):
         if new_address and new_address != self.bodies_system_address:
             self.bodies = {}
             self.bodies_system_address = new_address
+            self.system_signals = []
             self.system_body_count = 0
             self.system_bodies_found = False
         loc.system = ev.get("StarSystem", loc.system)
@@ -1403,6 +1460,14 @@ class CommanderState(BaseModel):
         self.bounties.append({"faction": faction, "amount": amount, "ship_id": ship, "system": self.location.system, "at": _ts(ev)})
 
     # ------------------------------------------------------------------ exploration
+    def _on_FSSSignalDiscovered(self, ev: dict[str, Any]) -> None:
+        addr = int(ev.get("SystemAddress") or 0)
+        if addr and self.bodies_system_address and addr != self.bodies_system_address:
+            return
+        sig = signal_row(ev)
+        if not any(s["name"] == sig["name"] and s["uss"] == sig["uss"] and s["faction"] == sig["faction"] for s in self.system_signals):
+            self.system_signals.append(sig)
+
     def _on_FSSDiscoveryScan(self, ev: dict[str, Any]) -> None:
         self.system_body_count = int(ev.get("BodyCount") or 0)
 
