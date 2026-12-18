@@ -21,12 +21,14 @@ interface MapSystem {
   last_visit: string
 }
 interface Marker {
-  kind: 'engineer' | 'material' | 'fleet' | 'here'
+  kind: 'engineer' | 'material' | 'fleet' | 'sight' | 'here'
   name: string
   system: string
   detail: string
   coords: number[]
   distance: number
+  summary?: string
+  url?: string
 }
 interface MapData {
   center: { name: string; coords: number[]; is_here: boolean } | null
@@ -39,24 +41,26 @@ interface MapData {
   error: string
   offline?: boolean
   offline_info?: { systems: number; built: string } | null
+  sights_attribution?: string
 }
 interface Filters {
   visited: boolean
   engineers: boolean
   materials: boolean
   fleet: boolean
+  sights: boolean
   scoopableOnly: boolean
   stems: boolean
 }
 type Pick = { kind: 'system'; system: MapSystem } | { kind: 'marker'; marker: Marker } | { kind: 'visited'; name: string; coords: number[]; visits: number; last_visit: string }
 
 const RADII = [25, 50, 100]
-const KIND_LABEL: Record<Marker['kind'], string> = { engineer: 'Engineer', material: 'Material site', fleet: 'Your ship', here: 'You are here' }
+const KIND_LABEL: Record<Marker['kind'], string> = { engineer: 'Engineer', material: 'Material site', fleet: 'Your ship', sight: 'Sight', here: 'You are here' }
 
 export function MapView({ state, route, nav }: { state: CommanderState; route: string[]; nav: (to: string) => void }) {
   const center = route[1] ? decodeURIComponent(route[1]) : state.location.system
   const [radius, setRadius] = useState(50)
-  const [filters, setFilters] = useState<Filters>({ visited: true, engineers: true, materials: true, fleet: true, scoopableOnly: false, stems: true })
+  const [filters, setFilters] = useState<Filters>({ visited: true, engineers: true, materials: true, fleet: true, sights: true, scoopableOnly: false, stems: true })
   const [pick, setPick] = useState<Pick | null>(null)
   const [query, setQuery] = useState('')
   const data = useFetch<MapData>(center ? `/api/map?center=${encodeURIComponent(center)}&radius=${radius}` : null, 0)
@@ -83,6 +87,7 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
           <span><i className="sw engineer" /> engineer</span>
           <span><i className="sw material" /> material site</span>
           <span><i className="sw fleet" /> your ship</span>
+          <span><i className="sw sight" /> sight</span>
           <span><i className="sw here" /> you</span>
           {data.data && data.data.plotted.length > 1 && (
             <span>
@@ -125,6 +130,7 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
               ['engineers', 'Engineers'],
               ['materials', 'Material sites'],
               ['fleet', 'Your ships'],
+              ['sights', 'Sights'],
               ['scoopableOnly', 'Scoopable stars only'],
               ['stems', 'Height lines'],
             ] as [keyof Filters, string][]
@@ -142,7 +148,7 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
         )}
         <ErrorLine error={data.error} />
         <div className="map-detail">
-          {!pick && <Empty>Click a system for its facts, or search above. Engineers and material sites are drawn even when they are outside the radius.</Empty>}
+          {!pick && <Empty>Click a system for its facts, or search above. Engineers and material sites are drawn even when they are outside the radius; sights from EDAstro's catalogue only inside it.</Empty>}
           {pick?.kind === 'system' && <SystemCard s={pick.system} markers={markersAt(pick.system.name)} nav={nav} here={state.location.system} />}
           {pick?.kind === 'marker' && (
             <div className="stack">
@@ -152,6 +158,13 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
                 <div className="muted small">{pick.marker.system}{pick.marker.detail ? ` · ${pick.marker.detail}` : ''}</div>
                 <div className="small">{ly(pick.marker.distance)} from the centre</div>
               </div>
+              {pick.marker.kind === 'sight' && (
+                <div className="small">
+                  {pick.marker.summary && <p style={{ margin: '0 0 6px' }}>{pick.marker.summary}</p>}
+                  {pick.marker.url && <Ext href={pick.marker.url}>Read it on EDAstro</Ext>}
+                  {data.data?.sights_attribution && <div className="faint">{data.data.sights_attribution}</div>}
+                </div>
+              )}
               <Links name={pick.marker.system} nav={nav} />
               {markersAt(pick.marker.system).length > 1 && <AlsoHere list={markersAt(pick.marker.system)} />}
             </div>
@@ -247,6 +260,12 @@ function AlsoHere({ list }: { list: Marker[] }) {
         <div key={m.kind + m.name}>
           <Badge tone="accent">{KIND_LABEL[m.kind]}</Badge> {m.name}
           {m.detail && <span className="muted"> · {m.detail}</span>}
+          {m.kind === 'sight' && m.url && (
+            <>
+              {' '}
+              · <Ext href={m.url}>EDAstro</Ext>
+            </>
+          )}
         </div>
       ))}
     </div>
@@ -313,7 +332,7 @@ function cssVar(name: string, fallback: string): string {
   return v || fallback
 }
 
-const MARKER_COLORS: Record<Marker['kind'], string> = { engineer: '#e6a23c', material: '#58b368', fleet: '#4ea1ff', here: '#ffffff' }
+const MARKER_COLORS: Record<Marker['kind'], string> = { engineer: '#e6a23c', material: '#58b368', fleet: '#4ea1ff', sight: '#c39bff', here: '#ffffff' }
 
 function MapCanvas({ data, filters, pick, onPick }: { data: MapData; filters: Filters; pick: Pick | null; onPick: (p: Pick | null) => void }) {
   const host = useRef<HTMLDivElement>(null)
@@ -328,7 +347,7 @@ function MapCanvas({ data, filters, pick, onPick }: { data: MapData; filters: Fi
     ;(async () => {
       const THREE = await import('three')
       const { OrbitControls } = await import('three/examples/jsm/controls/OrbitControls.js')
-      const { CSS2DRenderer } = await import('three/examples/jsm/renderers/CSS2DRenderer.js')
+      const { CSS2DRenderer, CSS2DObject } = await import('three/examples/jsm/renderers/CSS2DRenderer.js')
       if (!alive || !host.current) return
       const el = host.current
       const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
@@ -362,7 +381,7 @@ function MapCanvas({ data, filters, pick, onPick }: { data: MapData; filters: Fi
         labels.render(scene, camera)
       }
       loop()
-      sceneRef.current = { THREE, scene, camera, renderer, controls, group, el }
+      sceneRef.current = { THREE, scene, camera, renderer, controls, group, el, CSS2DObject }
       setReady(true)
       cleanup = () => {
         cancelAnimationFrame(frame)
@@ -460,7 +479,7 @@ function MapCanvas({ data, filters, pick, onPick }: { data: MapData; filters: Fi
 
     // Markers with labels.
     const { CSS2DObject } = ctx as unknown as { CSS2DObject?: typeof import('three/examples/jsm/renderers/CSS2DRenderer.js').CSS2DObject }
-    const markers = data.markers.filter((m) => (m.kind === 'engineer' && filters.engineers) || (m.kind === 'material' && filters.materials) || (m.kind === 'fleet' && filters.fleet) || m.kind === 'here')
+    const markers = data.markers.filter((m) => (m.kind === 'engineer' && filters.engineers) || (m.kind === 'material' && filters.materials) || (m.kind === 'fleet' && filters.fleet) || (m.kind === 'sight' && filters.sights) || m.kind === 'here')
     if (markers.length) {
       const pos = new Float32Array(markers.length * 3)
       const col = new Float32Array(markers.length * 3)
@@ -489,7 +508,7 @@ function MapCanvas({ data, filters, pick, onPick }: { data: MapData; filters: Fi
           seen.add(key)
           const div = document.createElement('div')
           div.className = `map-label ${m.kind}`
-          div.textContent = m.kind === 'here' ? `${m.system} (you)` : m.kind === 'fleet' ? `${m.name} · ${m.system}` : m.kind === 'engineer' ? `${m.name} · ${m.system}` : m.system
+          div.textContent = m.kind === 'here' ? `${m.system} (you)` : m.kind === 'fleet' || m.kind === 'engineer' ? `${m.name} · ${m.system}` : m.kind === 'sight' ? m.name : m.system
           const label = new CSS2DObject(div)
           const p = rel(m.coords)
           label.position.set(p.x, p.y + 0.8, p.z)
@@ -584,14 +603,6 @@ function MapCanvas({ data, filters, pick, onPick }: { data: MapData; filters: Fi
       renderer.domElement.removeEventListener('pointerup', onUp)
     }
   }, [ready, data, filters, pick, onPick])
-
-  // CSS2DObject is loaded with the renderer; stash it on the context once.
-  useEffect(() => {
-    if (!ready) return
-    import('three/examples/jsm/renderers/CSS2DRenderer.js').then((m) => {
-      if (sceneRef.current) sceneRef.current.CSS2DObject = m.CSS2DObject
-    })
-  }, [ready])
 
   return <div ref={host} className="map-canvas" />
 }

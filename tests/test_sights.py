@@ -70,3 +70,12 @@ def test_relax_card_uses_the_copy_on_disk(tmp_path):
     relax = next(card for card in tonight(st, sight=s) if card["key"] == "relax")
     assert "Nearest sight: Mitterand Hollow, 79 ly. One of the great wonders of the galaxy." in relax["lines"]
     assert relax["plot"] == ["Ngalinn"]
+
+
+def test_sights_inside_the_map_sphere_become_markers():
+    got = sights.map_markers(POIS, [-98.71875, 36.0625, 43.5], 100)
+    assert [m["name"] for m in got] == ["Low rated beacon", "Mitterand Hollow"]
+    m = got[1]
+    assert m["kind"] == "sight" and m["system"] == "Ngalinn" and m["coords"] == [-20.0, 30.0, 40.0] and m["distance"] == 79.0
+    assert m["detail"] == "Planetary Features · rated 7.2" and m["url"] == "https://edastro.com/gec/view/31"
+    assert sights.map_markers(POIS, [0, 0, 0], 10)[0]["name"] == "The Solar System" and sights.map_markers([], [0, 0, 0], 50) == []

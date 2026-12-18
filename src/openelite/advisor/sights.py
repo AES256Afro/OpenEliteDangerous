@@ -37,6 +37,20 @@ def nearest(pois: list[dict[str, Any]], pos: list[float], *, category: str = "",
     return rows[:size]
 
 
+def map_markers(pois: list[dict[str, Any]], center: list[float], radius: float, size: int = 60) -> list[dict[str, Any]]:
+    """Sights inside the map's sphere as map markers, nearest first."""
+    out = []
+    for r in nearest(pois, center, max_ly=radius, size=size):
+        p = next((p for p in pois if p.get("id") == r["id"]), {})
+        rating = f"rated {float(r['rating']):.1f}" if r["rating"] not in (None, "") else ""
+        out.append({
+            "kind": "sight", "name": r["name"], "system": r["system"], "coords": [float(x) for x in p.get("coordinates") or []],
+            "distance": r["distance_ly"], "detail": " · ".join(x for x in (r["type"], rating) if x),
+            "summary": r["summary"], "url": r["url"],
+        })
+    return [m for m in out if len(m["coords"]) == 3]
+
+
 def view(cache: Cache, state: CommanderState, *, category: str = "", min_rating: float = 0, max_ly: float = 0, size: int = 15) -> dict[str, Any]:
     pois, at = edastro.catalog(cache)
     pos = list(state.location.star_pos)

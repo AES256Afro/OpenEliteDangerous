@@ -54,7 +54,7 @@ from openelite.kb import blueprints as bp
 from openelite.kb.loader import load as kb_load
 from openelite.kb.loader import materials_by_symbol, outfitting_names
 from openelite.kb.names import rank_name, ship_name, suit_name
-from openelite.sources import edsm, spansh
+from openelite.sources import edastro, edsm, spansh
 from openelite.sources import tick as tick_src
 from openelite.sources.capi import CapiError, parse_callback
 from openelite.sources.galnet import community_goals, galnet
@@ -478,6 +478,13 @@ def create_app(runtime: Runtime) -> FastAPI:
         data = await asyncio.to_thread(map_data, snap, EdsmLookup(cache, runtime.bubble), center or None, radius, runtime.edsm_history.older_visits())
         data["plotted"] = route_plan.map_path(route_store)
         data["offline_info"] = runtime.bubble.info() if data.get("offline") else None
+        if data.get("center"):
+            try:
+                pois, _ = await asyncio.to_thread(edastro.catalog, cache)
+            except Exception:  # network: the copy on disk, if any, still draws
+                pois = await asyncio.to_thread(edastro.peek, cache) or []
+            data["markers"] += sights.map_markers(pois, data["center"]["coords"], radius)
+            data["sights_attribution"] = edastro.ATTRIBUTION if pois else ""
         return data
 
     @app.get("/api/routes")
