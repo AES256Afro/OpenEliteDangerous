@@ -84,6 +84,55 @@ export function Bar({ value, max, tone }: { value: number; max: number; tone?: '
   )
 }
 
+/** A one-series trend line: muted line, accent dot on the latest reading, nearest reading on hover. */
+export function Spark({ points, label, fmt, minRange = 0, width = 96, height = 24 }: {
+  points: [number, number][]
+  label: string
+  fmt: (p: [number, number]) => string
+  minRange?: number
+  width?: number
+  height?: number
+}) {
+  const [hover, setHover] = useState<number | null>(null)
+  if (points.length < 2) return null
+  const pad = 3
+  const x0 = points[0][0]
+  const x1 = points[points.length - 1][0]
+  let lo = Math.min(...points.map((p) => p[1]))
+  let hi = Math.max(...points.map((p) => p[1]))
+  // A floor on the vertical range keeps small wobbles from filling the whole height.
+  if (hi - lo < minRange) {
+    const mid = (hi + lo) / 2
+    lo = mid - minRange / 2
+    hi = mid + minRange / 2
+  }
+  const sx = (t: number) => pad + ((t - x0) / (x1 - x0 || 1)) * (width - 2 * pad)
+  const sy = (v: number) => height - pad - ((v - lo) / (hi - lo || 1)) * (height - 2 * pad)
+  const d = points.map((p, i) => `${i ? 'L' : 'M'}${sx(p[0]).toFixed(1)},${sy(p[1]).toFixed(1)}`).join(' ')
+  const last = points[points.length - 1]
+  const h = hover === null ? null : points[hover]
+  const move = (e: React.MouseEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const t = x0 + ((e.clientX - r.left - pad) / Math.max(1, r.width - 2 * pad)) * (x1 - x0)
+    let best = 0
+    points.forEach((p, i) => {
+      if (Math.abs(p[0] - t) < Math.abs(points[best][0] - t)) best = i
+    })
+    setHover(best)
+  }
+  return (
+    <span className="spark">
+      <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} onMouseMove={move} onMouseLeave={() => setHover(null)}>
+        {h && <line x1={sx(h[0])} x2={sx(h[0])} y1={0} y2={height} stroke="var(--line2)" strokeWidth={1} />}
+        <path d={d} fill="none" stroke="var(--muted)" strokeWidth={1.5} strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={sx(last[0])} cy={sy(last[1])} r={2.5} fill="var(--accent)" />
+        {h && <circle cx={sx(h[0])} cy={sy(h[1])} r={3} fill="var(--text)" stroke="var(--panel)" strokeWidth={1.5} />}
+      </svg>
+      {h && <span className="spark-tip">{fmt(h)}</span>}
+    </span>
+  )
+}
+
 export function Empty({ children }: { children: ReactNode }) {
   return <div className="empty">{children}</div>
 }

@@ -22,7 +22,8 @@ def system(cache: Cache, name: str) -> dict[str, Any] | None:
 
 
 def factions(cache: Cache, name: str) -> dict[str, Any] | None:
-    data, _ = cache.get_json(f"{BASE}/api-system-v1/factions", 30 * 60, {"systemName": name, "showHistory": 0})
+    """Factions with their influence and state history (EDSM keeps a reading per update)."""
+    data, _ = cache.get_json(f"{BASE}/api-system-v1/factions", 30 * 60, {"systemName": name, "showHistory": 1})
     return data if isinstance(data, dict) and data.get("name") else None
 
 

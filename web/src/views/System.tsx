@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ago, mcr } from '../format'
 import type { CommanderState } from '../types'
-import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, useFetch } from '../ui'
+import { Badge, Bar, Empty, ErrorLine, Ext, Panel, PlotIt, Spark, useFetch } from '../ui'
 
 interface Faction {
   name: string
@@ -45,6 +45,14 @@ interface Story {
   station: { name: string; type: string; services: string[]; economy: string; faction: string } | null
   services: string[]
   powerplay: string
+  bgs: Bgs | null
+}
+
+interface Bgs {
+  tick: { last: string; page: string } | null
+  before_tick: boolean
+  factions: Record<string, { points: [number, number][]; change_7d: number | null }>
+  has_history: boolean
 }
 
 interface Galnet {
@@ -62,6 +70,20 @@ interface BioHere {
 
 const KIND_TONE: Record<string, string> = { fight: 'bad', bounty: 'warn', trade: 'ok', missions: 'info', reputation: 'info' }
 const KIND_LABEL: Record<string, string> = { fight: 'Fight', bounty: 'Bounties', trade: 'Trade', missions: 'Missions', reputation: 'Standing' }
+
+const DAY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+const UTC_TIME = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' })
+const pct1 = (v: number) => `${(v * 100).toFixed(1)}%`
+
+function TickLine({ tick }: { tick: Bgs['tick'] }) {
+  if (!tick) return null
+  return (
+    <span className="faint">
+      {' '}
+      · last BGS tick {UTC_TIME.format(new Date(tick.last))} UTC, {ago(tick.last)} (<Ext href={tick.page}>tick detector</Ext>)
+    </span>
+  )
+}
 
 export function SystemView({ state, route, nav }: { state: CommanderState; route: string[]; nav: (to: string) => void }) {
   const pinned = route[1] ? decodeURIComponent(route[1]) : ''
@@ -95,6 +117,7 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
                 · {s.data.source === 'journal' ? 'from your journal, as of your arrival' : `from EDSM${s.data.updated ? `, updated ${ago(new Date(s.data.updated * 1000).toISOString())}` : ''}`}
               </span>
             )}
+            {s.data?.bgs && <TickLine tick={s.data.bgs.tick} />}
           </p>
           <span className="small">
             {pinned ? <a href="#/system">Back to where you are ({state.location.system})</a> : <span className="muted">Following your location.</span>}
@@ -178,24 +201,43 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
           </div>
 
           <div className="stack">
-            <Panel title="Factions" tight>
+            <Panel title="Factions" tight actions={s.data.bgs?.has_history ? <span className="faint small">30 days, from EDSM</span> : undefined}>
               <table className="grid">
                 <tbody>
-                  {(showAll ? s.data.factions : s.data.factions.slice(0, 8)).map((f) => (
-                    <tr key={f.name}>
-                      <td>
-                        <b>{f.name}</b>
-                        <div className="muted small">
-                          {f.government_word}
-                          {f.allegiance && f.allegiance !== 'Independent' ? `, ${f.allegiance}` : ''}
-                          {f.active_states.length > 0 && <span> · {f.active_states.join(', ')}</span>}
-                        </div>
-                        <Bar value={f.influence} max={1} />
-                      </td>
-                      <td className="num">{Math.round(f.influence * 100)}%</td>
-                      <td className="small muted nowrap">{f.standing && f.standing !== 'Neutral' ? f.standing : ''}</td>
-                    </tr>
-                  ))}
+                  {(showAll ? s.data.factions : s.data.factions.slice(0, 8)).map((f) => {
+                    const h = s.data?.bgs?.factions[f.name]
+                    return (
+                      <tr key={f.name}>
+                        <td>
+                          <b>{f.name}</b>
+                          <div className="muted small">
+                            {f.government_word}
+                            {f.allegiance && f.allegiance !== 'Independent' ? `, ${f.allegiance}` : ''}
+                            {f.active_states.length > 0 && <span> · {f.active_states.join(', ')}</span>}
+                          </div>
+                          <Bar value={f.influence} max={1} />
+                        </td>
+                        <td className="nowrap" style={{ textAlign: 'right' }}>
+                          {h && h.points.length > 1 && (
+                            <Spark
+                              points={h.points.map((p) => [p[0] * 1000, p[1]] as [number, number])}
+                              minRange={0.04}
+                              label={`${f.name} influence over 30 days, ${pct1(h.points[0][1])} to ${pct1(h.points[h.points.length - 1][1])}`}
+                              fmt={(p) => `${DAY.format(new Date(p[0]))}: ${pct1(p[1])}`}
+                            />
+                          )}
+                          {h && h.change_7d !== null && Math.abs(h.change_7d) >= 0.001 && (
+                            <div className="faint small">
+                              {h.change_7d > 0 ? '+' : ''}
+                              {(h.change_7d * 100).toFixed(1)} pts this week
+                            </div>
+                          )}
+                        </td>
+                        <td className="num">{Math.round(f.influence * 100)}%</td>
+                        <td className="small muted nowrap">{f.standing && f.standing !== 'Neutral' ? f.standing : ''}</td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
               {s.data.factions.length > 8 && !showAll && (

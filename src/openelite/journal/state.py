@@ -162,6 +162,7 @@ class Location(BaseModel):
     powerplay_state: str = ""
     powers: list[str] = Field(default_factory=list)
     factions: list[dict[str, Any]] = Field(default_factory=list)
+    factions_at: str = ""  # journal time of the arrival the factions and conflicts above come from
     conflicts: list[dict[str, Any]] = Field(default_factory=list)
     thargoid_war: dict[str, Any] = Field(default_factory=dict)
     station_services: list[str] = Field(default_factory=list)
@@ -433,6 +434,7 @@ class CommanderState(BaseModel):
         loc.powerplay_state = ev.get("PowerplayState", "")
         loc.powers = list(ev.get("Powers") or [])
         loc.factions = list(ev.get("Factions") or [])
+        loc.factions_at = ev.get("timestamp", "")
         loc.conflicts = list(ev.get("Conflicts") or [])
         loc.thargoid_war = dict(ev.get("ThargoidWar") or {})
         loc.body = ev.get("Body", "")

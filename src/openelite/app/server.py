@@ -12,6 +12,8 @@ import os
 import queue
 import sys
 import threading
+import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
@@ -23,6 +25,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
+from openelite.advisor import bgs as bgs_view
 from openelite.advisor import builder as bld
 from openelite.advisor import exobiology as exo
 from openelite.advisor import exploration as explo
@@ -47,6 +50,7 @@ from openelite.kb.loader import load as kb_load
 from openelite.kb.loader import materials_by_symbol, outfitting_names
 from openelite.kb.names import rank_name, ship_name, suit_name
 from openelite.sources import edsm, spansh
+from openelite.sources import tick as tick_src
 from openelite.sources.capi import CapiError, parse_callback
 from openelite.sources.galnet import community_goals, galnet
 from openelite.sources.http import Cache
@@ -246,23 +250,51 @@ def create_app(runtime: Runtime) -> FastAPI:
     async def advisor_worth_doing():
         return worth_doing(runtime.snapshot(), comfort_mode=runtime.store.settings.comfort_mode)
 
+    bgs_failed = {"at": 0.0}
+
+    def _bgs_fetch(sysrec: dict[str, Any]) -> dict[str, Any] | None:
+        try:
+            hist = edsm.factions(cache, sysrec["system"])
+        except (httpx.HTTPError, ValueError):
+            hist = None
+        try:
+            ticks, last = tick_src.recent(cache, (datetime.now(UTC) - timedelta(days=14)).date())
+        except (httpx.HTTPError, ValueError):
+            ticks, last = [], None
+        if hist is None and not ticks:
+            bgs_failed["at"] = time.time()
+            return None
+        return bgs_view.view(sysrec, hist, ticks, last, int(time.time()))
+
+    async def _bgs(sysrec: dict[str, Any]) -> dict[str, Any] | None:
+        # The story is asked for on every journal event, so history is skipped for five minutes after
+        # both sources fail, and a slow answer leaves the story without it (the fetch still fills the cache).
+        if not sysrec.get("system") or time.time() - bgs_failed["at"] < 300:
+            return None
+        try:
+            return await asyncio.wait_for(asyncio.to_thread(_bgs_fetch, sysrec), 8)
+        except TimeoutError:
+            return None
+
     @app.get("/api/system/story")
     async def system_story_here():
         snap = runtime.snapshot()
-        return story(from_journal(snap), snap)
+        rec = from_journal(snap)
+        return story(rec, snap, await _bgs(rec))
 
     @app.get("/api/system/{name}/story")
     async def system_story_named(name: str):
         snap = runtime.snapshot()
         if name.lower() == (snap.location.system or "").lower():
-            return story(from_journal(snap), snap)
+            rec = from_journal(snap)
+            return story(rec, snap, await _bgs(rec))
         try:
             rec = await asyncio.to_thread(edsm.system_record, cache, name)
         except Exception as e:  # network
             raise HTTPException(502, f"EDSM did not answer: {e}") from e
         if not rec:
             raise HTTPException(404, f"EDSM does not know a system called {name}")
-        return story(rec, snap)
+        return story(rec, snap, await _bgs(rec))
 
     async def _sysrec(snap, system: str):
         """Journal record for the current system, EDSM for a chosen one, None to mean "here"."""

@@ -96,6 +96,7 @@ def from_journal(state: CommanderState) -> dict[str, Any]:
         "controlling_faction": loc.controlling_faction,
         "controlling_faction_state": norm_state(loc.controlling_faction_state),
         "factions": factions,
+        "factions_at": loc.factions_at,
         "conflicts": conflicts,
         "powers": loc.powers,
         "controlling_power": loc.controlling_power,
@@ -112,7 +113,7 @@ def from_journal(state: CommanderState) -> dict[str, Any]:
     }
 
 
-def story(sysrec: dict[str, Any], state: CommanderState | None = None) -> dict[str, Any]:
+def story(sysrec: dict[str, Any], state: CommanderState | None = None, bgs: dict[str, Any] | None = None) -> dict[str, Any]:
     kb = load("bgs")
     govs = kb.get("governments", {})
     states_kb = kb.get("states", {})
@@ -174,6 +175,10 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None) -> dict[s
             kind = "election" if _same_family(kb, ctrl["government"], runner["government"]) else "civil war"
             paragraphs.append(f"{runner['name']} is within {_pct(ctrl['influence'] - runner['influence'])} of the top. If they cross, {_article(kind)} {kind} for control follows.")
 
+    moved = _movers(bgs)
+    if moved:
+        paragraphs.append("Influence over the past week: " + ", ".join(f"{n} {'up' if d > 0 else 'down'} {abs(d) * 100:.1f} points" for n, d in moved) + ".")
+
     # Conflicts.
     conflicts_out = []
     for c in sysrec.get("conflicts", []):
@@ -189,6 +194,17 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None) -> dict[s
         score = f", {a['won_days']} to {b['won_days']} days" if known_score else ""
         desc = f"{a['name']} ({gov_noun(fa['government']) if fa else 'faction'}) and {b['name']} ({gov_noun(fb['government']) if fb else 'faction'}) are in {_article(kind_word)} {kind_word}"
         desc += f", {status}{score}." if status != "pending" else " that starts at the next server tick."
+        cday = _conflict_for(bgs, [a["name"], b["name"]]) if status != "pending" else None
+        day_note = ""
+        if cday and cday["fought"] is not None:
+            day_note = _day_note(cday)
+            desc += f" {day_note}."
+            settle = cday.get("settle") or {}
+            if settle:
+                need_a, need_b = settle.get(a["name"]), settle.get(b["name"])
+                first = f"{_settle(need_a)} for {a['name']}" if need_a else f"{a['name']} can no longer win it"
+                second = f"{b['name']} needs {need_b}" if need_b else f"{b['name']} can no longer win it"
+                desc += f" {first[0].upper()}{first[1:]}; {second}."
         stakes = []
         if a.get("stake"):
             stakes.append(f"{a['name']} stands to lose {a['stake']}")
@@ -205,7 +221,7 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None) -> dict[s
                 options.append({
                     "kind": "fight",
                     "title": f"Fight for {side['name']} in the conflict zones",
-                    "why": f"{kind_word.capitalize()} against {other['name']}, {status}. Each day won pushes the {kind_word} their way" + (f" and keeps {side['stake']}" if side.get('stake') else "") + ".",
+                    "why": f"{kind_word.capitalize()} against {other['name']}, {status}. Each day won pushes the {kind_word} their way" + (f" and keeps {side['stake']}" if side.get('stake') else "") + "." + _day_why(day_note, cday, side["name"]),
                     "payoff": f"Combat bonds (more in high-intensity zones), paid at any {side['name']} station in the system; reputation with them" + (f" and with the {fs['allegiance']}" if fs and fs['allegiance'] in ('Federation', 'Empire', 'Alliance') else "") + ".",
                     "for": side["name"],
                     "note": rep,
@@ -215,7 +231,7 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None) -> dict[s
                 options.append({
                     "kind": "missions",
                     "title": f"Back {side['name']} in the election",
-                    "why": "Elections are decided by missions, trade and exploration data, never by combat.",
+                    "why": "Elections are decided by missions, trade and exploration data, never by combat." + _day_why(day_note, cday, side["name"]),
                     "payoff": f"Mission credits plus reputation; the winner keeps or takes {a.get('stake') or b.get('stake') or 'the contested asset'}.",
                     "for": side["name"],
                     "note": _rep_note(next((f for f in factions if f["name"] == side["name"]), None), state),
@@ -296,6 +312,12 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None) -> dict[s
         warnings.append(f"Criminal faction present ({', '.join(gangs)}): more pirates at the signal sources and in supercruise.")
     if state is not None and state.legal_state and state.legal_state not in ("Clean", ""):
         warnings.append(f"Your legal state is {state.legal_state}; security here will act on it.")
+    if bgs and bgs.get("before_tick"):
+        warnings.append(
+            "The daily BGS tick came after you arrived, so influence and days won here are a day old. Jump out and back, or relog, to refresh them."
+            if sysrec.get("source") == "journal"
+            else "EDSM's figures for this system are from before the last BGS tick; they refresh when someone visits."
+        )
     tw = sysrec.get("thargoid_war") or {}
     if tw and tw.get("CurrentState"):
         warnings.append(f"Thargoid activity: {_clean(tw.get('CurrentState'))}. Bring AX weapons or stay out of the signal sources.")
@@ -338,7 +360,42 @@ def story(sysrec: dict[str, Any], state: CommanderState | None = None) -> dict[s
         "station": station,
         "services": services_out,
         "powerplay": pp_line,
+        "bgs": bgs,
     }
+
+
+def _movers(bgs: dict[str, Any] | None, limit: int = 3) -> list[tuple[str, float]]:
+    """Factions whose influence moved a point or more over the last week, biggest first."""
+    if not bgs:
+        return []
+    moved = [(n, v["change_7d"]) for n, v in bgs["factions"].items() if v["change_7d"] is not None and abs(v["change_7d"]) >= 0.01]
+    return sorted(moved, key=lambda x: -abs(x[1]))[:limit]
+
+
+def _conflict_for(bgs: dict[str, Any] | None, names: list[str]) -> dict[str, Any] | None:
+    if not bgs:
+        return None
+    return next((c for c in bgs["conflicts"] if set(c["sides"]) == set(names)), None)
+
+
+def _day_note(c: dict[str, Any]) -> str:
+    lo, hi = c["fought"] + 1, (c["fought_max"] + 1 if c.get("fought_max") is not None else None)
+    if c.get("exact"):
+        return f"Day {lo} of up to 7"
+    if hi is not None:
+        return f"Day {lo} or {hi} of up to 7" if hi == lo + 1 else f"Between day {lo} and day {hi} of up to 7"
+    return f"At least day {lo} of up to 7"
+
+
+def _settle(k: int) -> str:
+    return "1 more day won settles it" if k == 1 else f"{k} more days won in a row settle it"
+
+
+def _day_why(day_note: str, cday: dict[str, Any] | None, side: str) -> str:
+    if not day_note:
+        return ""
+    k = ((cday or {}).get("settle") or {}).get(side)
+    return f" {day_note}" + (f"; {_settle(k)} for them." if k else ".")
 
 
 def _same_family(kb: dict[str, Any], g1: str, g2: str) -> bool:
