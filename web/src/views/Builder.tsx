@@ -507,7 +507,7 @@ function StatsPanel({ st, draft, credits }: { st: BuilderStats | null; draft: Dr
   const pctD = p.available ? Math.round((p.deployed / p.available) * 100) : 0
   const cal = draft.calibration
   return (
-    <Panel title="What it does" actions={st.hull?.sco ? <Badge tone="ok">SCO-optimised hull</Badge> : null}>
+    <Panel title="What it does" actions={st.hull?.sco ? <Badge tone="ok">SCO-optimized hull</Badge> : null}>
       <KV
         rows={[
           ['Jump range', <b key="j">{st.jump!.unladen.toFixed(2)} ly empty, {st.jump!.laden.toFixed(2)} ly full of cargo and fuel</b>],

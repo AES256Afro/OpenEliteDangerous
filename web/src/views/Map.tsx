@@ -105,7 +105,7 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
             if (query.trim()) nav(`map/${encodeURIComponent(query.trim())}`)
           }}
         >
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Centre on a system…" style={{ flex: 1 }} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Center on a system…" style={{ flex: 1 }} />
           <button className="btn" type="submit">Go</button>
           {center !== state.location.system && (
             <button className="btn" type="button" onClick={() => nav('map')}>
@@ -148,7 +148,7 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
         )}
         <ErrorLine error={data.error} />
         <div className="map-detail">
-          {!pick && <Empty>Click a system for its facts, or search above. Engineers and material sites are drawn even when they are outside the radius; sights from EDAstro's catalogue only inside it.</Empty>}
+          {!pick && <Empty>Click a system for its facts, or search above. Engineers and material sites are drawn even when they are outside the radius; sights from EDAstro's catalog only inside it.</Empty>}
           {pick?.kind === 'system' && <SystemCard s={pick.system} markers={markersAt(pick.system.name)} nav={nav} here={state.location.system} />}
           {pick?.kind === 'marker' && (
             <div className="stack">
@@ -156,7 +156,7 @@ export function MapView({ state, route, nav }: { state: CommanderState; route: s
                 <Badge tone="accent">{KIND_LABEL[pick.marker.kind]}</Badge>
                 <h2 style={{ margin: '6px 0 0' }}>{pick.marker.name}</h2>
                 <div className="muted small">{pick.marker.system}{pick.marker.detail ? ` · ${pick.marker.detail}` : ''}</div>
-                <div className="small">{ly(pick.marker.distance)} from the centre</div>
+                <div className="small">{ly(pick.marker.distance)} from the center</div>
               </div>
               {pick.marker.kind === 'sight' && (
                 <div className="small">
@@ -195,7 +195,7 @@ function SystemCard({ s, markers, nav, here }: { s: MapSystem; markers: Marker[]
           {s.star_type || 'star class unknown'}
           {s.scoopable ? ' · scoopable' : s.star_type ? ' · not scoopable' : ''}
         </div>
-        <div className="small">{ly(s.distance)} from the centre</div>
+        <div className="small">{ly(s.distance)} from the center</div>
       </div>
       <dl className="kv">
         {s.faction && (
@@ -326,7 +326,7 @@ function Links({ name, nav }: { name: string; nav: (to: string) => void }) {
         {copied ? 'Copied' : 'Copy name'}
       </button>
       <button className="btn small" onClick={() => nav(`map/${encodeURIComponent(name)}`)}>
-        Centre here
+        Center here
       </button>
       <button className="btn small" onClick={() => nav(`route/${encodeURIComponent(name)}`)}>
         Route here

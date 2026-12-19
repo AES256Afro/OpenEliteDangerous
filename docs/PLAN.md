@@ -89,7 +89,7 @@ The Mining page (`advisor/mining.py`) finds the nearest rings with hotspots of a
 
 The Sights page (`advisor/sights.py`, `sources/edastro.py`) lists the nearest points of interest in EDAstro's Galactic Exploration Catalog to the commander's position: name linked to the write-up, kind, system, region, rating and votes, the summary, distance and a plot-route link, filtered by kind, rating and range. EDAstro's `nearest` endpoint returns one entry, so the whole catalog (`/gec/json/all`, 664 entries, 2.3 MB) is fetched at most once a day and sorted here, far inside its 100 requests per 15 minutes. Systems that need a permit carry a badge (EDSM's permit field, cached a month). The Tonight relax card names the nearest sight rated 4 or more that needs no permit, from the copy on disk, with a plot-route link. GEC text is CC BY-NC-SA 3.0, shown with attribution and never shipped in the repository. The galaxy map draws every sight inside its sphere as a marker (up to 60, nearest first) with its own switch; the system card lists the sight with its EDAstro link.
 
-### 3.7 Activities (done, 16 guides)
+### 3.7 Activities (done, 15 guides)
 
 One guide per activity: core and laser mining, exobiology, exploration, bounty hunting, conflict zones, AX, trading, smuggling, passengers, on-foot missions, Powerplay, colonisation, Operations. Each guide says what you need, which of your ships fits, the loadout at four tiers (budget, mid, meta, comfort), the first three steps from where you are, what it pays, and the dangers. Guides are YAML with journal conditions so the Tonight cards can quote them.
 

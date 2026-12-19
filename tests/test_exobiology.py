@@ -196,4 +196,4 @@ def test_far_enough_and_analysed_alerts():
     assert status(10.01, "2026-12-17T11:07:00Z") == ["bio-far:Stratum Tectonicas:1"]
     assert status(10.011, "2026-12-17T11:07:10Z") == []  # said once
     done = scan("Analyse", "2026-12-17T11:10:00Z")
-    assert [(a.title, a.detail) for a in done if a.key.startswith("bio-done")] == [("Analysed: Stratum Tectonicas", "19,010,800 Cr at Vista Genomics.")]
+    assert [(a.title, a.detail) for a in done if a.key.startswith("bio-done")] == [("Analyzed: Stratum Tectonicas", "19,010,800 Cr at Vista Genomics.")]
