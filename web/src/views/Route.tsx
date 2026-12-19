@@ -150,7 +150,7 @@ function PlotForm({ view, initialTo, onPlotted, hasRoute }: { view: RouteView; i
                 <label>Neutron boost</label>
                 <select value={boost ?? ship?.supercharge_multiplier ?? 4} onChange={(e) => setBoost(Number(e.target.value))}>
                   <option value={4}>x4 (every drive but one)</option>
-                  <option value={6}>x6 (Caspian Mk II supercharge optimised drive)</option>
+                  <option value={6}>x6 (Caspian Mk II supercharge optimized drive)</option>
                 </select>
               </div>
             </>

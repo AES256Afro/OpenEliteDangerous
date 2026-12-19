@@ -740,7 +740,7 @@ class AlertEngine:
         # Timings from the wiki's Fleet Carrier page: no cancelling in the last 10 minutes, lockdown at 3:20,
         # the jump done about 1:10 after departure, then a 5 minute cooldown.
         stages = [
-            (600, "info", f"Carrier jumps to {dest} in 10 minutes", "It can no longer be cancelled.", "Carrier jump in ten minutes"),
+            (600, "info", f"Carrier jumps to {dest} in 10 minutes", "It can no longer be canceled.", "Carrier jump in ten minutes"),
             (300, "info", f"Carrier jumps to {dest} in 5 minutes", "Lockdown starts at 3:20: dock now if you are going with it.", "Carrier jump in five minutes"),
             (200, "warn", "Carrier lockdown", "Pads close and services stop until the jump is done. Ships aboard go with it.", "Carrier lockdown"),
             (60, "info", f"Carrier jump to {dest} in one minute", "", "Carrier jump in one minute"),
