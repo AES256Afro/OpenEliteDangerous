@@ -22,7 +22,7 @@ comfort_kit:
   - {key: shield, name: Shield generator, any: [int_shieldgenerator], slot: optional, cost: 567106, what: "The largest class the hull's mass sits inside, A-rated if money allows, else C."}
   - {key: afmu, name: Auto Field-Maintenance Unit, any: [int_repairer], slot: optional, cost: 1458000, what: Repairs modules from stored material. Keep it powered down until needed.}
   - {key: heatsink, name: Heat sink launcher, any: [hpt_heatsinklauncher], slot: utility, cost: 3500, what: "Dumps heat. The safety valve at stars, under SCO and while smuggling."}
-  - {key: sco, name: SCO frame shift drive, any: [int_hyperdrive_overcharge], slot: core, cost: 6124743, what: "Supercruise Overcharge for the long in-system legs. Stable and cheap on SCO-optimised hulls, hot and thirsty on older ones."}
+  - {key: sco, name: SCO frame shift drive, any: [int_hyperdrive_overcharge], slot: core, cost: 6124743, what: "Supercruise Overcharge for the long in-system legs. Stable and cheap on SCO-optimized hulls, hot and thirsty on older ones."}
 
 activities:
   - key: combat
@@ -54,8 +54,8 @@ activities:
       - {tier: budget, symbol: typex, note: The step up to a medium. AXI calls it the best platform for learning combat., build: [40000000, 60000000]}
       - {tier: mid, symbol: krait_mkii, note: "Three large hardpoints, a fighter hangar, room for a scoop.", build: [90000000, 130000000]}
       - {tier: mid, symbol: ferdelance, note: Huge hardpoint plus six utility mounts. Pure fighter., build: [110000000, 150000000]}
-      - {tier: meta, symbol: python_nx, note: "Two medium and four large hardpoints, six utility mounts, SCO-optimised so travel is painless.", build: [150000000, 220000000]}
-      - {tier: meta, symbol: corsair, note: "Three medium and three large hardpoints, SCO-optimised, 318 t of cargo for a double life as a hauler.", build: [150000000, 220000000]}
+      - {tier: meta, symbol: python_nx, note: "Two medium and four large hardpoints, six utility mounts, SCO-optimized so travel is painless.", build: [150000000, 220000000]}
+      - {tier: meta, symbol: corsair, note: "Three medium and three large hardpoints, SCO-optimized, 318 t of cargo for a double life as a hauler.", build: [150000000, 220000000]}
       - {tier: meta, symbol: federation_corvette, note: Two huge hardpoints and two class 5 military slots. Needs Federal Navy rank Rear Admiral., build: [400000000, 700000000]}
       - {tier: comfort, symbol: python_nx, note: "Supercruise Assist, Advanced Docking Computer, SCO drive, A-rated shield, a 4A scoop in a spare slot.", build: [150000000, 220000000]}
     engineering:
@@ -123,7 +123,7 @@ activities:
     ships:
       - {tier: budget, symbol: vulture, note: "Two large guns, agile. Stay with the friendly ball.", build: [15000000, 25000000]}
       - {tier: mid, symbol: krait_mkii, note: Three large hardpoints plus a fighter to draw fire., build: [90000000, 130000000]}
-      - {tier: meta, symbol: corsair, note: "SCO-optimised medium. CZs sit within 1,000 ls of the contested station.", build: [150000000, 220000000]}
+      - {tier: meta, symbol: corsair, note: "SCO-optimized medium. CZs sit within 1,000 ls of the contested station.", build: [150000000, 220000000]}
       - {tier: meta, symbol: federation_corvette, note: Two huge hardpoints. Rear Admiral., build: [400000000, 700000000]}
       - {tier: comfort, symbol: corsair, note: Supercruise Assist and docking computer for the repair and rearm loops., build: [150000000, 220000000]}
     engineering:
@@ -302,7 +302,7 @@ activities:
       - Pirates hail, then interdict any ship with cargo and use Demand Cargo. Shields, submit, boost, high-wake.
       - Overheating under SCO in an old hull. Short bursts, heat sink.
       - Do not scoop unknown canisters near pirate wrecks, stolen cargo makes you a smuggler.
-    income: {text: "Casual medium ship 40 to 80 million Cr per hour, optimised Python or Type-11 about 100 million", verified: false}
+    income: {text: "Casual medium ship 40 to 80 million Cr per hour, optimized Python or Type-11 about 100 million", verified: false}
     near: [rings, hotspots, security, services, carrier]
     tables:
       - title: Reserve level multiplier
@@ -354,7 +354,7 @@ activities:
       - {tier: budget, symbol: dolphin, note: Takes a class 5 scoop and a class 4 Guardian booster. Lands anywhere., build: [5000000, 10000000]}
       - {tier: mid, symbol: asp, note: The view and the internals. About 65 ly engineered., build: [20000000, 50000000]}
       - {tier: mid, symbol: krait_light, note: A class 6 scoop slot and better internals than the Asp., build: [60000000, 90000000]}
-      - {tier: meta, symbol: mandalay, note: "22 ly stock, about 95 ly fully engineered. SCO-optimised, medium pad, glass floor.", build: [60000000, 70000000]}
+      - {tier: meta, symbol: mandalay, note: "22 ly stock, about 95 ly fully engineered. SCO-optimized, medium pad, glass floor.", build: [60000000, 70000000]}
       - {tier: meta, symbol: explorer_nx, note: "Large pad only. The Mk II SCO drive gives 544 to 556 ly single neutron jumps. 7A scoop, Nomad bay, 128 t tank.", build: [350000000, 450000000]}
       - {tier: comfort, symbol: mandalay, note: "Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU.", build: [60000000, 70000000]}
     engineering:
@@ -427,8 +427,8 @@ activities:
       - {tier: budget, symbol: diamondbackxl, note: Small footprint lands anywhere and runs cool., build: [8000000, 15000000]}
       - {tier: budget, symbol: dolphin, note: Class 5 scoop and class 4 Guardian booster. Lands anywhere., build: [8000000, 15000000]}
       - {tier: mid, symbol: asp, note: "The view and the internals. 5A SCO FSD, 5A or 6A scoop, DSS, SRV bay.", build: [20000000, 40000000]}
-      - {tier: mid, symbol: cobramkv, note: Compact and SCO-optimised., build: [20000000, 40000000]}
-      - {tier: meta, symbol: mandalay, note: "Glass floor, SCO-optimised, 70 to 95 ly, medium pad. The exobiology ship.", build: [60000000, 70000000]}
+      - {tier: mid, symbol: cobramkv, note: Compact and SCO-optimized., build: [20000000, 40000000]}
+      - {tier: meta, symbol: mandalay, note: "Glass floor, SCO-optimized, 70 to 95 ly, medium pad. The exobiology ship.", build: [60000000, 70000000]}
       - {tier: meta, symbol: explorer_nx, note: "With a Nomad SLV, which lands on summits and detects bio signals from its cockpit (you still walk to sample).", build: [350000000, 450000000]}
       - {tier: comfort, symbol: mandalay, note: "Supercruise Assist, Advanced Docking Computer, 6A scoop, shield, SCO drive, heat sink, AFMU, no weapons.", build: [60000000, 70000000]}
     engineering:
@@ -513,11 +513,11 @@ activities:
       - {tier: budget, symbol: hauler, note: "The starter rares runner, about 22 t.", build: [500000, 1000000]}
       - {tier: budget, symbol: type6, note: About 114 t plus the new class 6 slot. Medium pad., build: [3000000, 5000000]}
       - {tier: budget, symbol: type7, note: About 310 t plus the new class 7 and 6 slots. Large pad only., build: [25000000, 35000000]}
-      - {tier: mid, symbol: type8, note: "406 t in a medium pad, SCO-optimised, 23 ly stock. Fits outposts.", build: [50000000, 60000000]}
+      - {tier: mid, symbol: type8, note: "406 t in a medium pad, SCO-optimized, 23 ly stock. Fits outposts.", build: [50000000, 60000000]}
       - {tier: mid, symbol: python, note: About 294 t and it can fight back., build: [80000000, 90000000]}
       - {tier: meta, symbol: type9, note: "790 t, no rank needed, fits a class 5 shield.", build: [110000000, 170000000]}
       - {tier: meta, symbol: cutter, note: 794 t with the strongest shields. Imperial Navy rank Duke., build: [350000000, 600000000]}
-      - {tier: meta, symbol: panthermkii, note: "1,238 t with Mk II cargo racks, SCO-optimised, 128 t of fuel. The 8A plant and thrusters cost 162 million each.", build: [400000000, 700000000]}
+      - {tier: meta, symbol: panthermkii, note: "1,238 t with Mk II cargo racks, SCO-optimized, 128 t of fuel. The 8A plant and thrusters cost 162 million each.", build: [400000000, 700000000]}
       - {tier: comfort, symbol: type8, note: "Advanced Docking Computer, Supercruise Assist, 5A scoop, class 5 shield, SCO drive. About 350 t left.", build: [55000000, 75000000]}
     engineering:
       - FSD Increased Range grade 5 with Mass Manager, and a Reinforced shield for the loaded legs.
@@ -535,7 +535,7 @@ activities:
     dangers:
       - Interdiction with a full hold. Shields, submit, boost, jump.
       - Mail slot collisions in a Type-9.
-      - Overheating under SCO in a hull that is not SCO-optimised.
+      - Overheating under SCO in a hull that is not SCO-optimized.
       - Accidental stolen cargo.
     income: {text: "Tens of millions per hour in a 790 t ship depending on margin. Colonization deliveries at 100,000 Cr per tonne pay about 124 million per Panther load.", verified: false}
     near: [services, security, states, carrier, missions]
@@ -572,7 +572,7 @@ activities:
       - {tier: mid, symbol: type8, note: The entry hauler the F.R.E.I.G.H.T. group recommends - 400 t with docking computer and Supercruise Assist., build: [50000000, 60000000]}
       - {tier: meta, symbol: type9, note: "790 t, no rank.", build: [110000000, 170000000]}
       - {tier: meta, symbol: cutter, note: 794 t. Imperial Navy rank Duke., build: [350000000, 600000000]}
-      - {tier: meta, symbol: panthermkii, note: "Over 1,200 t fully optimised and SCO-optimised.", build: [400000000, 700000000]}
+      - {tier: meta, symbol: panthermkii, note: "Over 1,200 t fully optimized and SCO-optimized.", build: [400000000, 700000000]}
       - {tier: comfort, symbol: panthermkii, note: "Advanced Docking Computer, Supercruise Assist, 7A scoop, shield.", build: [400000000, 720000000]}
     engineering:
       - FSD range only.
@@ -684,12 +684,12 @@ activities:
     tips:
       - Plot Robigo to Sothis as exactly two jumps; three means the build is too heavy.
       - Never carry wanted passengers out of a high-security station. Outposts do not scan.
-      - Since colonization, colonised systems near Robigo and Ceos run identical VIP boards.
+      - Since colonization, colonized systems near Robigo and Ceos run identical VIP boards.
       - After Law and Disorder watch the HUD "illegal passengers aboard" indicator and ship notoriety before docking anywhere with security.
     dangers:
       - Bounty hunters interdict when you carry criminals. Submit, boost, jump.
       - Mission cancellation on scans. Hull damage demands. Ring collisions at Robigo Mines.
-    income: {text: "No current figure. Pre-2021 Robigo 20 to 40 million Cr per hour unoptimised, 100 to 120 optimised.", verified: false}
+    income: {text: "No current figure. Pre-2021 Robigo 20 to 40 million Cr per hour unoptimized, 100 to 120 optimized.", verified: false}
     near: [services, missions, security]
     tables:
       - title: Cabins
@@ -826,7 +826,7 @@ activities:
     ships:
       - {tier: budget, symbol: cobramkv, note: "Cheap, SCO, lands anywhere.", build: [5000000, 10000000]}
       - {tier: budget, symbol: dolphin, note: "Lands anywhere, quiet.", build: [5000000, 10000000]}
-      - {tier: mid, symbol: mandalay, note: "SCO-optimised, an SRV bay and a planetary approach suite.", build: [40000000, 60000000]}
+      - {tier: mid, symbol: mandalay, note: "SCO-optimized, an SRV bay and a planetary approach suite.", build: [40000000, 60000000]}
       - {tier: meta, symbol: mandalay, note: The same hull with the explorer engineering so the settlement is two jumps closer., build: [60000000, 70000000]}
       - {tier: comfort, symbol: krait_light, note: "Docking computer, Supercruise Assist, shields, SRV bay.", build: [60000000, 90000000]}
     engineering:

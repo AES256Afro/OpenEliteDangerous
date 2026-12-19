@@ -223,7 +223,7 @@ function Active({ r, here, onClear, nav }: { r: ActiveRoute; here: string; onCle
   const actions = (
     <div className="btn-row">
       <Ext href={r.spansh_url}>Open on Spansh</Ext>
-      <button className="btn small" onClick={() => nav(r.next != null && r.path[r.next] ? `map/${encodeURIComponent(r.path[r.next].system)}` : 'map')} title="Centres the map on the next stop">
+      <button className="btn small" onClick={() => nav(r.next != null && r.path[r.next] ? `map/${encodeURIComponent(r.path[r.next].system)}` : 'map')} title="Centers the map on the next stop">
         Show on map
       </button>
       <button className="btn small" onClick={onClear}>

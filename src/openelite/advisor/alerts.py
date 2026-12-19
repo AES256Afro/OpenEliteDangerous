@@ -125,7 +125,7 @@ RULES: list[dict[str, str]] = [
     {"key": "surface", "group": "Exploration", "label": "All 25 surface materials in this system"},
     {"key": "bio", "group": "Exploration", "label": "Biological signals on a body"},
     {"key": "bio-far", "group": "Exploration", "label": "Far enough from earlier samples for the next one"},
-    {"key": "bio-done", "group": "Exploration", "label": "Species analysed, with its value"},
+    {"key": "bio-done", "group": "Exploration", "label": "Species analyzed, with its value"},
     {"key": "codex", "group": "Exploration", "label": "New codex entry"},
     {"key": "hge", "group": "Exploration", "label": "High grade emissions"},
     {"key": "unsold", "group": "Exploration", "label": "Much unsold data aboard"},
@@ -387,7 +387,7 @@ class AlertEngine:
                     new = never_logged(state, bv)
                     if new:
                         names = ", ".join(s["name"] for s in new[:3]) + (f" and {len(new) - 3} more" if len(new) > 3 else "")
-                        detail += f" Not analysed in your journals yet: {names}."
+                        detail += f" Not analyzed in your journals yet: {names}."
                 self._emit(out, f"bio:{ev.get('BodyName')}", "info", f"{len(genuses)} biological {'signal' if len(genuses) == 1 else 'signals'} on {ev.get('BodyName')}", detail, cooldown=5, event=name)
 
         if name in ("FSDJump", "Location"):
@@ -410,7 +410,7 @@ class AlertEngine:
             sp = species_of(str(ev.get("Species") or ""), str(ev.get("Species_Localised") or ""))
             label = (sp or {}).get("name") or ev.get("Species_Localised") or "Species"
             value = (sp or {}).get("value")
-            self._emit(out, f"bio-done:{ev.get('Species')}:{ev.get('Body')}", "info", f"Analysed: {label}",
+            self._emit(out, f"bio-done:{ev.get('Species')}:{ev.get('Body')}", "info", f"Analyzed: {label}",
                        f"{value:,} Cr at Vista Genomics." if value else "Sell it at Vista Genomics.", speak=f"{label} complete", cooldown=60, event=name)
         if name == "FSDJump":
             self._left_mission_space(out, state, self._system)

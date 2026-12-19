@@ -154,8 +154,8 @@ def tonight(state: CommanderState, trade_line: str = "", sight: dict[str, Any] |
                 gp = gaps(state)
                 if gp["rows"] and gp["rows"][0]["value"]:
                     top = gp["rows"][0]
-                    lines.append(f"{gp['analysed']} of {gp['total']} species analysed in your journals; the dearest still to do is {top['name']} ({top['value'] / 1e6:.1f}M Cr).")
-            ready = "What each body can grow, sample distances, species not analysed yet and the nearest known find"
+                    lines.append(f"{gp['analysed']} of {gp['total']} species analyzed in your journals; the dearest still to do is {top['name']} ({top['value'] / 1e6:.1f}M Cr).")
+            ready = "What each body can grow, sample distances, species not analyzed yet and the nearest known find"
         elif key == "fight":
             fighters = _owned_for(state, "fight")
             if cur and cur.ship_type in ROLES["fight"]:

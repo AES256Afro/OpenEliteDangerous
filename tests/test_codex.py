@@ -63,7 +63,7 @@ def test_bio_alert_names_species_not_analysed():
     new = exo.never_logged(st, bv)
     assert new and all(s["genus_symbol"] == "$Codex_Ent_Stratum_Genus_Name;" for s in new)
     alert = AlertEngine().on_event(ev, st)[0]
-    assert "Not analysed in your journals yet: " + new[0]["name"] in alert.detail
+    assert "Not analyzed in your journals yet: " + new[0]["name"] in alert.detail
 
 
 def test_nearest_known_find_on_spansh(tmp_path):

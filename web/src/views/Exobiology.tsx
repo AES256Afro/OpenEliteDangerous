@@ -462,14 +462,14 @@ function GapsPanel({ state }: { state: CommanderState }) {
   const since = d.since ? new Date(d.since).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
   const codex = Object.entries(d.codex)
   return (
-    <Panel title={`Not analysed yet: ${d.rows.length} of ${d.total} species`} tight>
+    <Panel title={`Not analyzed yet: ${d.rows.length} of ${d.total} species`} tight>
       <p className="small muted" style={{ margin: '8px 12px' }}>
-        From the journals on this PC{since ? `, which start ${since}` : ''}: a species counts once all three samples are analysed. Older journals copied into the journal folder fill this in.
+        From the journals on this PC{since ? `, which start ${since}` : ''}: a species counts once all three samples are analyzed. Older journals copied into the journal folder fill this in.
         {codex.length > 0 && ` Codex entries in them: ${codex.map(([c, n]) => `${num(n)} ${c.toLowerCase()}`).join(', ')}, across ${d.regions.length} region${d.regions.length === 1 ? '' : 's'}.`}{' '}
         "Nearest known" asks Spansh for the closest bodies where commanders logged the species and shared it.
       </p>
       {d.rows.length === 0 ? (
-        <Empty>Every species in the catalogue is analysed in these journals.</Empty>
+        <Empty>Every species in the catalog is analyzed in these journals.</Empty>
       ) : (
         <table className="grid">
           <thead>
@@ -503,7 +503,7 @@ function GapRow({ r, open, onToggle, here }: { r: ExoGaps['rows'][number]; open:
     <>
       <tr>
         <td>
-          {r.name} {r.seen && <Badge tone="accent">seen, not analysed</Badge>}
+          {r.name} {r.seen && <Badge tone="accent">seen, not analyzed</Badge>}
           <div className="small muted">
             {r.genus} · {num(r.finds)} finds shared
           </div>
