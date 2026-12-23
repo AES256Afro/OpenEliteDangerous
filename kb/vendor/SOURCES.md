@@ -7,9 +7,9 @@ Fetched 2026-12-17 by curl from GitHub at pinned commits.
 
 Refresh: tools/vendor_update.py (to be written) re-fetches at the newest commit and records the SHA here.
 
-## coriolis-data module and ship files (same commit)
+## coriolis-data module and ship files
 
-`coriolis/modules/standard/*.json`, `coriolis/modules/internal/*.json`, `coriolis/modules/hardpoints/*.json` (89 files: every ship module with its journal symbol, group, class, rating, mass, power, cost and stats) and `coriolis/ships/*.json` (48 hulls with slots, defaults and base stats). Fetched 2026-12-17 from EDCD/coriolis-data at `0db9234b5b9ce8c939ea84133d7ce336eea88e27` through the GitHub contents API. Read by `openelite.kb.modules`. The `kw` group (Kill Warrant Scanner) is dead content since 4.5 and is kept only so old loadouts still resolve.
+`coriolis/modules/standard/*.json`, `coriolis/modules/internal/*.json`, `coriolis/modules/hardpoints/*.json` (94 files: every ship module with its journal symbol, group, class, rating, mass, power, cost and stats) and `coriolis/ships/*.json` (50 hulls with slots, defaults and base stats). Fetched 2026-12-23 from Brighter-Applications/coriolis-data, branch `live`, at `0b667af7ec9126344ec767cf639ca8ed7f52e8f3` (2026-11-25). That fork is where the data is maintained and it opens the pull requests to EDCD; EDCD `master` stopped at April 2026, without the Anaconda Mk II, the Lynx Highliner and the October 2026 hull changes. Its `ships/ship-slots.json` is left out. No Copperhead yet. The blueprint files above stay at the EDCD commit. Read by `openelite.kb.modules`. The `kw` group (Kill Warrant Scanner) is dead content since 4.5 and is kept only so old loadouts still resolve.
 
 ## EDDN schemas
 

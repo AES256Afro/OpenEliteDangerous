@@ -57,6 +57,56 @@ def test_layout_names_match_the_journal():
     assert b.layout("mediumsmuggler01") == []  # no coriolis-data file yet
 
 
+# An Anaconda Mk II fit (generic game data). The journal reported UnladenMass 2145.8 t, MaxJumpRange
+# 27.397 ly and CargoCapacity 96 for exactly this fit, with no engineering.
+CONDA2 = [
+    ("HugeHardpoint1", "hpt_multicannon_gimbal_huge"), ("LargeHardpoint1", "hpt_pulselaser_gimbal_large"),
+    ("LargeHardpoint2", "hpt_pulselaser_gimbal_large"), ("LargeHardpoint3", "hpt_multicannon_gimbal_large"),
+    ("LargeHardpoint4", "hpt_pulselaser_gimbal_large"), ("SmallHardpoint1", "hpt_multicannon_gimbal_small"),
+    ("SmallHardpoint2", "hpt_pulselaser_gimbal_small"), ("TinyHardpoint1", "hpt_shieldbooster_size0_class5"),
+    ("TinyHardpoint2", "hpt_shieldbooster_size0_class5"), ("TinyHardpoint3", "hpt_plasmapointdefence_turret_tiny"),
+    ("TinyHardpoint4", "hpt_shieldbooster_size0_class5"), ("TinyHardpoint5", "hpt_shieldbooster_size0_class5"),
+    ("TinyHardpoint6", "hpt_shieldbooster_size0_class5"), ("TinyHardpoint7", "hpt_shieldbooster_size0_class5"),
+    ("TinyHardpoint8", "hpt_heatsinklauncher_turret_tiny"), ("Armour", "anacondamkii_armour_grade3"),
+    ("PowerPlant", "int_powerplant_size8_class5"), ("MainEngines", "int_engine_size7_class5"),
+    ("FrameShiftDrive", "int_hyperdrive_overcharge_size8_class5"), ("LifeSupport", "int_lifesupport_size5_class5"),
+    ("PowerDistributor", "int_powerdistributor_size8_class5"), ("Radar", "int_sensors_size8_class5"), ("FuelTank", "int_fueltank_size6_class3"),
+    ("Slot01_Size8", "int_shieldgenerator_size8_class3_fast"), ("Slot02_Size7", "int_fuelscoop_size7_class5"),
+    ("Slot03_Size7", "int_multidronecontrol_universal_size7_class5"), ("Slot04_Size5", "int_fighterbay_size5_class1"),
+    ("Slot05_Size5", "int_hullreinforcement_size5_class2"), ("Slot06_Size5", "int_hullreinforcement_size5_class2"),
+    ("Slot07_Size4", "int_hullreinforcement_size4_class2"), ("Slot08_Size4", "int_mkiilargebuggybay_size4_class3"),
+    ("Slot09_Size3", "int_hullreinforcement_size3_class2"), ("Slot10_Size2", "int_detailedsurfacescanner_tiny"),
+    ("Slot11_Size1", "int_dockingcomputer_advanced"), ("Cargo01", "int_largecargorack_size6_class1"),
+    ("Military01", "int_hullreinforcement_size5_class2"), ("Military02", "int_hullreinforcement_size5_class2"),
+    ("PlanetaryApproachSuite", "int_planetapproachsuite_advanced"),
+]
+
+
+def test_anaconda_mk_ii_matches_the_journal():
+    mods = [{"slot": s, "item": i} for s, i in CONDA2]
+    lay = {s["slot"]: s for s in b.layout("anacondamkii")}
+    assert set(lay) == {s for s, _ in CONDA2}
+    assert lay["Cargo01"]["restricted"] == "cargo" and lay["Cargo01"]["groups"] == ["cr", "crl", "ft"]
+    st = b.stats("anacondamkii", mods)
+    assert st["unknown"] == [] and st["warnings"] == []
+    assert abs(st["mass"]["unladen"] - 2145.8) < 0.05 and abs(st["jump"]["unladen"] - 27.397) < 0.01 and st["cargo"] == 96
+    # Mining Volley Repeaters fit only the last two large hardpoints.
+    assert [s for s, v in lay.items() if v.get("mvr")] == ["LargeHardpoint3", "LargeHardpoint4"]
+    bad = b.stats("anacondamkii", [{"slot": "LargeHardpoint1", "item": "hpt_miningtoolv2_fixed_large"}])
+    assert any("cannot go in Large hardpoint 1" in w["text"] for w in bad["warnings"])
+
+
+def test_restricted_slots_and_hull_only_modules():
+    assert {s["slot"] for s in b.layout("panthermkii")} >= {"Cargo01", "Cargo02"}
+    assert {s["slot"] for s in b.layout("mediumtransport01")} >= {"Passenger01", "Passenger02", "Passenger03"}
+    assert {s["slot"] for s in b.layout("lakonminer")} >= {"LimpetController01", "FighterBay01", "LargeMiningHardpoint1", "MediumHardpoint3", "SmallHardpoint2"}
+    assert b.armour_options("explorer_nx")[0]["symbol"] == "explorer_nx_armour_grade1_default"
+    assert b.effective("explorer_nx_armour_grade1", None)["mass"] == 15
+    cat = {m["symbol"]: m["ships"] for m in b.catalog()["modules"]}
+    assert cat["hpt_miningtoolv2_fixed_large"] == ["lakonminer", "anacondamkii"]
+    assert cat["int_mkii_passengercabin_size6_class1"] == ["mediumtransport01"] and cat["int_fuelscoop_size7_class5"] == []
+
+
 def test_stock_fit_puts_modules_in_the_right_kind_of_slot():
     fit = b.stock("python")
     slots = {m["slot"]: m["item"] for m in fit}
@@ -77,10 +127,8 @@ def test_stats_match_the_journal_with_engineering_and_calibration():
     mods = caspian_modules()
     raw = b.stats("explorer_nx", mods)
     assert raw["unknown"] == []
-    # coriolis-data adds up to 110 t more than the game for this fit; the builder takes the journal's word.
-    assert abs(raw["mass"]["unladen"] - 1512.6) < 0.05
-    st = b.stats("explorer_nx", mods, mass_offset=1402.6 - raw["mass"]["unladen"])
-    assert abs(st["mass"]["unladen"] - 1402.6) < 0.05
+    assert abs(raw["mass"]["unladen"] - 1402.6) < 0.05
+    st = raw
     assert abs(st["jump"]["unladen"] - 54.016) < 0.05
     assert st["jump"]["laden"] < st["jump"]["unladen"] and st["jump"]["full_tank"] > 1000
     assert st["cargo"] == 104 and st["fuel"]["total"] == 192 and st["fuel"]["main"] == 128
@@ -141,10 +189,11 @@ def test_start_from_own_ship_calibrates():
         mods.append(ShipModule(slot=slot, item=item, engineering=eng))
     mods.append(ShipModule(slot="PaintJob", item="paintjob_explorer_nx_02_07"))
     mods.append(ShipModule(slot="Hologram", item="explorer_nx_holograma_01"))
-    st.ships = {7: Ship(ship_id=7, ship_type="explorer_nx", name="Test", modules=mods, unladen_mass=1402.6, max_jump_range=54.016, rebuy=245312)}
+    st.ships = {7: Ship(ship_id=7, ship_type="explorer_nx", name="Test", modules=mods, unladen_mass=1392.6, max_jump_range=54.016, rebuy=245312)}
     out = b.start(st, ship_id=7)
-    assert out["calibration"]["mass_offset"] == -110.0 and out["calibration"]["journal_rebuy"] == 245312
-    assert abs(out["stats"]["jump"]["unladen"] - 54.016) < 0.05
+    # A journal mass that differs from the tables is taken as the truth.
+    assert out["calibration"]["mass_offset"] == -10.0 and out["calibration"]["journal_rebuy"] == 245312
+    assert abs(out["stats"]["mass"]["unladen"] - 1392.6) < 0.05 and out["stats"]["jump"]["unladen"] > 54.016
     assert not any(m["slot"] in ("PaintJob", "Hologram") for m in out["modules"])
     fsd = next(m for m in out["modules"] if m["slot"] == "FrameShiftDrive")
     assert fsd["engineering"]["BlueprintName"] == "FSD_LongRange" and fsd["engineering"]["Modifiers"] == FSD_MODS

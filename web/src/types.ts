@@ -803,6 +803,7 @@ export interface BuilderSlot {
   label: string
   groups: string[] | null
   restricted?: string
+  mvr?: boolean
 }
 
 export interface BuilderModule {
@@ -816,6 +817,7 @@ export interface BuilderModule {
   cost: number
   mass: number
   power: number
+  ships: string[]
   stats: Record<string, number>
 }
 

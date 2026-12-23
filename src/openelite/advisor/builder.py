@@ -32,6 +32,14 @@ CORE = [
 ]
 HARDPOINT_SIZE = {1: "Small", 2: "Medium", 3: "Large", 4: "Huge"}
 ARMOUR_SUFFIX = ["grade1", "grade2", "grade3", "mirrored", "reactive"]
+# Restricted optional slots: coriolis name -> (journal slot prefix, label, key the page shows).
+RESTRICTED = {
+    "Military": ("Military", "Military slot", "military"),
+    "Cargo": ("Cargo", "Cargo slot", "cargo"),
+    "MkIIPassenger": ("Passenger", "Passenger slot", "passenger"),
+    "Limpets": ("LimpetController", "Limpet controller slot", "limpets"),
+    "Fighter": ("FighterBay", "Hangar slot", "hangar"),
+}
 SHIELD_GROUPS = {"sg", "bsg", "psg"}
 # Optional modules a ship can carry one of; a second one does nothing or the game refuses it.
 UNIQUE_GROUPS = {"sg": "shield generator", "bsg": "shield generator", "psg": "shield generator", "fs": "fuel scoop", "rf": "refinery",
@@ -88,6 +96,17 @@ def hull(symbol: str) -> dict[str, Any] | None:
     return ships_db().get(row["coriolis"]) if row else None
 
 
+@lru_cache(maxsize=1)
+def _symbol_by_key() -> dict[str, str]:
+    return {row["coriolis"]: sym for sym, row in hull_rows().items()}
+
+
+def only_on(raw: dict[str, Any]) -> list[str]:
+    """Journal symbols of the hulls a module is limited to; empty when any hull takes it."""
+    ships = raw.get("ship") or []
+    return [_symbol_by_key().get(k, k) for k in ([ships] if isinstance(ships, str) else ships)]
+
+
 def section_of(entry: dict[str, Any]) -> str:
     if entry["kind"] == "standard":
         return "core"
@@ -128,6 +147,7 @@ def catalog() -> dict[str, Any]:
             "cost": int(m.get("cost") or 0),
             "mass": float(m.get("mass") or 0),
             "power": float(m.get("power") or 0),
+            "ships": only_on(raw),
             "stats": {k: raw[k] for k in STAT_KEYS if isinstance(raw.get(k), (int, float))},
         })
         g = groups.setdefault(m["grp"], {"grp": m["grp"], "label": group_label(m["grp"]), "section": sec, "count": 0})
@@ -156,26 +176,32 @@ def layout(symbol: str) -> list[dict[str, Any]]:
         out.append({"slot": slot, "section": "core", "size": int(size), "label": f"{label}, class {size}", "groups": [grp]})
     counts: dict[str, int] = {}
     tiny = 0
-    for size in slots.get("hardpoints", []):
-        size = int(size if not isinstance(size, dict) else size.get("class", 0))
+    for hp in slots.get("hardpoints", []):
+        spec = hp if isinstance(hp, dict) else {"class": hp}
+        size = int(spec.get("class", 0))
         if size == 0:
             tiny += 1
             out.append({"slot": f"TinyHardpoint{tiny}", "section": "utility", "size": 0, "label": f"Utility mount {tiny}", "groups": None})
         else:
             word = HARDPOINT_SIZE.get(size, "Large")
             counts[word] = counts.get(word, 0) + 1
-            out.append({"slot": f"{word}Hardpoint{counts[word]}", "section": "weapon", "size": size, "label": f"{word} hardpoint {counts[word]}", "groups": None})
+            mining = spec.get("name") == "Mining"
+            eligible = spec.get("eligible") or {}
+            out.append({"slot": f"{word}{'Mining' if mining else ''}Hardpoint{counts[word]}", "section": "weapon", "size": size,
+                        "label": f"{word} {'mining ' if mining else ''}hardpoint {counts[word]}", "groups": sorted(eligible) or None,
+                        "mvr": bool(spec.get("mvr") or eligible.get("mvr"))})
     n = 0
-    mil = 0
+    special: dict[str, int] = {}
     for s in slots.get("internal", []):
         if isinstance(s, dict):
             size = int(s.get("class", 1))
             if s.get("name") == "PlanetaryApproachSuite":
                 out.append({"slot": "PlanetaryApproachSuite", "section": "pas", "size": 1, "label": "Planetary approach suite", "groups": ["pas"]})
                 continue
-            mil += 1
-            out.append({"slot": f"Military{mil:02d}", "section": "internal", "size": size, "label": f"Military slot {mil}, class {size}",
-                        "groups": sorted((s.get("eligible") or {}).keys()), "restricted": "military"})
+            prefix, label, key = RESTRICTED[s["name"]]
+            special[prefix] = special.get(prefix, 0) + 1
+            out.append({"slot": f"{prefix}{special[prefix]:02d}", "section": "internal", "size": size, "label": f"{label} {special[prefix]}, class {size}",
+                        "groups": sorted(s.get("eligible") or {}), "restricted": key})
             continue
         n += 1
         out.append({"slot": f"Slot{n:02d}_Size{int(s)}", "section": "internal", "size": int(s), "label": f"Optional slot {n}, class {s}", "groups": None})
@@ -187,10 +213,11 @@ def armour_options(symbol: str) -> list[dict[str, Any]]:
     if not h:
         return []
     out = []
-    for i, b in enumerate(h.get("bulkheads") or []):
-        if i >= len(ARMOUR_SUFFIX):
-            break
-        out.append({"symbol": f"{symbol}_armour_{ARMOUR_SUFFIX[i]}", "name": b.get("name") or f"Armour {i + 1}", "cost": int(b.get("cost") or 0),
+    bulkheads = h.get("bulkheads") or []
+    # Hulls with Mk II ablative armour list the free stock alloy first, as a sixth entry.
+    suffixes = ["grade1_default", *ARMOUR_SUFFIX] if len(bulkheads) > len(ARMOUR_SUFFIX) else ARMOUR_SUFFIX
+    for suffix, b in zip(suffixes, bulkheads, strict=False):
+        out.append({"symbol": f"{symbol}_armour_{suffix}", "name": b.get("name") or suffix, "cost": int(b.get("cost") or 0),
                     "mass": float(b.get("mass") or 0), "hullboost": float(b.get("hullboost") or 0)})
     return out
 
@@ -203,7 +230,7 @@ def stock(symbol: str) -> list[dict[str, Any]]:
     lay = layout(symbol)
     db = modules_db()
     defaults = h.get("defaults") or {}
-    out = [{"slot": "Armour", "item": f"{symbol}_armour_grade1"}]
+    out = [{"slot": "Armour", "item": armour_options(symbol)[0]["symbol"]}]
     std_ids = _by_id("standard")
     for (slot, grp, _), code in zip(CORE, defaults.get("standard", []), strict=False):
         m = re.match(r"^(\d)([A-E])$", str(code))
@@ -363,7 +390,7 @@ def stats(symbol: str, modules: list[dict[str, Any]], credits: int = 0, names: d
     mass = hull_mass + sum(v["mass"] for _, v, _ in fitted) + mass_offset
     fuel = sum(float(v.get("fuel") or 0) for _, v, _ in fitted if v["grp"] == "ft")
     main_tank = float(by_slot.get("FuelTank", {}).get("fuel") or 0)
-    cargo = sum(float(v.get("cargo") or 0) for _, v, _ in fitted if v["grp"] in ("cr", "cpr", "lcr"))
+    cargo = sum(float(v.get("cargo") or 0) for _, v, _ in fitted if v["grp"] in ("cr", "crl"))
     passengers = int(sum(float(v.get("passengers") or 0) for _, v, _ in fitted))
     reserve = float(p.get("reserveFuelCapacity") or 0)
     pp = by_slot.get("PowerPlant")
@@ -433,6 +460,8 @@ def stats(symbol: str, modules: list[dict[str, Any]], credits: int = 0, names: d
             warnings.append({"tone": "bad", "text": f"{module_name(m['item'], names)} is class {v['class']}, too big for {s.get('label', m['slot'])}."})
         allowed = s.get("groups")
         if allowed and g not in allowed and g != "bh":
+            warnings.append({"tone": "bad", "text": f"{module_name(m['item'], names)} cannot go in {s.get('label', m['slot'])}."})
+        elif g == "mvr" and s.get("mvr") is False:
             warnings.append({"tone": "bad", "text": f"{module_name(m['item'], names)} cannot go in {s.get('label', m['slot'])}."})
     if credits and rebuy > credits:
         warnings.append({"tone": "warn", "text": f"The rebuy ({rebuy:,} Cr) is more than you have ({credits:,} Cr). Losing this ship would leave you unable to buy it back."})

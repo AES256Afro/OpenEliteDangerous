@@ -6,11 +6,13 @@ import { Badge, Empty, ErrorLine, KV, Panel, useFetch } from '../ui'
 import { blueprintName } from './Ships'
 
 const DRAFT_KEY = 'oed.builder.draft'
+// Raise when the vendored hull data changes: a kept draft carries slots and a mass correction worked out on the old data.
+const DATA_REV = 2
 const SECTIONS: { key: BuilderSlot['section'][]; title: string; help: string }[] = [
   { key: ['core'], title: 'Core internals', help: 'Every one must be filled. A smaller class than the slot is allowed and saves mass.' },
   { key: ['weapon'], title: 'Hardpoints', help: 'A weapon may be smaller than its hardpoint.' },
   { key: ['utility'], title: 'Utility mounts', help: 'Shield boosters, heat sinks, chaff, point defence, scanners.' },
-  { key: ['internal', 'pas'], title: 'Optional internals', help: 'Military slots take only hull, module and shield reinforcements and shield cell banks.' },
+  { key: ['internal', 'pas'], title: 'Optional internals', help: 'Military slots take only hull, module and shield reinforcements and shield cell banks. Cargo slots take cargo racks and fuel tanks.' },
 ]
 const RATING = 'ABCDEFGHI'
 
@@ -25,6 +27,7 @@ interface Draft {
   start: FitModule[]
   offset: number
   calibration: BuilderStart['calibration']
+  data?: number
 }
 
 function short(n: number | null | undefined): string {
@@ -46,6 +49,7 @@ function fromStart(r: BuilderStart): Draft {
     start: r.modules,
     offset: r.calibration.mass_offset || 0,
     calibration: r.calibration,
+    data: DATA_REV,
   }
 }
 
@@ -58,13 +62,15 @@ function loadDraft(): Draft | null {
   }
 }
 
-function optionsFor(slot: BuilderSlot, cat: BuilderModule[]): BuilderModule[] {
+function optionsFor(slot: BuilderSlot, cat: BuilderModule[], ship: string): BuilderModule[] {
   return cat.filter((m) => {
+    if (m.ships.length && !m.ships.includes(ship)) return false
     switch (slot.section) {
       case 'core':
         return !!slot.groups && slot.groups.includes(m.grp) && m.class <= slot.size
       case 'weapon':
-        return m.section === 'weapon' && m.class <= slot.size
+        if (m.section !== 'weapon' || m.class > slot.size || (m.grp === 'mvr' && slot.mvr === false)) return false
+        return slot.groups ? slot.groups.includes(m.grp) : true
       case 'utility':
         return m.section === 'utility'
       case 'pas':
@@ -117,8 +123,16 @@ export function Builder({
     if (loadedArg.current === arg) return
     loadedArg.current = arg
     const saved = arg ? null : loadDraft()
-    if (saved) {
+    if (saved && saved.data === DATA_REV) {
       setDraft(saved)
+      return
+    }
+    if (saved) {
+      const from = saved.source.kind === 'ship' ? `ship_id=${saved.source.ship_id}` : `hull=${encodeURIComponent(saved.ship)}`
+      api
+        .get<BuilderStart>(`/api/builder/start?${from}`)
+        .then((r) => setDraft({ ...fromStart(r), name: saved.name, source: saved.source, modules: saved.modules, start: saved.start }))
+        .catch(() => setDraft({ ...saved, offset: 0, calibration: { mass_offset: 0 }, data: DATA_REV }))
       return
     }
     const [kind, value] = arg.split(':')
@@ -433,7 +447,7 @@ function SlotRow({
   where: BuilderWhere | null
   onPick: (item: string) => void
 }) {
-  const opts = useMemo(() => (slot.slot === 'Armour' ? [] : grouped(optionsFor(slot, cat), labels)), [slot, cat, labels])
+  const opts = useMemo(() => (slot.slot === 'Armour' ? [] : grouped(optionsFor(slot, cat, draft.ship), labels)), [slot, cat, draft.ship, labels])
   const cur = fit ? bySymbol[fit.item] : undefined
   const armour = slot.slot === 'Armour' ? draft.armour.find((a) => a.symbol === fit?.item) : undefined
   const known = !fit || !!cur || !!armour
@@ -442,9 +456,9 @@ function SlotRow({
     <tr>
       <td className="small" style={{ whiteSpace: 'nowrap', width: 1 }}>
         {slot.label}
-        {slot.restricted === 'military' && (
+        {slot.restricted && (
           <div>
-            <Badge>military</Badge>
+            <Badge>{slot.restricted}</Badge>
           </div>
         )}
       </td>
