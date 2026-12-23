@@ -28,10 +28,12 @@ F_LANDED = 1 << 1
 F_SCOOPING = 1 << 11
 F_LOW_FUEL = 1 << 19
 F_OVERHEATING = 1 << 20
+F_HAS_LAT_LONG = 1 << 21
 F_IN_DANGER = 1 << 22
 F_BEING_INTERDICTED = 1 << 23
 F_IN_MAIN_SHIP = 1 << 24
 F_IN_SRV = 1 << 26
+F_ALT_AVERAGE = 1 << 29  # altitude counted from the average radius, not the ground below
 # Flags2
 F2_ON_FOOT = 1 << 0
 # Flags2 per the Journal Manual: 5 is AimDownSight; the suit warnings start at 6.
@@ -45,6 +47,9 @@ F2_GLIDE = 1 << 12
 F2_SCO = 1 << 20
 SCO_LONG_BURST_S = 20.0
 G = 9.80665
+# Sinking toward the ground: seconds to impact and the slowest descent (m/s) that warns, and the same on a heavy body.
+SINK, SINK_HEAVY = (6.0, 60.0), (10.0, 40.0)
+SINK_CEILING_M = 5000
 
 NEUTRON = {"N"}
 WHITE_DWARF = {"D", "DA", "DAB", "DAO", "DAZ", "DAV", "DB", "DBZ", "DBV", "DO", "DOV", "DQ", "DC", "DCV", "DX"}
@@ -105,7 +110,14 @@ RULES: list[dict[str, str]] = [
     {"key": "sco", "group": "Travel", "label": "Long overcharge on a hull not built for it"},
     {"key": "docking", "group": "Travel", "label": "Docking granted or denied"},
     {"key": "glide", "group": "Travel", "label": "Glide"},
-    {"key": "gravity", "group": "Travel", "label": "High-gravity landing"},
+    {"key": "gravity", "group": "Dangers", "label": "Approach and glide on a body of 1 g or more, graded for your ship"},
+    {"key": "gravity-system", "group": "Dangers", "label": "Jumping to a system with landable bodies of 1 g or more"},
+    {"key": "gravity-scan", "group": "Dangers", "label": "A landable body of 1 g or more scanned that nobody had reported"},
+    {"key": "gravity-unknown", "group": "Dangers", "label": "Approaching a body whose gravity the app does not know"},
+    {"key": "sink", "group": "Dangers", "label": "Falling too fast toward the ground"},
+    {"key": "close-star", "group": "Dangers", "label": "A second star close to where you arrive"},
+    {"key": "losses", "group": "Dangers", "label": "Jumping to a system where many ships are lost"},
+    {"key": "destination", "group": "Dangers", "label": "Dangers at the end of the route you plot"},
     {"key": "scanned", "group": "Law", "label": "Being scanned, and cargo scans with stolen goods"},
     {"key": "crime", "group": "Law", "label": "Crime recorded"},
     {"key": "wanted-system", "group": "Law", "label": "Wanted in the system you arrive in"},
@@ -194,6 +206,9 @@ class AlertEngine:
         self._seen_flags = False
         self._sco_since = 0.0
         self._mining_at = 0.0
+        # Gravity in g by body name, from system reports, for bodies not scanned this visit.
+        self.known_g: dict[str, float] = {}
+        self._altitudes: list[tuple[float, float]] = []
 
     def context(self, now: float | None = None) -> str:
         """'on_foot', 'mining' or '' for the quiet contexts."""
@@ -216,6 +231,66 @@ class AlertEngine:
         self.recent.append(a)
         if len(self.recent) > self.keep:
             del self.recent[0]
+
+    # ------------------------------------------------------------------ system dangers
+    def on_hazards(self, v: dict[str, Any], ahead: bool = False) -> list[Alert]:
+        """A system report (advisor.hazards.view): for the system being entered, or `ahead` for a route's last stop."""
+        out: list[Alert] = []
+        system = v["system"]
+        self.known_g.update(v["gravities"])
+        heavy, rec = v["bodies"], v["record"]
+        bad_record = rec if rec and rec["level"] != "typical" else None
+        if ahead:
+            parts = [_heavy_words(heavy)] if heavy and heavy[0]["level"] >= 2 else []
+            parts += [_star_words(v["stars"])] if v["stars"] else []
+            parts += [_loss_words(bad_record)] if bad_record else []
+            if parts:
+                sev = "danger" if heavy and heavy[0]["severity"] == "danger" else "warn"
+                self._emit(out, f"destination:{system}", sev, f"Dangers at your destination, {system}", " ".join(parts), speak=f"Dangers at your destination, {system}", cooldown=3600, event="NavRoute")
+            return out
+        if heavy:
+            top = heavy[0]
+            # One step quieter than on approach for a mild body: here it is only news that such a body exists.
+            sev = "info" if top["level"] == 1 else top["severity"]
+            ship = f" Graded one step worse for this ship: {'; '.join(v['ship'])}." if top["raised"] else ""
+            count = f"{len(heavy)} landable {'body' if len(heavy) == 1 else 'bodies'} of 1 g or more"
+            self._emit(out, f"gravity-system:{system}", sev, f"{top['label']} gravity in {system}: {top['g']:.1f} g on {top['body']}",
+                       f"{count}. {_heavy_words(heavy)}{ship} {top['advice']}", speak=f"{top['label']} gravity in this system. {top['body']}, {top['g']:.1f} g", cooldown=1800, event="FSDJump")
+        if v["stars"]:
+            self._emit(out, f"close-star:{system}", "warn", f"Stars close together in {system}", f"{_star_words(v['stars'])} Throttle down on arrival and look for it before you scoop or turn.",
+                       speak="Second star close to arrival", cooldown=1800, event="FSDJump")
+        if bad_record:
+            why = " ".join(v["clues"]) or "Nothing the app knows about the system explains it, so stay alert."
+            self._emit(out, f"losses:{system}", "warn", f"Many ships are lost in {system}", f"{_loss_words(bad_record)} {why}", speak="Many ships are lost in this system", cooldown=6 * 3600, event="FSDJump")
+        return out
+
+    def _gravity(self, state: CommanderState, name: str) -> float:
+        """g at the surface of a body, from this visit's scan or a system report; 0 when unknown."""
+        body = next((b for b in state.bodies.values() if b.body_name == name), None)
+        return body.surface_gravity / G if body and body.surface_gravity else self.known_g.get(name, 0.0)
+
+    def _sinking(self, out: list[Alert], status: dict[str, Any], state: CommanderState, flying: bool) -> None:
+        alt = status.get("Altitude")
+        try:
+            at = _parse_iso(str(status.get("timestamp") or ""))
+        except ValueError:
+            return
+        if not flying or alt is None or float(alt) > SINK_CEILING_M:
+            self._altitudes = []
+            return
+        # Status.json stamps whole seconds, so the rate is taken over two to five of them.
+        self._altitudes = [(t, a) for t, a in self._altitudes if 0 <= at - t <= 5]
+        old = next(((t, a) for t, a in self._altitudes if at - t >= 2), None)
+        self._altitudes.append((at, float(alt)))
+        if old is None:
+            return
+        rate = (old[1] - float(alt)) / (at - old[0])
+        name = str(status.get("BodyName") or state.location.body)
+        g = self._gravity(state, name)
+        seconds, slowest = SINK_HEAVY if g >= 1.5 else SINK
+        if rate >= slowest and float(alt) / rate < seconds:
+            self._emit(out, "sink", "danger", f"Pull up: falling {rate:.0f} m/s at {float(alt):,.0f} m",
+                       (f"{g:.1f} g on {name}. " if g else "") + "Level the ship and thrust up. It keeps falling for a while after you do.", speak="Pull up", cooldown=8, event="Status")
 
     # ------------------------------------------------------------------ BGS tick
     def on_tick(self, at: str, state: CommanderState) -> list[Alert]:
@@ -392,6 +467,14 @@ class AlertEngine:
 
         if name in ("FSDJump", "Location"):
             self._law_on_arrival(out, ev, state, name)
+        if name == "Scan" and ev.get("Landable") and float(ev.get("SurfaceGravity") or 0) >= G and ev.get("BodyName") not in self.known_g:
+            from openelite.advisor.hazards import landing, ship_factors
+
+            g = float(ev["SurfaceGravity"]) / G
+            self.known_g[str(ev.get("BodyName"))] = g
+            v = landing(g, ship_factors(state))
+            self._emit(out, f"gravity-scan:{ev.get('BodyName')}", "info" if v["level"] == 1 else v["severity"], f"{v['label']} gravity: {g:.1f} g on {ev.get('BodyName')}",
+                       f"{v['meaning']} {v['advice']}", speak=f"{v['label']} gravity, {g:.1f} g", cooldown=1800, event=name)
         if name in ("Scan", "FSSBodySignals", "SAASignalsFound") and ev.get("BodyID") is not None:
             self._notable_body(out, state, int(ev["BodyID"]), name)
         elif name == "FSSAllBodiesFound":
@@ -471,12 +554,27 @@ class AlertEngine:
             cost = int(ev.get("Cost") or 0)
             self._emit(out, "resurrect", "info", f"Rebuy paid: {cost:,} Cr" if cost else "Back at the station", "Cargo, unsold data and bonds are gone. Courier missions survive if you wore an Odyssey suit.", cooldown=5, event=name)
         elif name == "ApproachBody":
-            body = next((b for b in state.bodies.values() if b.body_name == ev.get("Body")), None)
-            if body and body.surface_gravity > G:
-                g = body.surface_gravity / G
-                sev = "danger" if g >= 2.5 else "warn"
-                self._emit(out, f"gravity:{body.body_name}", sev, f"High gravity: {g:.1f} g on {body.body_name}", "Descend slowly and level, gear down early, never boost toward the ground.", speak=f"High gravity, {g:.1f} g", cooldown=600, event=name)
+            where = str(ev.get("Body") or "")
+            g = self._gravity(state, where)
+            if g >= 1.0:
+                self._heavy_landing(out, state, where, g, name)
+            elif not g and where:
+                self._emit(out, f"gravity-unknown:{where}", "warn", f"Gravity unknown on {where}", "Neither this visit's scans nor the system report has it. Read it on the system map before you go lower.",
+                           speak="Gravity unknown. Check the system map", cooldown=600, event=name)
         return out
+
+    def _heavy_landing(self, out: list[Alert], state: CommanderState, body: str, g: float, event: str, stage: str = "") -> None:
+        # Imported here: alerts load at startup and most sessions never land on a heavy body.
+        from openelite.advisor.hazards import landing, ship_factors
+
+        v = landing(g, ship_factors(state))
+        detail = [v["meaning"], v["advice"]]
+        if v["raised"]:
+            detail.append(f"One step worse than the gravity alone: {'; '.join(v['factors'])}.")
+        if not v["walk"]:
+            detail.append("Too heavy to leave the ship on foot.")
+        self._emit(out, f"gravity:{stage}{body}", v["severity"], f"{v['label']} landing: {g:.1f} g on {body}", " ".join(detail),
+                   speak=f"{v['label']} landing, {g:.1f} g", cooldown=600, event=event)
 
     def _npc(self, out: list[Alert], msg: str, text: str, state: CommanderState) -> None:
         got = npc_intent(msg)
@@ -596,7 +694,13 @@ class AlertEngine:
         if rising & F_IN_DANGER and in_ship:
             self._emit(out, "danger", "warn", "Hostile contact", "Something is attacking or about to. Check the radar.", speak="Hostile contact", cooldown=45)
         rising2 = flags2 & ~prev2
+        on_course = in_ship and flags & F_HAS_LAT_LONG and not flags & (F_SUPERCRUISE | F_ALT_AVERAGE) and not flags2 & F2_GLIDE
+        self._sinking(out, status, state, bool(on_course))
         if rising2 & F2_GLIDE:
+            body = str(status.get("BodyName") or state.location.body)
+            g = self._gravity(state, body)
+            if g >= 1.5:
+                self._heavy_landing(out, state, body, g, "Status", stage="glide:")
             self._emit(out, "glide", "info", "In glide", "Keep the descent angle out of the red zone; glide ends at 3 km.", speak="Glide", cooldown=60)
         if flags2 & F2_SCO:
             if not self._sco_since:
@@ -785,6 +889,20 @@ class AlertEngine:
         self._emit(out, f"routefuel:{here}", "warn", f"Fuel for about {can} {'jump' if can == 1 else 'jumps'}; {where}",
                    f"{state.fuel_level:.1f} t aboard at {per:.2f} t a jump (your last {len(recent)}). Replot through a K, G, B, F, O, A or M star, or refuel first.",
                    speak="Not enough fuel to reach a scoopable star on this route", cooldown=600, event=name)
+
+
+def _heavy_words(heavy: list[dict[str, Any]]) -> str:
+    names = ", ".join(f"{b['body']} {b['g']:.1f} g ({b['label'].lower()})" for b in heavy[:4])
+    return names + (f" and {len(heavy) - 4} more" if len(heavy) > 4 else "") + "."
+
+
+def _star_words(stars: list[dict[str, Any]]) -> str:
+    return "; ".join(f"{s['star']} ({s['kind']}) is {s['distance_ls']:g} ls from where you arrive" for s in stars[:3]) + "."
+
+
+def _loss_words(rec: dict[str, Any]) -> str:
+    recent = f" {rec['deaths_week']} losses in the last week." if rec["recent"] else ""
+    return f"EDSM has {rec['deaths']:,} ships lost for {rec['arrivals']:,} arrivals, {rec['per_100']:g} per 100 (about {rec['typical_per_100']} is usual in busy systems).{recent}"
 
 
 def _sco_hulls() -> set[str]:

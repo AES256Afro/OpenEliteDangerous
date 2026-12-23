@@ -76,6 +76,17 @@ export function Badge({ children, tone }: { children: ReactNode; tone?: 'ok' | '
   return <span className={`badge ${tone || ''}`}>{children}</span>
 }
 
+/** A surface gravity, colored by the steps of kb/hazards.yaml (1, 1.5 and 2.5 g). */
+export function Grav({ g }: { g: number }) {
+  const tone = g >= 2.5 ? 'bad' : g >= 1 ? 'warn' : ''
+  const title = g >= 4 ? 'Extreme landing' : g >= 2.5 ? 'Dangerous landing' : g >= 1.5 ? 'Hard landing' : g >= 1 ? 'Land with caution' : undefined
+  return (
+    <span className={tone} title={title}>
+      {g} g
+    </span>
+  )
+}
+
 export function Bar({ value, max, tone }: { value: number; max: number; tone?: 'ok' | 'warn' }) {
   const w = max > 0 ? Math.min(100, Math.max(0, (value / max) * 100)) : 0
   return (

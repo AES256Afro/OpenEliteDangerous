@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ago, num } from '../format'
 import type { CommanderState, FinderMeta, FixedSource, MaterialFinderResult } from '../types'
-import { Badge, Empty, ErrorLine, OpenIn, Panel, PlotIt, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Grav, OpenIn, Panel, PlotIt, useFetch } from '../ui'
 
 interface Query {
   system: string
@@ -290,7 +290,7 @@ function MaterialResults({ r, nav }: { r: MaterialFinderResult; nav: (to: string
                     </td>
                     <td className="num">{b.distance_ly ? `${b.distance_ly} ly` : 'here'}</td>
                     <td className="num">{num(b.distance_ls)} Ls</td>
-                    <td className="num">{b.gravity} g</td>
+                    <td className="num"><Grav g={b.gravity} /></td>
                     <td className="num">{b.share}%</td>
                     <td className="small">{b.volcanism || <span className="faint">none</span>}</td>
                     <td className="num">{b.geological || ''}</td>

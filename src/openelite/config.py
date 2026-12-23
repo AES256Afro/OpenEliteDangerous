@@ -91,6 +91,7 @@ class AlertSettings(BaseModel):
     voice: bool = False
     voice_min_severity: str = "warn"  # spoken alerts start at this severity
     voice_rate: int = 0  # -5 slow .. 5 fast
+    hazard_lookup: bool = True  # ask Spansh and EDSM about the dangers of each system you jump to or plot to
     bgs_tick: bool = True  # an info alert when the daily BGS tick lands while the game runs
     off: list[str] = Field(default_factory=list)  # rules turned off one by one (advisor.alerts.RULES keys)
     quiet: list[str] = Field(default_factory=list)  # rules shown but never spoken

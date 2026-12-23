@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../api'
 import { cr, ly, mcr, num } from '../format'
 import type { CommanderState, ExoGaps, ExoNearest } from '../types'
-import { Badge, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Stat, useFetch } from '../ui'
+import { Badge, Empty, ErrorLine, Grav, Ext, OpenIn, Panel, PlotIt, Stat, useFetch } from '../ui'
 
 interface Candidate {
   symbol: string
@@ -256,7 +256,7 @@ function SystemPanel({ d }: { d: ExoView }) {
               <td className="small" style={{ minWidth: 150 }}>
                 {bodyClass(b.planet_class)}, {atm(b.atmosphere)}
                 <div className="muted">
-                  {b.gravity_g} g · {num(b.temperature)} K{b.pressure_atm ? ` · ${b.pressure_atm} atm` : ''}
+                  <Grav g={b.gravity_g} /> · {num(b.temperature)} K{b.pressure_atm ? ` · ${b.pressure_atm} atm` : ''}
                   {b.volcanism ? ` · ${b.volcanism}` : ''}
                 </div>
               </td>
@@ -524,7 +524,7 @@ function GapRow({ r, open, onToggle, here }: { r: ExoGaps['rows'][number]; open:
             {n.data &&
               n.data.rows.map((b) => (
                 <div key={b.body} className="small" style={{ marginBottom: 4 }}>
-                  <strong>{b.body}</strong> <span className="muted">{ly(b.distance_ly)}, {num(b.distance_ls)} Ls from arrival, {b.gravity_g} g{b.variants.length ? `, ${b.variants.join(', ')}` : ''}</span>
+                  <strong>{b.body}</strong> <span className="muted">{ly(b.distance_ly)}, {num(b.distance_ls)} Ls from arrival, <Grav g={b.gravity_g} />{b.variants.length ? `, ${b.variants.join(', ')}` : ''}</span>
                   {b.where.length > 0 && <span className="faint"> at {b.where.map((w) => `${w.lat}, ${w.lon}`).join('; ')}</span>} <PlotIt system={b.system} here={here} /> <OpenIn system={b.system} />
                 </div>
               ))}

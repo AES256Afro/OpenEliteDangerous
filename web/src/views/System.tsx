@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ago, mcr, untilText } from '../format'
+import { Dangers } from './Dangers'
 import type { CommanderState } from '../types'
 import { Badge, Bar, Empty, ErrorLine, Ext, OpenIn, Panel, PlotIt, Spark, useFetch } from '../ui'
 
@@ -175,6 +176,8 @@ export function SystemView({ state, route, nav }: { state: CommanderState; route
                 </p>
               ))}
             </Panel>
+
+            <Dangers system={pinned} version={pinned ? 0 : state.version} />
 
             <Panel title="What you can do here" tight>
               {s.data.options.length === 0 && <Empty>Nothing to do here. Nobody lives in this system.</Empty>}

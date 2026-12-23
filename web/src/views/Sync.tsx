@@ -118,6 +118,13 @@ export function Sync({ state, settings, nav }: { state: CommanderState; settings
               </span>,
             ],
             [
+              'System dangers',
+              <span key="d" className="faint small">
+                gravity and stars from <Ext href="https://spansh.co.uk/">Spansh</Ext>, ships lost and arriving from <Ext href="https://www.edsm.net/">EDSM</Ext>, by system name, at each jump and plotted route; the switch is on{' '}
+                <a href="#/alerts">Alerts</a>
+              </span>,
+            ],
+            [
               'BGS tick',
               <span key="t">
                 {feeds.data?.tick ? ago(feeds.data.tick) : <span className="muted">not known yet</span>}{' '}

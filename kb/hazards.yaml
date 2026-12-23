@@ -1,0 +1,62 @@
+# Landing severity by gravity, and what makes a system one that kills ships.
+# The g steps are this app's own and lean early on purpose: Frontier publishes no safe limit. The two outside
+# facts are the walking limit (2.69 g, https://elite-dangerous.fandom.com/wiki/Anti_gravity) and the handling
+# advice (https://sites.google.com/a/hutchins1.net/majklutz/guide-to-high-gravity-landings).
+# For scale, Spansh on 2026-12-22 knew 90 landable bodies over 4 g within 500 ly of Sol (Achenar 3 is 6.73 g).
+
+walk_limit_g: 2.69
+
+levels:
+  - key: normal
+    label: Normal
+    from_g: 0
+    severity: info
+    meaning: Lands like any small moon.
+    advice: "Level out, gear down, and come down on the vertical thrusters."
+  - key: caution
+    label: Caution
+    from_g: 1.0
+    severity: warn
+    meaning: The ship sinks faster than you expect and takes longer to stop.
+    advice: "Start slowing down early, keep the ship level, and never boost toward the ground."
+  - key: hard
+    label: Hard
+    from_g: 1.5
+    severity: warn
+    meaning: A normal descent hits the ground too fast. Heavy ships and weak thrusters struggle.
+    advice: "Flight assist on and shields up. Keep the ship level, stop the descent completely around 1 km, then come down in short steps."
+  - key: dangerous
+    label: Dangerous
+    from_g: 2.5
+    severity: danger
+    meaning: One late correction loses the ship.
+    advice: "Skip it unless you came for it. If you go: flight assist on, full pips to shields then engines, never pitch or roll near the ground, stop at 2 km and again at 500 m, and touch down under 5 m/s."
+  - key: extreme
+    label: Extreme
+    from_g: 4.0
+    severity: danger
+    meaning: Among the heaviest landable bodies known. Expect to lose the ship.
+    advice: "Do not land. If you must, sell your data first, have the rebuy ready, bring a light ship with strong thrusters and shields, and lower it by a few m/s all the way down."
+
+checklist:
+  - "Open the system map and read the planet's gravity before you enter orbital cruise."
+  - "Sell exploration and exobiology data first; it is lost with the ship."
+  - "Glide ends about 3 km up. On a heavy planet, pull level and stop there before going lower."
+  - "Keep the ship level. Tilting it points the strong bottom thrusters away from the ground, and it falls."
+  - "An analog throttle for vertical thrust is safer than an on/off key above about 2 g."
+  - "Leave the ship on the ground while you drive. The autopilot lands badly in high gravity, so do not dismiss and recall it."
+  - "Taking off: thrust straight up and gain height before you pitch up or boost."
+
+# A star this close to the arrival point can be in your way, or cook you while you scoop. The app's own threshold.
+close_star_ls: 15
+
+# Ship losses against arrivals, as commanders' tools report both to EDSM. Fourteen well-known systems read on 2026-12-22:
+# Lave 0.02, Achenar 0.04, Diaguandri 0.05, Maia 0.08, Eravate 0.11, Sothis 0.12, Deciat 0.18, Colonia 0.19, Sol 0.25,
+# Shinrarta Dezhra 0.26, HIP 22460 0.45; the middle of them is about 0.10.
+losses:
+  typical: 0.10
+  min_deaths: 50
+  elevated: 0.15
+  high: 0.30
+  week_min_deaths: 5
+  week_elevated: 0.05

@@ -52,6 +52,30 @@ export function Tips({ state }: { state: CommanderState }) {
           )}
         </Panel>
       )}
+      {t && (
+        <Panel title="How hard is the landing" tight>
+          <table className="grid">
+            <tbody>
+              {t.gravity_scale.map((s) => (
+                <tr key={s.key}>
+                  <td className="nowrap">
+                    <Badge tone={TONE[s.severity]}>{s.label}</Badge>
+                  </td>
+                  <td className="nowrap num">{s.to_g === null ? `${s.from_g} g and up` : `${s.from_g} to ${s.to_g} g`}</td>
+                  <td className="small">
+                    {s.meaning}
+                    <div className="muted">{s.advice}</div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="faint small">
+            The steps are this app&apos;s own and lean early; Frontier publishes no safe limit. A body of 1 g or more counts one step worse when your ship is over its thrusters&apos; optimal mass, has no shield or is under half
+            hull. <a href="#/system">This system</a> lists the bodies where you are.
+          </p>
+        </Panel>
+      )}
       <div className="btn-row" style={{ alignItems: 'center' }}>
         <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the tips (neutron, rebuy, gravity, wanted...)" style={{ width: 360 }} />
         <label className="small muted" style={{ display: 'flex', gap: 6, alignItems: 'center' }}>

@@ -25,7 +25,7 @@ from pydantic import BaseModel
 from sse_starlette.sse import EventSourceResponse
 
 from openelite import __version__
-from openelite.advisor import assistant, community, howto, mining, sights
+from openelite.advisor import assistant, community, hazards, howto, mining, sights
 from openelite.advisor import bgs as bgs_view
 from openelite.advisor import builder as bld
 from openelite.advisor import colonisation as colony
@@ -781,7 +781,19 @@ def create_app(runtime: Runtime) -> FastAPI:
 
     @app.get("/api/tips")
     async def tips_api():
-        return tips_view(runtime.snapshot(), runtime.alerts)
+        snap = runtime.snapshot()
+        report = runtime.hazards.get((snap.location.system or "").lower())
+        return tips_view(snap, runtime.alerts, hazards.view(snap, report, here=True) if report else None)
+
+    @app.get("/api/hazards")
+    async def hazards_api(system: str = ""):
+        snap = runtime.snapshot()
+        here = not system or runtime.is_here(system)
+        name = snap.location.system if here else system.strip()
+        if not name:
+            raise HTTPException(400, "No current system yet.")
+        report = await asyncio.to_thread(runtime.hazard_report, name, snap.location.system_address if here else 0)
+        return hazards.view(snap, report, here=here)
 
     wishlist = runtime.wishlist
     pins = Pins(runtime.store.home / "pins.json")

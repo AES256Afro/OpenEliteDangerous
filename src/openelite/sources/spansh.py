@@ -221,6 +221,22 @@ def search_bodies(
     return list(data.get("results", []) or []), env
 
 
+def system_bodies(cache: Cache, name: str, id64: int = 0) -> dict[str, list[dict[str, Any]]]:
+    """The landable bodies of one system, heaviest first, and its stars, nearest the arrival point first. The system
+    record (GET /api/system/{id64}) carries no gravity; the body search does (checked live on 2026-12-22)."""
+    where: dict[str, Any] = {"system_id64": {"value": id64}} if id64 else {"system_name": {"value": [name]}}
+
+    def rows(filters: dict[str, Any], sort: str, direction: str) -> list[dict[str, Any]]:
+        payload = {"filters": {**where, **filters}, "sort": [{sort: {"direction": direction}}], "size": 200, "page": 0}
+        data, _ = cache.post_json(BODIES, 24 * 60 * 60, payload)
+        # Spansh ignores a filter it does not understand, so the system is checked again here.
+        return [b for b in data.get("results") or []
+                if (b.get("system_id64") == id64 if id64 else str(b.get("system_name") or "").lower() == name.lower())]
+
+    return {"landable": [b for b in rows({"is_landable": {"value": True}}, "gravity", "desc") if b.get("is_landable")],
+            "stars": [b for b in rows({"type": {"value": ["Star"]}}, "distance_to_arrival", "asc") if b.get("type") == "Star"]}
+
+
 def systems_page_url(search_reference: str) -> str:
     return f"{BASE}/systems/search/{search_reference}/1" if search_reference else ""
 

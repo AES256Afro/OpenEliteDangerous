@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from openelite.advisor.activities import comfort_kit
+from openelite.advisor.hazards import scale
 from openelite.journal.state import CommanderState
 from openelite.kb.loader import load
 
@@ -46,8 +47,18 @@ def _next_star(state: CommanderState) -> dict[str, Any] | None:
     return route[0] if route and str(route[0].get("StarSystem", "")).lower() != here else None
 
 
-def right_now(state: CommanderState) -> list[dict[str, Any]]:
+def right_now(state: CommanderState, dangers: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    """`dangers` is advisor.hazards.view for the current system, when it has been looked up."""
     out: list[dict[str, Any]] = []
+    if dangers:
+        heavy = [b for b in dangers["bodies"] if b["level"] >= 2]
+        if heavy:
+            out.append({"id": "high_gravity", "severity": heavy[0]["severity"], "title": f"{heavy[0]['label']} landing here: {heavy[0]['body']}, {heavy[0]['g']:.1f} g",
+                        "detail": heavy[0]["meaning"], "view": "system"})
+        rec = dangers["record"]
+        if rec and rec["level"] != "typical":
+            out.append({"id": "deadly_system", "severity": "warn", "title": f"Many ships are lost in {dangers['system']}",
+                        "detail": f"{rec['per_100']:g} per 100 arrivals reported to EDSM, about {rec['typical_per_100']} is usual in busy systems.", "view": "system"})
     ship = state.current_ship
     label = (ship.name or ship.ship_type) if ship else "your ship"
     if ship and ship.rebuy:
@@ -96,7 +107,7 @@ def right_now(state: CommanderState) -> list[dict[str, Any]]:
     return out
 
 
-def tips_view(state: CommanderState, engine: Any = None) -> dict[str, Any]:
+def tips_view(state: CommanderState, engine: Any = None, dangers: dict[str, Any] | None = None) -> dict[str, Any]:
     kb = tips_kb()
     recent = list(getattr(engine, "recent", []) or [])
     topics = []
@@ -125,7 +136,8 @@ def tips_view(state: CommanderState, engine: Any = None) -> dict[str, Any]:
     kit = comfort_kit()
     rows = list(kit.values()) if isinstance(kit, dict) else list(kit)
     return {
-        "now": right_now(state),
+        "now": right_now(state, dangers),
+        "gravity_scale": scale(),
         "topics": topics,
         "comfort": {
             "kit": [{"key": r.get("key", ""), "name": r.get("name", ""), "slot": r.get("slot", ""), "cost": int(r.get("cost") or 0), "what": r.get("what", "")} for r in rows],

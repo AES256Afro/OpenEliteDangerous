@@ -90,8 +90,9 @@ def test_new_alert_rules():
     # High gravity on approach.
     st.bodies[7] = Body(body_name="Testland A 7", body_id=7, surface_gravity=24.0)
     out = eng.on_event({"event": "ApproachBody", "Body": "Testland A 7"}, st)
-    assert out[0].key == "gravity:Testland A 7" and out[0].severity == "warn" and "2.4 g" in out[0].title
-    assert eng.on_event({"event": "ApproachBody", "Body": "Nowhere"}, st) == []
+    # 2.4 g alone is a warn; the test ship has no shield, which grades it one step worse.
+    assert out[0].key == "gravity:Testland A 7" and out[0].severity == "danger" and "2.4 g" in out[0].title
+    assert [a.key for a in eng.on_event({"event": "ApproachBody", "Body": "Nowhere"}, st)] == ["gravity-unknown:Nowhere"]
 
 
 def test_status_rules_glide_sco_and_empty_tank():

@@ -332,7 +332,7 @@ export interface Settings {
   capi: { enabled: boolean; client_id: string; redirect_uri: string; redirect_port: number }
   eddn: { enabled: boolean }
   ai: { provider: string; base_url: string; model: string; sections: string[] }
-  alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean; off: string[]; quiet: string[]; quiet_on_foot: boolean; quiet_mining: boolean; lines: Record<string, string> }
+  alerts: { enabled: boolean; min_severity: 'info' | 'warn' | 'danger'; voice: boolean; voice_min_severity: 'info' | 'warn' | 'danger'; voice_rate: number; bgs_tick: boolean; hazard_lookup: boolean; off: string[]; quiet: string[]; quiet_on_foot: boolean; quiet_mining: boolean; lines: Record<string, string> }
   first_run_done: boolean
   update_check: boolean
   offline_bubble: boolean
@@ -717,7 +717,21 @@ export interface Tip {
   sources: string[]
 }
 
+export interface Hazards {
+  system: string
+  bodies: { body: string; g: number; distance_ls: number; key: string; label: string; severity: 'info' | 'warn' | 'danger'; meaning: string; advice: string; raised: boolean; walk: boolean }[]
+  landable: number
+  stars: { star: string; kind: string; distance_ls: number; compact: string }[]
+  record: { level: 'typical' | 'elevated' | 'high'; recent: boolean; deaths: number; arrivals: number; per_100: number; typical_per_100: number; deaths_week: number; arrivals_week: number } | null
+  clues: string[]
+  ship: string[]
+  errors: string[]
+  charted: boolean
+  checklist: string[]
+}
+
 export interface TipsView {
+  gravity_scale: { key: string; label: string; from_g: number; to_g: number | null; severity: 'info' | 'warn' | 'danger'; meaning: string; advice: string }[]
   now: { id: string; severity: 'info' | 'warn' | 'danger'; title: string; detail: string; view?: string }[]
   topics: { key: string; title: string; tips: Tip[] }[]
   comfort: { kit: { key: string; name: string; slot: string; cost: number; what: string }[]; examples: { hull: string; items: string; extra: string; note: string }[] }

@@ -45,6 +45,26 @@ topics:
         watched: ["star:"]
         activities: [exploration]
         sources: ["https://elite-dangerous.fandom.com/wiki/Explorer"]
+      - id: close_star
+        title: Two stars close together
+        text: >-
+          A second star near the arrival point can be behind or beside you when you drop in, and it heats you while
+          you scoop the first. Throttle down, find it, then turn away from both.
+        trigger: The jump to a system where Spansh has a second star within 15 ls of the arrival star.
+        watched: ["close-star:"]
+        activities: [exploration, trading]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Stars"]
+      - id: deadly_system
+        title: A system where many ships are lost
+        text: >-
+          EDSM counts ships lost and ships arriving, from commanders whose tools report to it. Busy systems lose about
+          10 per 100 arrivals; the app warns from 15, or when at least 5 were lost in the last week. EDSM does not say
+          why, so the app lists what it knows: an engineer or community goal that draws a crowd, heavy bodies, close
+          stars, Thargoids, no security.
+        trigger: The jump to a system with at least 50 losses on EDSM and a high rate; also the last stop of a route you plot.
+        watched: ["losses:", "destination:"]
+        activities: [trading, exploration, missions]
+        sources: ["https://www.edsm.net/en/api-system-v1"]
       - id: not_scoopable_route
         title: The next star cannot be scooped
         text: >-
@@ -282,13 +302,33 @@ topics:
       - id: high_gravity
         title: High gravity body
         text: >-
-          Above 1 g your thrusters fight the planet. Descend slowly with the ship level, lower the gear early,
-          never boost toward the ground. Above about 2 g only with strong thrusters and a light ship; the
-          Sidewinder and Eagle struggle, an Anaconda needs a long slow approach.
-        trigger: ApproachBody for a body whose scanned surface gravity is above 9.81 m/s².
-        watched: ["gravity:"]
+          Above 1 g the ship sinks faster than you expect and takes longer to stop. The app grades every landable
+          body on the scale at the top of this page, one step worse when your ship is over its thrusters' optimal
+          mass, has no shield or has a damaged hull. It warns as you jump in, on approach and again in the glide.
+          Descend level, stop completely about 1 km up, and never boost toward the ground.
+        trigger: The jump to a system with a landable body of 1 g or more (Spansh), a scan of one, ApproachBody, and glide at 1.5 g or more.
+        watched: ["gravity-system:", "gravity-scan:", "gravity:"]
         activities: [exobiology, exploration, onfoot]
         sources: ["https://elite-dangerous.fandom.com/wiki/Planetary_Landing"]
+      - id: unknown_gravity
+        title: Gravity unknown
+        text: >-
+          Nobody has reported this body and you have not scanned it. Open the system map and read its gravity
+          before you go below orbital cruise.
+        trigger: ApproachBody for a body in neither your scans nor Spansh.
+        watched: ["gravity-unknown:"]
+        activities: [exobiology, exploration, onfoot]
+        sources: ["https://elite-dangerous.fandom.com/wiki/Planetary_Landing"]
+      - id: sinking
+        title: Falling too fast
+        text: >-
+          Level the ship first, then thrust up: the bottom thrusters only slow you when they point at the ground.
+          The app works the rate out from your altitude and calls "Pull up" with about 6 seconds left, 10 on a
+          body of 1.5 g or more. It reads the game's file once a second, so treat it as a backup to your own eyes.
+        trigger: Altitude in Status.json dropping toward zero, outside the glide.
+        watched: [sink]
+        activities: [exobiology, exploration, onfoot]
+        sources: ["https://elite-journal.readthedocs.io/en/latest/Status%20File.html"]
       - id: landing_glide
         title: In glide
         text: >-

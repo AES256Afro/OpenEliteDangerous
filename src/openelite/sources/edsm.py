@@ -69,6 +69,22 @@ def estimated_value(cache: Cache, name: str) -> dict[str, Any] | None:
     return data if isinstance(data, dict) and data.get("estimatedValue") is not None else None
 
 
+def _counts(cache: Cache, path: str, key: str, name: str) -> dict[str, int] | None:
+    data, _ = cache.get_json(f"{BASE}/api-system-v1/{path}", 24 * 60 * 60, {"systemName": name})
+    got = data.get(key) if isinstance(data, dict) else None
+    return {k: int(got.get(k) or 0) for k in ("total", "week", "day")} if isinstance(got, dict) else None
+
+
+def losses(cache: Cache, name: str) -> dict[str, int] | None:
+    """Ships lost in a system as reported to EDSM: total, last week, last day. None when EDSM does not know it."""
+    return _counts(cache, "deaths", "deaths", name)
+
+
+def arrivals(cache: Cache, name: str) -> dict[str, int] | None:
+    """Ships that arrived in a system as reported to EDSM, the same three counts."""
+    return _counts(cache, "traffic", "traffic", name)
+
+
 def permits(cache: Cache, names: list[str]) -> dict[str, str]:
     """name (lower case) -> permit name, for the systems that need a permit. A month: permits rarely change."""
     out: dict[str, str] = {}

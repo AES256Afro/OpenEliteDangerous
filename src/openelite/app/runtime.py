@@ -69,6 +69,9 @@ class Runtime:
         self._clock_at = 0.0
         self.server: dict[str, Any] = {"status": "", "message": "", "at": 0.0, "error": ""}
         self._server_due = 0.0
+        # Danger reports by lower-case system name, the newest last, and the lookups still running.
+        self.hazards: dict[str, dict[str, Any]] = {}
+        self._hazards_busy: set[tuple[str, bool]] = set()
         self._galnet_session = ""
         self.galnet_path = self.store.home / "galnet_seen.json"
         self.wishlist = Wishlist(self.store.home / "wishlist.json")
@@ -204,6 +207,9 @@ class Runtime:
         self.eddn.seed(state)
         log.info("replayed %d files in %.1fs", len(files), time.monotonic() - t0)
         self._bump("replay")
+        # Opened in the middle of a session: no jump event will come for the system the player is already in.
+        if state.session.running and self.store.settings.alerts.hazard_lookup:
+            self._hazard_start(state.location.system, state.location.system_address, ahead=False)
 
     def _poll(self) -> None:
         if self.tail is None:
@@ -249,9 +255,66 @@ class Runtime:
                 self._publish({"type": "journal", "event": ev})
         for a in raised:
             self._alert(a)
+        self._hazard_triggers(events, "NavRoute.json" in companions)
         if self.alerts.npc_keys_new:
             self._save_npc_keys()
         self._bump("journal")
+
+    def _hazard_triggers(self, events: list[dict[str, Any]], route: bool) -> None:
+        """Look a system up as the jump to it starts, so the warning lands before you do."""
+        if not self.store.settings.alerts.hazard_lookup:
+            return
+        for ev in events:
+            name = ev.get("event")
+            if name in ("FSDJump", "CarrierJump", "Location") or (name == "StartJump" and ev.get("JumpType") == "Hyperspace"):
+                self._hazard_start(str(ev.get("StarSystem") or ""), int(ev.get("SystemAddress") or 0), ahead=False)
+        stops = self.state.nav_route
+        # A one-jump route is announced by the jump itself.
+        if route and len(stops) > 2:
+            self._hazard_start(str(stops[-1].get("StarSystem") or ""), int(stops[-1].get("SystemAddress") or 0), ahead=True)
+
+    def _hazard_start(self, system: str, id64: int, ahead: bool) -> None:
+        key = (system.lower(), ahead)
+        with self._lock:
+            if not system or key in self._hazards_busy:
+                return
+            self._hazards_busy.add(key)
+        threading.Thread(target=self._hazard_check, args=(system, id64, ahead), name="hazards", daemon=True).start()
+
+    def _hazard_check(self, system: str, id64: int, ahead: bool) -> None:
+        from openelite.advisor.hazards import view
+
+        try:
+            report = self.hazard_report(system, id64)
+            with self._lock:
+                raised = self.alerts.on_hazards(view(self.state, report, here=self.is_here(system)), ahead)
+            for a in raised:
+                self._alert(a)
+            self._bump("hazards")
+        except Exception:
+            log.exception("hazards for a system")
+        finally:
+            with self._lock:
+                self._hazards_busy.discard((system.lower(), ahead))
+
+    def is_here(self, system: str) -> bool:
+        return system.lower() == (self.state.location.system or "").lower()
+
+    def hazard_report(self, system: str, id64: int = 0) -> dict[str, Any]:
+        """What Spansh and EDSM know, kept for the session; a report with a source missing is asked for again after
+        five minutes."""
+        from openelite.advisor.hazards import fetch
+
+        got = self.hazards.get(system.lower())
+        if got and (not got["errors"] or time.monotonic() - got["at"] < 300):
+            return got
+        report = {**fetch(self.http, system, id64), "at": time.monotonic()}
+        with self._lock:
+            self.hazards.pop(system.lower(), None)
+            self.hazards[system.lower()] = report
+            while len(self.hazards) > 200:
+                self.hazards.pop(next(iter(self.hazards)))
+        return report
 
     def _save_npc_keys(self) -> None:
         """NPC message key stems and counts, kept so unknown ones can be added to the intent table."""
