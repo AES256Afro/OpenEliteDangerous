@@ -41,7 +41,7 @@ jobs:
           v=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/openelite/__init__.py)
           [ "v$v" = "$TAG" ] || { echo "Tag $TAG does not match __version__ $v"; exit 1; }
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
